@@ -7,6 +7,7 @@ import {
   BOSS_HP,
   BOSS_RADIUS,
   BOSS_SCORE,
+  BOUNCE_COLOR,
   ENEMY_LASER_COLOR,
   HOMING_COLOR,
   RING_COLOR,
@@ -36,6 +37,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   homing: { radius: 17, hp: 10, speed: 64, damage: 10, score: 35, color: HOMING_COLOR },
   ring: { radius: 14, hp: 5, speed: 74, damage: 8, score: 20, color: RING_COLOR },
   lancer: { radius: 15, hp: 8, speed: 70, damage: 10, score: 30, color: ENEMY_LASER_COLOR },
+  bounce: { radius: 14.5, hp: 7, speed: 70, damage: 8, score: 25, color: BOUNCE_COLOR },
   boss: {
     radius: BOSS_RADIUS,
     hp: BOSS_HP,
@@ -52,9 +54,10 @@ export interface EnemyAttackDef {
    * bullets, shell = one lobbed projectile that splits into a ring,
    * homing = missiles that chase for a while and then fly straight,
    * ring = one full circle of bullets fired at independent random angles,
-   * laser = one charged beam locked along the aim line.
+   * laser = one charged beam locked along the aim line,
+   * bounce = a three-shot fan whose bullets ricochet off walls twice.
    */
-  mode: 'sweep' | 'shot' | 'shell' | 'homing' | 'ring' | 'laser';
+  mode: 'sweep' | 'shot' | 'shell' | 'homing' | 'ring' | 'laser' | 'bounce';
   /** 前摇: telegraph before the hit lands. */
   windup: number;
   /** 判定: sweep duration / burst window. */
@@ -186,6 +189,20 @@ export const ENEMY_BEHAVIOR: Record<EnemyKind, EnemyBehaviorDef> = {
       reach: 900,
       damage: 13,
       shots: 1,
+      interval: 0,
+    },
+  },
+  bounce: {
+    range: 400,
+    moveSpeed: 68,
+    attack: {
+      mode: 'bounce',
+      windup: 0.6,
+      active: 0.14,
+      recovery: 0.55,
+      reach: 900,
+      damage: 8,
+      shots: 3,
       interval: 0,
     },
   },

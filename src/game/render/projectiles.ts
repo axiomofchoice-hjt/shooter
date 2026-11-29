@@ -443,6 +443,14 @@ export function drawEnemyBullets(world: GameWorld) {
     ctx.beginPath();
     ctx.arc(bullet.x, bullet.y, bullet.radius * 0.45, 0, TAU);
     ctx.fill();
+    // Ricochet shots keep a thin ring so the bounces are readable in flight.
+    if (bullet.bouncesLeft) {
+      ctx.strokeStyle = withAlpha(bullet.color, 0.6);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(bullet.x, bullet.y, bullet.radius + 3.2, 0, TAU);
+      ctx.stroke();
+    }
     ctx.restore();
     drawSlowFieldRing(world, bullet.x, bullet.y, bullet.radius);
   }

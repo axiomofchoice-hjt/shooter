@@ -1,6 +1,6 @@
 /** Player bullets and enemy bullets, from steering to impact. */
 
-import type { Bullet, Enemy } from '../core/entities';
+import type { Bullet, Enemy, EnemyBullet } from '../core/entities';
 import { TAU, angleDelta, clamp, dist, segmentCircleHit } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { TURRET } from '../weapons';
@@ -642,8 +642,54 @@ export function updateEnemyBullets(world: GameWorld, dt: number) {
       }
     }
 
-    if (hit || bullet.life <= 0 || outOfRoom(world, bullet.x, bullet.y, 18)) {
+    if (hit) {
+      world.enemyBullets.splice(i, 1);
+      continue;
+    }
+
+    // Ricochet shots bounce twice; on the next wall contact they break in
+    // the same frame, so the last charge never shows a rebound frame.
+    if (bullet.bouncesLeft !== undefined) {
+      if (resolveRicochetWall(world, bullet)) {
+        world.enemyBullets.splice(i, 1);
+        continue;
+      }
+    }
+
+    if (bullet.life <= 0 || outOfRoom(world, bullet.x, bullet.y, 18)) {
       world.enemyBullets.splice(i, 1);
     }
   }
+}
+
+/**
+ * Handles one wall contact for a ricochet shot: reflects it while a bounce is
+ * banked, or returns true when the shot is spent and must vanish on the wall
+ * face with no extra movement.
+ */
+function resolveRicochetWall(world: GameWorld, bullet: EnemyBullet): boolean {
+  const bounds = roomBounds(world);
+  const r = bullet.radius;
+  const hitLeft = bullet.x < bounds.left + r && bullet.vx < 0;
+  const hitRight = bullet.x > bounds.right - r && bullet.vx > 0;
+  const hitTop = bullet.y < bounds.top + r && bullet.vy < 0;
+  const hitBottom = bullet.y > bounds.bottom - r && bullet.vy > 0;
+  if (!hitLeft && !hitRight && !hitTop && !hitBottom) return false;
+
+  // Pin the shot to the inner wall face before either reflecting or breaking.
+  bullet.x = clamp(bullet.x, bounds.left + r, bounds.right - r);
+  bullet.y = clamp(bullet.y, bounds.top + r, bounds.bottom - r);
+  if (hitLeft) bullet.vx = Math.abs(bullet.vx);
+  else if (hitRight) bullet.vx = -Math.abs(bullet.vx);
+  if (hitTop) bullet.vy = Math.abs(bullet.vy);
+  else if (hitBottom) bullet.vy = -Math.abs(bullet.vy);
+
+  // Out of bounces: the shot is already gone this frame, not next frame.
+  if ((bullet.bouncesLeft ?? 0) <= 0) {
+    spawnBurst(world, bullet.x, bullet.y, bullet.color, 4, 90, 0.2);
+    return true;
+  }
+  bullet.bouncesLeft = (bullet.bouncesLeft ?? 1) - 1;
+  spawnBurst(world, bullet.x, bullet.y, bullet.color, 4, 80, 0.2);
+  return false;
 }

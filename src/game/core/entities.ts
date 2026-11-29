@@ -273,6 +273,8 @@ export interface EnemyBullet {
   damage: number;
   life: number;
   color: string;
+  /** Ricochet shots: how many more wall bounces are left. */
+  bouncesLeft?: number;
 }
 
 // Lobbed projectile that bursts into a ring where it lands.

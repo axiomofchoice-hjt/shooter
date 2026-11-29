@@ -1,6 +1,11 @@
 /** Enemy AI, movement and attack actions. */
 
 import {
+  BOUNCE_BOUNCES,
+  BOUNCE_BULLET_LIFE,
+  BOUNCE_BULLET_RADIUS,
+  BOUNCE_BULLET_SPEED,
+  BOUNCE_SPREAD,
   ENEMY_APPROACH_CHANCE,
   ENEMY_IDLE_JITTER,
   ENEMY_LANE_PAD,
@@ -440,6 +445,10 @@ function tickEnemyAction(
           // once, outside the bullet burst loop.
           fireEnemyLaser(world, enemy, atk);
           brain.shotsLeft = 0;
+        } else if (atk.mode === 'bounce') {
+          // The three ricochet shots leave together in one fan.
+          fireBounceVolley(world, enemy, atk);
+          brain.shotsLeft = 0;
         } else {
           brain.shotsLeft = atk.shots;
           brain.fireTimer = 0;
@@ -453,7 +462,7 @@ function tickEnemyAction(
         const progress = 1 - clamp(brain.timer / Math.max(0.001, atk.active), 0, 1);
         brain.sweepAngle = brain.sweepFrom + TAU * progress;
         enemySweepHit(world, enemy, atk);
-      } else if (atk.mode !== 'laser') {
+      } else if (atk.mode !== 'laser' && atk.mode !== 'bounce') {
         brain.fireTimer -= dt;
         if (brain.shotsLeft > 0 && brain.fireTimer <= 0) {
           fireEnemyShot(world, enemy, atk);
@@ -581,6 +590,37 @@ function fireRing(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   spawnBurst(world, enemy.x, enemy.y, enemy.color, 12, 160, 0.35);
   world.sfx.play('ring');
   world.shake = Math.max(world.shake, 3);
+}
+
+/**
+ * Three-shot ricochet fan. The middle bullet is aimed straight at the attack
+ * target and the two side shots are fanned around it; all three bounce off
+ * the room walls twice before they run out.
+ */
+function fireBounceVolley(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
+  const target = enemyAttackPoint(world, enemy);
+  const base = Math.atan2(target.y - enemy.y, target.x - enemy.x);
+  const shots = Math.max(1, atk.shots);
+  for (let i = 0; i < shots; i++) {
+    const angle = base + (i - (shots - 1) / 2) * BOUNCE_SPREAD;
+    const x = enemy.x + Math.cos(angle) * (enemy.radius + 6);
+    const y = enemy.y + Math.sin(angle) * (enemy.radius + 6);
+    world.enemyBullets.push({
+      x,
+      y,
+      prevX: x,
+      prevY: y,
+      vx: Math.cos(angle) * BOUNCE_BULLET_SPEED,
+      vy: Math.sin(angle) * BOUNCE_BULLET_SPEED,
+      radius: BOUNCE_BULLET_RADIUS,
+      damage: atk.damage,
+      life: BOUNCE_BULLET_LIFE,
+      color: enemy.color,
+      bouncesLeft: BOUNCE_BOUNCES,
+    });
+  }
+  spawnBurst(world, enemy.x, enemy.y, enemy.color, 8, 130, 0.28);
+  world.sfx.play('spit');
 }
 
 /**

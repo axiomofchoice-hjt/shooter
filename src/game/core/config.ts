@@ -99,6 +99,15 @@ export const RING_BULLET_SPEED = 235;
 export const RING_BULLET_LIFE = 5.2;
 export const RING_BULLET_RADIUS = 6;
 
+// Bouncer: a three-shot fan with the middle shot aimed straight at the
+// target. Every bullet ricochets off the room walls twice before it is spent.
+export const BOUNCE_COLOR = '#b9ff4d';
+export const BOUNCE_SPREAD = 0.26;
+export const BOUNCE_BULLET_SPEED = 300;
+export const BOUNCE_BULLET_LIFE = 6;
+export const BOUNCE_BULLET_RADIUS = 5.5;
+export const BOUNCE_BOUNCES = 2;
+
 // Lancer: a small beam emitter. The beam is a hostile line, not a projectile,
 // so the orbit balls and the deflector arc have nothing to erase.
 export const ENEMY_LASER_COLOR = '#ff6a3d';

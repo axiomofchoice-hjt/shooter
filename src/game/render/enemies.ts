@@ -1,6 +1,6 @@
 /** Enemy bodies, attack telegraphs and health bars. */
 
-import { BOSS_COLOR, ENEMY_GLOW, RING_SHOTS } from '../core/config';
+import { BOSS_COLOR, BOUNCE_SPREAD, ENEMY_GLOW, RING_SHOTS } from '../core/config';
 import type { EnemyAttackDef } from '../core/enemyDefs';
 import { ENEMY_BEHAVIOR } from '../core/enemyDefs';
 import type { Enemy } from '../core/entities';
@@ -72,6 +72,9 @@ function drawEnemy(world: GameWorld, enemy: Enemy) {
       break;
     case 'lancer':
       drawLancerHull(ctx, enemy, world.elapsed);
+      break;
+    case 'bounce':
+      drawBounceHull(ctx, enemy, world.elapsed);
       break;
     case 'boss':
       drawBossHull(ctx, enemy, world.elapsed);
@@ -426,6 +429,45 @@ function drawBossHull(
   ctx.stroke();
 }
 
+/** Diamond ricocheter: three nose emitters and a bouncing orbit ring. */
+function drawBounceHull(
+  ctx: CanvasRenderingContext2D,
+  enemy: Enemy,
+  elapsed: number,
+) {
+  const spin = elapsed * 1.5 + enemy.seed;
+  ctx.strokeStyle = withAlpha(enemy.color, 0.35);
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([5, 7]);
+  ctx.beginPath();
+  ctx.arc(0, 0, enemy.radius + 8, spin, spin + TAU);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.beginPath();
+  ctx.moveTo(enemy.radius * 1.12, 0);
+  ctx.lineTo(0, enemy.radius * 0.9);
+  ctx.lineTo(-enemy.radius * 0.95, 0);
+  ctx.lineTo(0, -enemy.radius * 0.9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Middle emitter aims true, the outer pair fans the volley out.
+  ctx.fillStyle = enemy.hitFlash > 0 ? '#ffffff' : '#fffce0';
+  for (const offset of [-0.55, 0, 0.55]) {
+    ctx.beginPath();
+    ctx.arc(
+      Math.cos(offset) * enemy.radius * 0.72,
+      Math.sin(offset) * enemy.radius * 0.72,
+      2.2,
+      0,
+      TAU,
+    );
+    ctx.fill();
+  }
+}
+
 /** Boss wind-up, health bar and training-dummy marker. */
 function drawEnemyStatus(world: GameWorld, enemy: Enemy) {
   const ctx = world.ctx;
@@ -547,6 +589,17 @@ function drawAttackWindup(
   } else if (atk.mode === 'ring') {
     // No aim direction: show the shell charging right before it bursts.
     ctx.arc(enemy.x, enemy.y, enemy.radius + 12 + t * 12, 0, TAU);
+  } else if (atk.mode === 'bounce') {
+    // Three-shot fan: every launch line is telegraphed.
+    const aim = Math.atan2(target.y - enemy.y, target.x - enemy.x);
+    for (let i = -1; i <= 1; i++) {
+      const a = aim + i * BOUNCE_SPREAD;
+      ctx.moveTo(enemy.x, enemy.y);
+      ctx.lineTo(
+        enemy.x + Math.cos(a) * (enemy.radius + 34),
+        enemy.y + Math.sin(a) * (enemy.radius + 34),
+      );
+    }
   } else if (atk.mode === 'laser') {
     // The direction was locked at the start of the wind-up: draw the line
     // where the beam will actually go, not toward the moving target.
@@ -603,6 +656,27 @@ function drawAttackWindup(
       ctx.lineTo(
         enemy.x + Math.cos(angle) * outer,
         enemy.y + Math.sin(angle) * outer,
+      );
+      ctx.stroke();
+    }
+  } else if (atk.mode === 'bounce') {
+    // Three spokes grow forward: the fan is about to leave.
+    const aim = Math.atan2(target.y - enemy.y, target.x - enemy.x);
+    ctx.strokeStyle = withAlpha(color, 0.35 + t * 0.55);
+    ctx.lineWidth = (1.2 + t * 1.6) / world.zoom;
+    ctx.lineCap = 'round';
+    for (let i = -1; i <= 1; i++) {
+      const a = aim + i * BOUNCE_SPREAD;
+      const inner = enemy.radius + 8;
+      const outer = inner + 7 + t * 12;
+      ctx.beginPath();
+      ctx.moveTo(
+        enemy.x + Math.cos(a) * inner,
+        enemy.y + Math.sin(a) * inner,
+      );
+      ctx.lineTo(
+        enemy.x + Math.cos(a) * outer,
+        enemy.y + Math.sin(a) * outer,
       );
       ctx.stroke();
     }
