@@ -233,7 +233,10 @@ export function drawFireRings(world: GameWorld) {
     gradient.addColorStop(0.55, 'rgba(255, 90, 20, 0)');
     gradient.addColorStop(
       0.8,
-      withAlpha('#ff5a1f', (0.1 + pulse * 0.06) * fade),
+      withAlpha(
+        ring.hostile ? ring.color : '#ff5a1f',
+        (0.1 + pulse * 0.06) * fade,
+      ),
     );
     gradient.addColorStop(
       0.93,
@@ -263,6 +266,22 @@ export function drawFireRings(world: GameWorld) {
       else ctx.lineTo(px, py);
     }
     ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Hostile fire gets a red dashed boundary in normal blending: it burns the
+  // player, while the airstrike's own rings only burn enemies.
+  if (!world.fireRings.some((ring) => ring.hostile)) return;
+  ctx.save();
+  for (const ring of world.fireRings) {
+    if (!ring.hostile) continue;
+    const fade = Math.min(1, ring.life / 0.55);
+    ctx.strokeStyle = withAlpha('#ff4a24', (0.35 + ring.pulse * 0.3) * fade);
+    ctx.lineWidth = 1.4 / world.zoom;
+    ctx.setLineDash([7 / world.zoom, 9 / world.zoom]);
+    ctx.beginPath();
+    ctx.arc(ring.x, ring.y, ring.radius * 1.06, 0, TAU);
     ctx.stroke();
   }
   ctx.restore();

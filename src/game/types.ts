@@ -15,6 +15,7 @@ export type EnemyKind =
   | 'ring'
   | 'lancer'
   | 'bounce'
+  | 'scorch'
   | 'boss';
 
 export type WeaponId =
@@ -61,6 +62,7 @@ export const TEST_ENEMY_KINDS: TestEnemyKind[] = [
   'ring',
   'lancer',
   'bounce',
+  'scorch',
 ];
 
 export const ENEMY_LABELS: Record<EnemyKind, string> = {
@@ -73,6 +75,7 @@ export const ENEMY_LABELS: Record<EnemyKind, string> = {
   ring: '环射者',
   lancer: '灼光者',
   bounce: '跳弹者',
+  scorch: '焚圈者',
   boss: '压制核心',
 };
 

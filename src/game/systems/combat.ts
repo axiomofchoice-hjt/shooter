@@ -1,11 +1,13 @@
 /** Player bullets and enemy bullets, from steering to impact. */
 
 import type { Bullet, Enemy, EnemyBullet } from '../core/entities';
+import { SCORCH_RING_SPACING } from '../core/config';
 import { TAU, angleDelta, clamp, dist, segmentCircleHit } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { TURRET } from '../weapons';
 import { damageEnemy, damageTurret, playerHit } from './damage';
 import { spawnBurst } from './fx';
+import { spawnHostileFireRing } from './hazards';
 import { plantMineRing } from './mines';
 import { registerSummonHit } from './turrets';
 import { outOfRoom, roomBounds } from './world';
@@ -601,6 +603,13 @@ export function updateEnemyBullets(world: GameWorld, dt: number) {
     bullet.y += bullet.vy * dt;
     bullet.life -= dt;
 
+    // A scorcher bolt burns out the moment its third ring lands, before it can
+    // also hit something on that same frame.
+    if (bullet.scorch && advanceScorchDrops(world, bullet)) {
+      world.enemyBullets.splice(i, 1);
+      continue;
+    }
+
     const player = world.player;
     let hit = false;
     if (
@@ -660,6 +669,30 @@ export function updateEnemyBullets(world: GameWorld, dt: number) {
       world.enemyBullets.splice(i, 1);
     }
   }
+}
+
+/**
+ * Places the scorcher bolt's next fire rings once it has travelled far enough.
+ * Distance is measured from the caster, so the caster-to-first-ring gap and
+ * the gaps between rings stay equal even while the slow field drags the bolt.
+ * Returns true when the bolt is spent (third ring placed or the wall cuts it).
+ */
+function advanceScorchDrops(world: GameWorld, bullet: EnemyBullet): boolean {
+  const drop = bullet.scorch;
+  if (!drop) return false;
+  const travelled =
+    (bullet.x - drop.originX) * drop.dirX +
+    (bullet.y - drop.originY) * drop.dirY;
+  while (drop.ringsLeft > 0 && travelled >= drop.nextRing) {
+    const ringX = drop.originX + drop.dirX * drop.nextRing;
+    const ringY = drop.originY + drop.dirY * drop.nextRing;
+    drop.ringsLeft -= 1;
+    drop.nextRing += SCORCH_RING_SPACING;
+    // A wall would eat the rest of the line; stop seeding rings.
+    if (outOfRoom(world, ringX, ringY, 0)) return true;
+    spawnHostileFireRing(world, ringX, ringY, drop.ringDamage);
+  }
+  return drop.ringsLeft <= 0;
 }
 
 /**

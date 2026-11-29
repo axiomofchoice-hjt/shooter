@@ -451,6 +451,15 @@ export function drawEnemyBullets(world: GameWorld) {
       ctx.arc(bullet.x, bullet.y, bullet.radius + 3.2, 0, TAU);
       ctx.stroke();
     }
+    // The scorcher bolt is a seed, not a plain shot: dashed halo, no bounce.
+    if (bullet.scorch) {
+      ctx.strokeStyle = withAlpha('#ffcf6b', 0.6);
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(bullet.x, bullet.y, bullet.radius + 4.5, 0, TAU);
+      ctx.stroke();
+    }
     ctx.restore();
     drawSlowFieldRing(world, bullet.x, bullet.y, bullet.radius);
   }

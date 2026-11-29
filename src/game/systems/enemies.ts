@@ -25,6 +25,12 @@ import {
   RING_BULLET_RADIUS,
   RING_BULLET_SPEED,
   RING_SHOTS,
+  SCORCH_BOLT_DAMAGE,
+  SCORCH_BOLT_LIFE,
+  SCORCH_BOLT_RADIUS,
+  SCORCH_BOLT_SPEED,
+  SCORCH_RING_COUNT,
+  SCORCH_RING_SPACING,
   SHELL_FLIGHT_TIME,
   SHELL_RADIUS,
   SHELL_SPEED,
@@ -449,6 +455,10 @@ function tickEnemyAction(
           // The three ricochet shots leave together in one fan.
           fireBounceVolley(world, enemy, atk);
           brain.shotsLeft = 0;
+        } else if (atk.mode === 'scorch') {
+          // One bolt seeds the three fire zones as it flies.
+          fireScorchBolt(world, enemy, atk);
+          brain.shotsLeft = 0;
         } else {
           brain.shotsLeft = atk.shots;
           brain.fireTimer = 0;
@@ -462,7 +472,11 @@ function tickEnemyAction(
         const progress = 1 - clamp(brain.timer / Math.max(0.001, atk.active), 0, 1);
         brain.sweepAngle = brain.sweepFrom + TAU * progress;
         enemySweepHit(world, enemy, atk);
-      } else if (atk.mode !== 'laser' && atk.mode !== 'bounce') {
+      } else if (
+        atk.mode !== 'laser' &&
+        atk.mode !== 'bounce' &&
+        atk.mode !== 'scorch'
+      ) {
         brain.fireTimer -= dt;
         if (brain.shotsLeft > 0 && brain.fireTimer <= 0) {
           fireEnemyShot(world, enemy, atk);
@@ -621,6 +635,44 @@ function fireBounceVolley(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   }
   spawnBurst(world, enemy.x, enemy.y, enemy.color, 8, 130, 0.28);
   world.sfx.play('spit');
+}
+
+/**
+ * Fires the scorcher bolt. It is a normal enemy projectile: it can hit the
+ * player or a sentry, be erased by the deflector / orbit, and be slowed.
+ * While it flies it drops a fire ring every SCORCH_RING_SPACING px from the
+ * caster; the third ring consumes the bolt.
+ */
+function fireScorchBolt(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
+  const target = enemyAttackPoint(world, enemy);
+  const angle = Math.atan2(target.y - enemy.y, target.x - enemy.x);
+  const dirX = Math.cos(angle);
+  const dirY = Math.sin(angle);
+  const x = enemy.x + dirX * (enemy.radius + 6);
+  const y = enemy.y + dirY * (enemy.radius + 6);
+  world.enemyBullets.push({
+    x,
+    y,
+    prevX: x,
+    prevY: y,
+    vx: dirX * SCORCH_BOLT_SPEED,
+    vy: dirY * SCORCH_BOLT_SPEED,
+    radius: SCORCH_BOLT_RADIUS,
+    damage: SCORCH_BOLT_DAMAGE,
+    life: SCORCH_BOLT_LIFE,
+    color: enemy.color,
+    scorch: {
+      originX: enemy.x,
+      originY: enemy.y,
+      dirX,
+      dirY,
+      nextRing: SCORCH_RING_SPACING,
+      ringsLeft: SCORCH_RING_COUNT,
+      ringDamage: atk.damage,
+    },
+  });
+  spawnBurst(world, x, y, '#ff8a3d', 7, 130, 0.28);
+  world.sfx.play('flame');
 }
 
 /**

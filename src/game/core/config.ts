@@ -108,6 +108,22 @@ export const BOUNCE_BULLET_LIFE = 6;
 export const BOUNCE_BULLET_RADIUS = 5.5;
 export const BOUNCE_BOUNCES = 2;
 
+// Scorcher: fires one bolt down the line to its target. The bolt leaves a
+// fire ring every SCORCH_RING_SPACING px of travel (measured from the caster),
+// so the caster-to-first-ring gap and the gaps between rings stay equal. The
+// third ring consumes the bolt.
+export const SCORCH_COLOR = '#ff5e1a';
+export const SCORCH_RING_COLOR = '#ff4a24';
+export const SCORCH_RING_COUNT = 3;
+export const SCORCH_RING_SPACING = 120;
+export const SCORCH_RING_RADIUS = 50;
+export const SCORCH_RING_LIFE = 2.6;
+export const SCORCH_TICK_INTERVAL = 0.4;
+export const SCORCH_BOLT_SPEED = 300;
+export const SCORCH_BOLT_RADIUS = 7;
+export const SCORCH_BOLT_DAMAGE = 8;
+export const SCORCH_BOLT_LIFE = 6;
+
 // Lancer: a small beam emitter. The beam is a hostile line, not a projectile,
 // so the orbit balls and the deflector arc have nothing to erase.
 export const ENEMY_LASER_COLOR = '#ff6a3d';

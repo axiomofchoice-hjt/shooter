@@ -76,6 +76,9 @@ function drawEnemy(world: GameWorld, enemy: Enemy) {
     case 'bounce':
       drawBounceHull(ctx, enemy, world.elapsed);
       break;
+    case 'scorch':
+      drawScorchHull(ctx, enemy, world.elapsed);
+      break;
     case 'boss':
       drawBossHull(ctx, enemy, world.elapsed);
       break;
@@ -436,13 +439,14 @@ function drawBounceHull(
   elapsed: number,
 ) {
   const spin = elapsed * 1.5 + enemy.seed;
+  ctx.save();
   ctx.strokeStyle = withAlpha(enemy.color, 0.35);
   ctx.lineWidth = 1.4;
   ctx.setLineDash([5, 7]);
   ctx.beginPath();
   ctx.arc(0, 0, enemy.radius + 8, spin, spin + TAU);
   ctx.stroke();
-  ctx.setLineDash([]);
+  ctx.restore();
 
   ctx.beginPath();
   ctx.moveTo(enemy.radius * 1.12, 0);
@@ -466,6 +470,54 @@ function drawBounceHull(
     );
     ctx.fill();
   }
+}
+
+/** Round ember pot: three glowing vents mark the three fire zones it lays. */
+function drawScorchHull(
+  ctx: CanvasRenderingContext2D,
+  enemy: Enemy,
+  elapsed: number,
+) {
+  const pulse = 0.7 + Math.sin(elapsed * 6 + enemy.seed) * 0.3;
+  ctx.save();
+  ctx.strokeStyle = withAlpha(enemy.color, 0.3);
+  ctx.lineWidth = 1.3;
+  ctx.setLineDash([4, 6]);
+  ctx.beginPath();
+  ctx.arc(
+    0,
+    0,
+    enemy.radius + 7,
+    elapsed * 0.8 + enemy.seed,
+    elapsed * 0.8 + enemy.seed + TAU,
+  );
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, enemy.radius, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+
+  // Three vents around a bright ember core.
+  ctx.fillStyle = enemy.hitFlash > 0 ? '#ffffff' : withAlpha('#ffd166', 0.55 + pulse * 0.3);
+  for (let i = 0; i < 3; i++) {
+    const angle = -Math.PI / 2 + (i * TAU) / 3;
+    ctx.beginPath();
+    ctx.arc(
+      Math.cos(angle) * enemy.radius * 0.52,
+      Math.sin(angle) * enemy.radius * 0.52,
+      3.2,
+      0,
+      TAU,
+    );
+    ctx.fill();
+  }
+
+  ctx.fillStyle = enemy.hitFlash > 0 ? '#ffffff' : withAlpha('#fff1d0', 0.9);
+  ctx.beginPath();
+  ctx.arc(0, 0, 4.6, 0, TAU);
+  ctx.fill();
 }
 
 /** Boss wind-up, health bar and training-dummy marker. */
@@ -600,6 +652,15 @@ function drawAttackWindup(
         enemy.y + Math.sin(a) * (enemy.radius + 34),
       );
     }
+  } else if (atk.mode === 'scorch') {
+    // Only the firing direction is telegraphed; the fire rings are not
+    // previewed and appear as the bolt seeds them.
+    const aim = Math.atan2(target.y - enemy.y, target.x - enemy.x);
+    ctx.moveTo(enemy.x, enemy.y);
+    ctx.lineTo(
+      enemy.x + Math.cos(aim) * (enemy.radius + 30),
+      enemy.y + Math.sin(aim) * (enemy.radius + 30),
+    );
   } else if (atk.mode === 'laser') {
     // The direction was locked at the start of the wind-up: draw the line
     // where the beam will actually go, not toward the moving target.

@@ -275,6 +275,21 @@ export interface EnemyBullet {
   color: string;
   /** Ricochet shots: how many more wall bounces are left. */
   bouncesLeft?: number;
+  /**
+   * Scorcher bolt: drops fire rings at fixed distances measured from the
+   * caster, so the spacing stays equal even when the slow field drags on it.
+   * The bolt is spent when the last ring is placed.
+   */
+  scorch?: {
+    originX: number;
+    originY: number;
+    dirX: number;
+    dirY: number;
+    /** Distance from the origin at which the next ring appears. */
+    nextRing: number;
+    ringsLeft: number;
+    ringDamage: number;
+  };
 }
 
 // Lobbed projectile that bursts into a ring where it lands.
@@ -488,6 +503,8 @@ export interface Bomb {
 
 // Burning ring left on the floor by an airstrike bomb. It damages enemies in
 // fixed ticks, like the flamer, so damage does not depend on frame rate.
+// A hostile ring comes from the scorcher enemy and burns the player and
+// sentries instead, using the same tick timing and visuals.
 export interface FireRing {
   x: number;
   y: number;
@@ -500,6 +517,8 @@ export interface FireRing {
   pulse: number;
   seed: number;
   color: string;
+  /** True for enemy fire: ticks damage the player and sentries, not enemies. */
+  hostile?: boolean;
 }
 
 // One chain-lightning zap, kept briefly so the bolt can be drawn.

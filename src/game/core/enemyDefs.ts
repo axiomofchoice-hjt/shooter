@@ -11,6 +11,8 @@ import {
   ENEMY_LASER_COLOR,
   HOMING_COLOR,
   RING_COLOR,
+  SCORCH_COLOR,
+  SCORCH_RING_COUNT,
   TEST_COLOR,
 } from './config';
 
@@ -38,6 +40,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   ring: { radius: 14, hp: 5, speed: 74, damage: 8, score: 20, color: RING_COLOR },
   lancer: { radius: 15, hp: 8, speed: 70, damage: 10, score: 30, color: ENEMY_LASER_COLOR },
   bounce: { radius: 14.5, hp: 7, speed: 70, damage: 8, score: 25, color: BOUNCE_COLOR },
+  scorch: { radius: 16, hp: 9, speed: 62, damage: 8, score: 30, color: SCORCH_COLOR },
   boss: {
     radius: BOSS_RADIUS,
     hp: BOSS_HP,
@@ -55,9 +58,10 @@ export interface EnemyAttackDef {
    * homing = missiles that chase for a while and then fly straight,
    * ring = one full circle of bullets fired at independent random angles,
    * laser = one charged beam locked along the aim line,
-   * bounce = a three-shot fan whose bullets ricochet off walls twice.
+   * bounce = a three-shot fan whose bullets ricochet off walls twice,
+   * scorch = three burning zones laid along the line to the target.
    */
-  mode: 'sweep' | 'shot' | 'shell' | 'homing' | 'ring' | 'laser' | 'bounce';
+  mode: 'sweep' | 'shot' | 'shell' | 'homing' | 'ring' | 'laser' | 'bounce' | 'scorch';
   /** 前摇: telegraph before the hit lands. */
   windup: number;
   /** 判定: sweep duration / burst window. */
@@ -203,6 +207,20 @@ export const ENEMY_BEHAVIOR: Record<EnemyKind, EnemyBehaviorDef> = {
       reach: 900,
       damage: 8,
       shots: 3,
+      interval: 0,
+    },
+  },
+  scorch: {
+    range: 360,
+    moveSpeed: 62,
+    attack: {
+      mode: 'scorch',
+      windup: 0.8,
+      active: 0.2,
+      recovery: 0.65,
+      reach: 420,
+      damage: 5,
+      shots: SCORCH_RING_COUNT,
       interval: 0,
     },
   },

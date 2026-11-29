@@ -8,7 +8,8 @@ import type { Bomb, Bomber, FireRing, StormDart } from '../core/entities';
 import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { WeaponSpec } from '../weapons';
-import { damageEnemy } from './damage';
+import { TURRET } from '../weapons';
+import { damageEnemy, damageTurret, playerHit } from './damage';
 import { spawnBurst } from './fx';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
@@ -350,6 +351,28 @@ function explodeBomb(world: GameWorld, bomb: Bomb) {
 
 function tickFireRing(world: GameWorld, ring: FireRing) {
   ring.pulse = 1;
+  if (ring.hostile) {
+    // Enemy fire burns the player and their sentries; it never hurts enemies.
+    const player = world.player;
+    if (
+      !player.dead &&
+      dist(ring.x, ring.y, player.x, player.y) <= ring.radius + player.radius
+    ) {
+      playerHit(world, ring.tickDamage);
+    }
+    // Backwards: a sentry can be destroyed and removed during the tick.
+    for (let i = world.turrets.length - 1; i >= 0; i--) {
+      const turret = world.turrets[i];
+      if (
+        dist(ring.x, ring.y, turret.x, turret.y) >
+        ring.radius + TURRET.radius
+      ) {
+        continue;
+      }
+      damageTurret(world, turret, ring.tickDamage);
+    }
+    return;
+  }
   for (const enemy of world.enemies) {
     if (enemy.dead) continue;
     if (dist(ring.x, ring.y, enemy.x, enemy.y) > ring.radius + enemy.radius) {

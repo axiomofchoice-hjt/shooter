@@ -313,9 +313,11 @@ function buildEncounter(floor: number, room: number): EnemyKind[] {
   const rings = floor >= 2 || room >= 2;
   const lancers = floor >= 2 && room >= 2;
   const bouncers = floor >= 2 && room >= 2;
+  const scorchers = floor >= 3 || (floor >= 2 && room >= 3);
   for (let i = 0; i < count; i++) {
     let kind: EnemyKind = 'grunt';
     if (bouncers && i % 8 === 1) kind = 'bounce';
+    else if (scorchers && i % 10 === 4) kind = 'scorch';
     else if (tanks && i % 7 === 3) kind = 'tank';
     else if (homings && i % 8 === 6) kind = 'homing';
     else if (splitters && i % 6 === 4) kind = 'splitter';
@@ -337,6 +339,9 @@ function buildEncounter(floor: number, room: number): EnemyKind[] {
   }
   if (bouncers && !list.includes('bounce')) {
     list[Math.min(7, list.length - 1)] = 'bounce';
+  }
+  if (scorchers && !list.includes('scorch')) {
+    list[Math.min(8, list.length - 1)] = 'scorch';
   }
 
   // Shuffle so every room opens a little differently.
