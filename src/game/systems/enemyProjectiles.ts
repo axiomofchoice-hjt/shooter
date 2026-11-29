@@ -110,6 +110,8 @@ export function updateHomings(world: GameWorld, dt: number) {
  * projectiles, so they have no way to touch a beam.
  */
 export function updateEnemyLasers(world: GameWorld, dt: number) {
+  // Guard a world that was created before hot-reload added this array.
+  if (!world.enemyLasers) world.enemyLasers = [];
   const player = world.player;
   for (let i = world.enemyLasers.length - 1; i >= 0; i--) {
     const beam = world.enemyLasers[i];

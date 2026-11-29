@@ -450,7 +450,7 @@ export function drawEnemyBullets(world: GameWorld) {
 
 /** Hostile laser lines: a hot core and a wide glow, with no projectile caps. */
 export function drawEnemyLasers(world: GameWorld) {
-  if (!world.enemyLasers.length) return;
+  if (!world.enemyLasers?.length) return;
   const ctx = world.ctx;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';

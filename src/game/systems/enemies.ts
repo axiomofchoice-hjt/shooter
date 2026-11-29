@@ -565,6 +565,8 @@ function fireRing(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
  * defensive system can erase it; damage is resolved while it is alive.
  */
 function fireEnemyLaser(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
+  // Guard a world that was created before hot-reload added this array.
+  if (!world.enemyLasers) world.enemyLasers = [];
   const target = enemyAttackPoint(world, enemy);
   const angle = Math.atan2(target.y - enemy.y, target.x - enemy.x);
   const dirX = Math.cos(angle);
