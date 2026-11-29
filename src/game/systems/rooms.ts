@@ -89,7 +89,8 @@ function createPlayer(world: GameWorld): Player {
     // A dodge before the player ever moves follows the starting facing (up).
     lastMoveX: Math.cos(PLAYER_START_ANGLE),
     lastMoveY: Math.sin(PLAYER_START_ANGLE),
-    fireCooldown: 0,
+    weaponCooldowns: [],
+    weaponSlot: 0,
     invuln: 0,
     muzzle: 0,
     muzzleColor: PLAYER_COLOR,

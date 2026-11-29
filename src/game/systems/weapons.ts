@@ -19,6 +19,11 @@ import { spawnBurst } from './fx';
 import { launchBomber, spawnStormDart } from './weaponItems';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
+/** Remaining cooldown for the weapon in the player's current slot. */
+export function weaponCooldown(player: Player): number {
+  return player.weaponCooldowns?.[player.weaponSlot] ?? 0;
+}
+
 export function firePlayerBullet(world: GameWorld, bonus = false) {
   const player = world.player;
   const weapon = WEAPONS[player.weapon];
@@ -27,9 +32,14 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
   const attackSpeed =
     moduleAttackSpeed(player.module) +
     (rate ? Math.min(rate.max, player.attackSpeedStacks * rate.perRound) : 0);
-  // The bomber's long recharge lives on its own timer so switching guns
-  // after a call-in does not leave the player unable to shoot for 6.5s.
-  player.fireCooldown = weapon.bomber ? 0.25 : weapon.cooldown / (1 + attackSpeed);
+  // Each slot cools down on its own timer, so switching never inherits the
+  // previous slot's remaining cooldown, even between two copies of one gun.
+  // The bomber keeps its long recharge on a separate timer; this short
+  // interval only gates the trigger.
+  if (!Array.isArray(player.weaponCooldowns)) player.weaponCooldowns = [];
+  player.weaponCooldowns[player.weaponSlot] = weapon.bomber
+    ? 0.25
+    : weapon.cooldown / (1 + attackSpeed);
   if (weapon.bomber) world.bomberCooldown = weapon.cooldown;
   player.muzzle =
     weapon.pellets > 1 || weapon.id === 'rail' || weapon.laser || weapon.ram

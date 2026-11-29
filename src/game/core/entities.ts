@@ -54,7 +54,14 @@ export interface Player {
   /** Unit vector of the last actual travel direction; dodges follow it. */
   lastMoveX: number;
   lastMoveY: number;
-  fireCooldown: number;
+  /**
+   * Per-slot attack cooldowns, indexed like world.weaponPool. Every weapon
+   * counts down independently, so switching never inherits the previous
+   * weapon's cooldown and two copies of the same gun cool separately.
+   */
+  weaponCooldowns: number[];
+  /** Index into world.weaponPool; identifies the equipped copy. */
+  weaponSlot: number;
   invuln: number;
   muzzle: number;
   muzzleColor: string;

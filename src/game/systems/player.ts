@@ -24,12 +24,7 @@ import { isArenaMode } from '../types';
 import type { WeaponId } from '../types';
 import { armorOf } from '../armors';
 import { moduleDoubleShot, moduleRangeBonus } from '../modules';
-import {
-  DUNGEON_WEAPON_CAP,
-  WEAPONS,
-  nextWeapon,
-  previousWeapon,
-} from '../weapons';
+import { DUNGEON_WEAPON_CAP, WEAPONS } from '../weapons';
 import { updateArmor } from './armor';
 import { updateFlamer } from './flamer';
 import { spawnBurst } from './fx';
@@ -39,7 +34,7 @@ import { readMoveInput } from './input';
 import { updateOrbit } from './orbit';
 import { updatePartner } from './partner';
 import { removeDummy } from './spawn';
-import { firePlayerBullet, fireVolleyMissiles } from './weapons';
+import { firePlayerBullet, fireVolleyMissiles, weaponCooldown } from './weapons';
 import {
   clampCamera,
   findNearestEnemy,
@@ -222,7 +217,16 @@ export function updatePlayer(world: GameWorld, dt: number) {
   confinePlayer(world);
   updateArmor(world, dt);
 
-  player.fireCooldown -= dt;
+  // Every slot counts down even while holstered, so its cooldown is where the
+  // player left it when they switch back.
+  if (!Array.isArray(player.weaponCooldowns)) player.weaponCooldowns = [];
+  player.weaponSlot = currentWeaponSlot(world);
+  for (let i = 0; i < player.weaponCooldowns.length; i++) {
+    player.weaponCooldowns[i] = Math.max(
+      0,
+      (player.weaponCooldowns[i] ?? 0) - dt,
+    );
+  }
   player.dodgeShotWindow = Math.max(0, player.dodgeShotWindow - dt);
   updatePendingDoubleShot(world, player, dt);
   world.bomberCooldown = Math.max(0, world.bomberCooldown - dt);
@@ -395,11 +399,12 @@ function updateAim(
     world.laserCharge = 0;
     return;
   }
-  // The charge ring stays empty until the attack cooldown is over; only
-  // the part of this frame after the cooldown ends counts.
-  if (player.fireCooldown <= 0) {
-    const cooldownBefore = player.fireCooldown + dt;
-    const chargeDt = cooldownBefore > 0 ? Math.max(0, -player.fireCooldown) : dt;
+  // The charge ring stays empty until the equipped weapon's cooldown is over;
+  // only the part of this frame after the cooldown ends counts.
+  const cooldown = weaponCooldown(player);
+  if (cooldown <= 0) {
+    const cooldownBefore = cooldown + dt;
+    const chargeDt = cooldownBefore > 0 ? Math.max(0, -cooldown) : dt;
     world.laserCharge = Math.min(
       1,
       world.laserCharge + chargeDt / laserSpec.chargeTime,
@@ -451,9 +456,9 @@ function updateTrigger(world: GameWorld, player: Player, dt: number) {
     updateFlamer(world, dt);
     return;
   }
-  if (player.fireCooldown > 0) return;
+  if (weaponCooldown(player) > 0) return;
   // The salvage cannon cannot fire again until its bolt has flown all
-  // the way home. `fireCooldown` keeps the minimum interval.
+  // the way home. The gun's own cooldown keeps the minimum interval.
   const waitingForBolt = activeWeapon.recycle && recycleBoltInFlight(world);
   const waitingForBomber = activeWeapon.bomber && world.bomberCooldown > 0;
   if (!waitingForBolt && !waitingForBomber) firePlayerBullet(world);
@@ -525,12 +530,35 @@ function snapToCardinal(angle: number): number {
 
 export function switchWeapon(world: GameWorld, direction: 1 | -1 = 1) {
   if (world.phase !== 'playing' || world.paused || world.player.dead) return;
-  if (world.weaponPool.length < 2) return;
-  const next =
-    direction > 0
-      ? nextWeapon(world.player.weapon, world.weaponPool)
-      : previousWeapon(world.player.weapon, world.weaponPool);
-  equipWeapon(world, next);
+  const pool = world.weaponPool;
+  if (pool.length < 2) return;
+  // Slots, not ids: two copies of the same gun are two entries and must keep
+  // their own cooldowns.
+  const current = currentWeaponSlot(world);
+  const next = (current + direction + pool.length) % pool.length;
+  const weapon = pool[next];
+  if (!weapon) return;
+  equipWeapon(world, weapon, next);
+}
+
+/** Index of the gun in hand, repairing the slot when the loadout changed. */
+function currentWeaponSlot(world: GameWorld): number {
+  const player = world.player;
+  const pool = world.weaponPool;
+  if (pool.length === 0) return 0;
+  if (
+    Number.isInteger(player.weaponSlot) &&
+    player.weaponSlot >= 0 &&
+    player.weaponSlot < pool.length &&
+    pool[player.weaponSlot] === player.weapon
+  ) {
+    return player.weaponSlot;
+  }
+  const found = pool.indexOf(player.weapon);
+  const slot = found >= 0 ? found : 0;
+  player.weaponSlot = slot;
+  player.weapon = pool[slot] ?? player.weapon;
+  return slot;
 }
 
 /**
@@ -542,21 +570,31 @@ export function switchWeapon(world: GameWorld, direction: 1 | -1 = 1) {
  * granted gun must not leak into the next run.
  */
 export function grantWeapon(world: GameWorld, weapon: WeaponId) {
+  const player = world.player;
+  if (!Array.isArray(player.weaponCooldowns)) player.weaponCooldowns = [];
   if (world.weaponPool.length < DUNGEON_WEAPON_CAP) {
+    const slot = world.weaponPool.length;
     world.weaponPool = [...world.weaponPool, weapon];
+    // The new gun arrives ready: it had no cooldown before this moment.
+    player.weaponCooldowns[slot] = 0;
+    equipWeapon(world, weapon, slot);
   } else {
     // Replace only the held slot, not every copy of that gun: the other slot
     // may hold a duplicate of the same weapon.
-    const stale = Math.max(0, world.weaponPool.indexOf(world.player.weapon));
+    const slot = currentWeaponSlot(world);
     world.weaponPool = world.weaponPool.map((id, index) =>
-      index === stale ? weapon : id,
+      index === slot ? weapon : id,
     );
+    // The replaced gun's remaining cooldown does not follow the new one.
+    player.weaponCooldowns[slot] = 0;
+    equipWeapon(world, weapon, slot);
   }
-  equipWeapon(world, weapon);
 }
 
-function equipWeapon(world: GameWorld, weapon: WeaponId) {
-  world.player.weapon = weapon;
+function equipWeapon(world: GameWorld, weapon: WeaponId, slot: number) {
+  const player = world.player;
+  player.weapon = weapon;
+  player.weaponSlot = slot;
   world.volleyShots = 0;
   world.volleyFiring = false;
   // Drones belong to the gun that launched them; the next frame spawns a

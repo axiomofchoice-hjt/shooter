@@ -888,21 +888,3 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     },
   },
 };
-
-export function previousWeapon(
-  current: WeaponId,
-  order: WeaponId[] = ALL_WEAPONS,
-): WeaponId {
-  const index = order.indexOf(current);
-  if (index < 0) return current;
-  return order[(index - 1 + order.length) % order.length];
-}
-
-export function nextWeapon(
-  current: WeaponId,
-  order: WeaponId[] = ALL_WEAPONS,
-): WeaponId {
-  const index = order.indexOf(current);
-  if (index < 0) return current;
-  return order[(index + 1) % order.length];
-}

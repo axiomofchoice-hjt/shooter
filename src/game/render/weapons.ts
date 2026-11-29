@@ -4,6 +4,7 @@ import type { Bomb, Bomber, Player } from '../core/entities';
 import { TAU, clamp, rand, withAlpha } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { recycleBoltInFlight } from '../systems/world';
+import { weaponCooldown } from '../systems/weapons';
 import { WEAPONS } from '../weapons';
 import { moduleRangeBonus } from '../modules';
 
@@ -15,7 +16,7 @@ import { moduleRangeBonus } from '../modules';
 export function drawRecycleStatus(world: GameWorld) {
   const spec = WEAPONS[world.player.weapon];
   if (!spec.recycle || world.player.dead) return;
-  const waiting = world.player.fireCooldown > 0 || recycleBoltInFlight(world);
+  const waiting = weaponCooldown(world.player) > 0 || recycleBoltInFlight(world);
   const ctx = world.ctx;
   ctx.save();
   ctx.translate(world.player.x, world.player.y);
