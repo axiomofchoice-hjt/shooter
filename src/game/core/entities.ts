@@ -72,6 +72,8 @@ interface EnemyBrain {
   sweepFrom: number;
   sweepAngle: number;
   sweepHit: boolean;
+  /** Laser: aim angle snapshotted when the wind-up starts; it never tracks. */
+  lockAngle: number;
   shotsLeft: number;
   fireTimer: number;
 
@@ -102,6 +104,7 @@ export function createEnemyBrain(): EnemyBrain {
     sweepFrom: 0,
     sweepAngle: 0,
     sweepHit: false,
+    lockAngle: 0,
     shotsLeft: 0,
     fireTimer: 0,
     idleTimer: 0,

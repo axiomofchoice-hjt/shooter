@@ -138,6 +138,12 @@ function applyEnemyMotion(
 
 function faceEnemy(world: GameWorld, enemy: Enemy, aimAtPlayer: boolean, dt: number) {
   if (enemy.kind === 'boss') return;
+  // The lancer locks its beam direction when the wind-up starts: it must not
+  // turn while charging, so moving during the telegraph can dodge the line.
+  if (isLaserAttack(enemy)) {
+    enemy.angle = enemy.brain.lockAngle;
+    return;
+  }
   if (aimAtPlayer) {
     const target = enemyAttackPoint(world, enemy);
     enemy.angle = turnTowards(
@@ -152,6 +158,16 @@ function faceEnemy(world: GameWorld, enemy: Enemy, aimAtPlayer: boolean, dt: num
       1 - Math.exp(-6 * dt),
     );
   }
+}
+
+/** True from the start of a laser wind-up through its recovery. */
+function isLaserAttack(enemy: Enemy): boolean {
+  const brain = enemy.brain;
+  return (
+    brain.started &&
+    brain.queue[brain.index] === 'attack' &&
+    ENEMY_BEHAVIOR[enemy.kind].attack.mode === 'laser'
+  );
 }
 
 function hitPlayerOnContact(
@@ -209,7 +225,8 @@ function separateEnemies(world: GameWorld) {
 
 /**
  * Advances the enemy's move / attack / idle rotation. Returns true while the
- * enemy is attacking, which makes it face the player instead of its heading.
+ * enemy is attacking, which makes it face the player instead of its heading
+ * (laser enemies hold their locked aim instead).
  */
 function updateEnemyBrain(
   world: GameWorld,
@@ -270,6 +287,13 @@ function beginEnemyAction(world: GameWorld, enemy: Enemy, action: EnemyAction) {
     const atk = ENEMY_BEHAVIOR[enemy.kind].attack;
     enemy.brain.phase = 'windup';
     enemy.brain.timer = atk.windup * rand(0.9, 1.1);
+    if (atk.mode === 'laser') {
+      // Snapshot the aim now and keep it fixed for the whole attack: the
+      // warning line and the beam both use this angle, never the live target.
+      const target = enemyAttackPoint(world, enemy);
+      enemy.brain.lockAngle = Math.atan2(target.y - enemy.y, target.x - enemy.x);
+      enemy.angle = enemy.brain.lockAngle;
+    }
     return;
   }
   // Idle: random duration whose expectation matches one straight-line hop.
@@ -560,32 +584,23 @@ function fireRing(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
 }
 
 /**
- * Locks a beam along the current aim line at release and clips it to the
+ * Locks a beam along the angle snapshotted at wind-up and clips it to the
  * room. The beam is a separate hostile line, not a projectile, so no
  * defensive system can erase it; damage is resolved while it is alive.
  */
 function fireEnemyLaser(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   // Guard a world that was created before hot-reload added this array.
   if (!world.enemyLasers) world.enemyLasers = [];
-  const target = enemyAttackPoint(world, enemy);
-  const angle = Math.atan2(target.y - enemy.y, target.x - enemy.x);
-  const dirX = Math.cos(angle);
-  const dirY = Math.sin(angle);
-  const bounds = roomBounds(world);
-  let length = ENEMY_LASER_RANGE;
-  if (dirX > 0.00001) length = Math.min(length, (bounds.right - enemy.x) / dirX);
-  else if (dirX < -0.00001) length = Math.min(length, (bounds.left - enemy.x) / dirX);
-  if (dirY > 0.00001) length = Math.min(length, (bounds.bottom - enemy.y) / dirY);
-  else if (dirY < -0.00001) length = Math.min(length, (bounds.top - enemy.y) / dirY);
-  length = Math.max(16, length);
+  const angle = enemy.brain.lockAngle;
+  const end = enemyLaserEnd(world, enemy.x, enemy.y, angle);
 
   const x1 = enemy.x;
   const y1 = enemy.y;
   world.enemyLasers.push({
     x1,
     y1,
-    x2: enemy.x + dirX * length,
-    y2: enemy.y + dirY * length,
+    x2: end.x,
+    y2: end.y,
     width: ENEMY_LASER_WIDTH,
     damage: atk.damage,
     life: ENEMY_LASER_LIFE,
@@ -596,6 +611,25 @@ function fireEnemyLaser(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   });
   world.shake = Math.max(world.shake, 4);
   world.sfx.play('enemyLaser');
+}
+
+/** Where a beam fired from this point at this angle stops at the room wall. */
+export function enemyLaserEnd(
+  world: GameWorld,
+  x: number,
+  y: number,
+  angle: number,
+): { x: number; y: number } {
+  const dirX = Math.cos(angle);
+  const dirY = Math.sin(angle);
+  const bounds = roomBounds(world);
+  let length = ENEMY_LASER_RANGE;
+  if (dirX > 0.00001) length = Math.min(length, (bounds.right - x) / dirX);
+  else if (dirX < -0.00001) length = Math.min(length, (bounds.left - x) / dirX);
+  if (dirY > 0.00001) length = Math.min(length, (bounds.bottom - y) / dirY);
+  else if (dirY < -0.00001) length = Math.min(length, (bounds.top - y) / dirY);
+  length = Math.max(16, length);
+  return { x: x + dirX * length, y: y + dirY * length };
 }
 
 /** Lobs one shell at where its target stands right now. */

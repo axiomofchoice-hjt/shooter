@@ -6,6 +6,7 @@ import { ENEMY_BEHAVIOR } from '../core/enemyDefs';
 import type { Enemy } from '../core/entities';
 import { TAU, clamp, withAlpha } from '../core/math';
 import type { GameWorld } from '../core/world';
+import { enemyLaserEnd } from '../systems/enemies';
 import { enemyAttackPoint } from '../systems/turrets';
 
 export function drawEnemies(world: GameWorld) {
@@ -547,9 +548,11 @@ function drawAttackWindup(
     // No aim direction: show the shell charging right before it bursts.
     ctx.arc(enemy.x, enemy.y, enemy.radius + 12 + t * 12, 0, TAU);
   } else if (atk.mode === 'laser') {
-    // The beam locks at release, so the warning line follows the target now.
+    // The direction was locked at the start of the wind-up: draw the line
+    // where the beam will actually go, not toward the moving target.
+    const end = enemyLaserEnd(world, enemy.x, enemy.y, enemy.brain.lockAngle);
     ctx.moveTo(enemy.x, enemy.y);
-    ctx.lineTo(target.x, target.y);
+    ctx.lineTo(end.x, end.y);
   } else {
     const aim = Math.atan2(target.y - enemy.y, target.x - enemy.x);
     ctx.moveTo(enemy.x, enemy.y);
@@ -605,12 +608,13 @@ function drawAttackWindup(
     }
   } else if (atk.mode === 'laser') {
     // Solid warning line and a muzzle ring closing in: the shot is coming.
+    const end = enemyLaserEnd(world, enemy.x, enemy.y, enemy.brain.lockAngle);
     ctx.strokeStyle = withAlpha(color, 0.3 + t * 0.6);
     ctx.lineWidth = (1 + t * 3) / world.zoom;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(enemy.x, enemy.y);
-    ctx.lineTo(target.x, target.y);
+    ctx.lineTo(end.x, end.y);
     ctx.stroke();
     ctx.strokeStyle = withAlpha('#fff1e0', 0.3 + t * 0.5);
     ctx.lineWidth = 1.8 / world.zoom;
