@@ -16,6 +16,7 @@ import type {
   Enemy,
   EnemyBullet,
   EnemyHoming,
+  EnemyLaser,
   EnemyShell,
   FireRing,
   Floater,
@@ -63,6 +64,7 @@ export class GameWorld {
   enemyBullets: EnemyBullet[] = [];
   shells: EnemyShell[] = [];
   homings: EnemyHoming[] = [];
+  enemyLasers: EnemyLaser[] = [];
   blasts: Blast[] = [];
   arcs: ArcBolt[] = [];
   // Flat x/y pairs for the bolt polyline, reused every frame: a zap lives for

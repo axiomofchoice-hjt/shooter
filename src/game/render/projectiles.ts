@@ -448,6 +448,48 @@ export function drawEnemyBullets(world: GameWorld) {
   }
 }
 
+/** Hostile laser lines: a hot core, a wide glow and a flickering tip. */
+export function drawEnemyLasers(world: GameWorld) {
+  if (!world.enemyLasers.length) return;
+  const ctx = world.ctx;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  for (const beam of world.enemyLasers) {
+    const alpha = Math.pow(clamp(beam.life / beam.maxLife, 0, 1), 0.55);
+    const flicker = 0.86 + Math.sin(world.ambientTime * 90 + beam.seed) * 0.14;
+    const strokes: Array<[number, string]> = [
+      [beam.width * 6, withAlpha(beam.color, 0.07 * alpha * flicker)],
+      [beam.width * 2.2, withAlpha(beam.color, 0.26 * alpha * flicker)],
+      [beam.width, withAlpha(beam.color, 0.78 * alpha)],
+      [Math.max(1, beam.width * 0.42), `rgba(255, 246, 232, ${0.9 * alpha})`],
+    ];
+    for (const [lineWidth, strokeStyle] of strokes) {
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(beam.x1, beam.y1);
+      ctx.lineTo(beam.x2, beam.y2);
+      ctx.stroke();
+    }
+
+    // Hot emitter flare and a smaller burn mark where the beam meets the wall.
+    ctx.fillStyle = withAlpha(beam.color, 0.36 * alpha);
+    ctx.beginPath();
+    ctx.arc(beam.x1, beam.y1, beam.width * 3.2, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = withAlpha('#fff1e0', 0.8 * alpha);
+    ctx.beginPath();
+    ctx.arc(beam.x1, beam.y1, beam.width * 1.25, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = withAlpha(beam.color, 0.5 * alpha);
+    ctx.beginPath();
+    ctx.arc(beam.x2, beam.y2, beam.width * 1.8, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 export function drawShells(world: GameWorld) {
   const ctx = world.ctx;
   if (!world.shells.length) return;

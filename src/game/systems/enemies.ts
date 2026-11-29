@@ -4,6 +4,9 @@ import {
   ENEMY_APPROACH_CHANCE,
   ENEMY_IDLE_JITTER,
   ENEMY_LANE_PAD,
+  ENEMY_LASER_LIFE,
+  ENEMY_LASER_RANGE,
+  ENEMY_LASER_WIDTH,
   ENEMY_LEGS_MAX,
   ENEMY_LEGS_MIN,
   ENEMY_LEG_TIMEOUT,
@@ -503,6 +506,10 @@ function fireEnemyShot(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
     fireRing(world, enemy, atk);
     return;
   }
+  if (atk.mode === 'laser') {
+    fireEnemyLaser(world, enemy, atk);
+    return;
+  }
   const target = enemyAttackPoint(world, enemy);
   const angle =
     Math.atan2(target.y - enemy.y, target.x - enemy.x) + rand(-0.05, 0.05);
@@ -549,6 +556,44 @@ function fireRing(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   spawnBurst(world, enemy.x, enemy.y, enemy.color, 12, 160, 0.35);
   world.sfx.play('ring');
   world.shake = Math.max(world.shake, 3);
+}
+
+/**
+ * Locks a beam along the current aim line at release and clips it to the
+ * room. The beam is a separate hostile line, not a projectile, so no
+ * defensive system can erase it; damage is resolved while it is alive.
+ */
+function fireEnemyLaser(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
+  const target = enemyAttackPoint(world, enemy);
+  const angle = Math.atan2(target.y - enemy.y, target.x - enemy.x);
+  const dirX = Math.cos(angle);
+  const dirY = Math.sin(angle);
+  const bounds = roomBounds(world);
+  let length = ENEMY_LASER_RANGE;
+  if (dirX > 0.00001) length = Math.min(length, (bounds.right - enemy.x) / dirX);
+  else if (dirX < -0.00001) length = Math.min(length, (bounds.left - enemy.x) / dirX);
+  if (dirY > 0.00001) length = Math.min(length, (bounds.bottom - enemy.y) / dirY);
+  else if (dirY < -0.00001) length = Math.min(length, (bounds.top - enemy.y) / dirY);
+  length = Math.max(16, length);
+
+  const x1 = enemy.x;
+  const y1 = enemy.y;
+  world.enemyLasers.push({
+    x1,
+    y1,
+    x2: enemy.x + dirX * length,
+    y2: enemy.y + dirY * length,
+    width: ENEMY_LASER_WIDTH,
+    damage: atk.damage,
+    life: ENEMY_LASER_LIFE,
+    maxLife: ENEMY_LASER_LIFE,
+    color: enemy.color,
+    seed: rand(0, 100),
+    hitIds: [],
+  });
+  spawnBurst(world, x1, y1, enemy.color, 10, 150, 0.35);
+  world.shake = Math.max(world.shake, 4);
+  world.sfx.play('enemyLaser');
 }
 
 /** Lobs one shell at where its target stands right now. */

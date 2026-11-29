@@ -78,6 +78,7 @@ export function playerHit(world: GameWorld, damage: number) {
     world.enemyBullets = [];
     world.shells = [];
     world.homings = [];
+    world.enemyLasers = [];
     world.blasts = [];
     world.arcs = [];
     world.shockwaves = [];

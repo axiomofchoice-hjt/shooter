@@ -11,6 +11,7 @@ import {
   drawBlasts,
   drawBullets,
   drawEnemyBullets,
+  drawEnemyLasers,
   drawHomings,
   drawShells,
   drawShockwaves,
@@ -67,6 +68,7 @@ export function render(world: GameWorld) {
   drawEnemyBullets(world);
   drawBullets(world);
   drawEnemies(world);
+  drawEnemyLasers(world);
   drawShells(world);
   drawHomings(world);
   drawBlasts(world);

@@ -117,6 +117,7 @@ export function bossDefeated(world: GameWorld, boss: Enemy) {
   world.enemyBullets = [];
   world.shells = [];
   world.homings = [];
+  world.enemyLasers = [];
   world.blasts = [];
 
   for (const enemy of world.enemies) {

@@ -69,6 +69,9 @@ function drawEnemy(world: GameWorld, enemy: Enemy) {
     case 'ring':
       drawRingHull(ctx, enemy, world.elapsed);
       break;
+    case 'lancer':
+      drawLancerHull(ctx, enemy, world.elapsed);
+      break;
     case 'boss':
       drawBossHull(ctx, enemy, world.elapsed);
       break;
@@ -306,6 +309,44 @@ function drawRingHull(
   ctx.fill();
 }
 
+/** Compact beam emitter: a forward lens flanked by two heat-sink prongs. */
+function drawLancerHull(
+  ctx: CanvasRenderingContext2D,
+  enemy: Enemy,
+  elapsed: number,
+) {
+  const pulse = 0.7 + Math.sin(elapsed * 7 + enemy.seed) * 0.3;
+
+  ctx.beginPath();
+  ctx.moveTo(enemy.radius * 1.15, 0);
+  ctx.lineTo(enemy.radius * 0.2, enemy.radius * 0.9);
+  ctx.lineTo(-enemy.radius * 0.85, enemy.radius * 0.55);
+  ctx.lineTo(-enemy.radius * 0.85, -enemy.radius * 0.55);
+  ctx.lineTo(enemy.radius * 0.2, -enemy.radius * 0.9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = withAlpha(enemy.color, 0.7);
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(-enemy.radius * 0.5, side * enemy.radius * 0.5);
+    ctx.lineTo(-enemy.radius * 1.05, side * enemy.radius * 0.85);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = enemy.hitFlash > 0 ? '#ffffff' : withAlpha(enemy.color, 0.35);
+  ctx.beginPath();
+  ctx.arc(enemy.radius * 0.55, 0, 5.5, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = enemy.hitFlash > 0 ? '#ffffff' : withAlpha('#fff1e0', 0.6 + pulse * 0.35);
+  ctx.beginPath();
+  ctx.arc(enemy.radius * 0.55, 0, 2.8, 0, TAU);
+  ctx.fill();
+}
+
 function drawBossHull(
   ctx: CanvasRenderingContext2D,
   enemy: Enemy,
@@ -505,6 +546,10 @@ function drawAttackWindup(
   } else if (atk.mode === 'ring') {
     // No aim direction: show the shell charging right before it bursts.
     ctx.arc(enemy.x, enemy.y, enemy.radius + 12 + t * 12, 0, TAU);
+  } else if (atk.mode === 'laser') {
+    // The beam locks at release, so the warning line follows the target now.
+    ctx.moveTo(enemy.x, enemy.y);
+    ctx.lineTo(target.x, target.y);
   } else {
     const aim = Math.atan2(target.y - enemy.y, target.x - enemy.x);
     ctx.moveTo(enemy.x, enemy.y);
@@ -558,6 +603,20 @@ function drawAttackWindup(
       );
       ctx.stroke();
     }
+  } else if (atk.mode === 'laser') {
+    // Solid warning line and a muzzle ring closing in: the shot is coming.
+    ctx.strokeStyle = withAlpha(color, 0.3 + t * 0.6);
+    ctx.lineWidth = (1 + t * 3) / world.zoom;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(enemy.x, enemy.y);
+    ctx.lineTo(target.x, target.y);
+    ctx.stroke();
+    ctx.strokeStyle = withAlpha('#fff1e0', 0.3 + t * 0.5);
+    ctx.lineWidth = 1.8 / world.zoom;
+    ctx.beginPath();
+    ctx.arc(enemy.x, enemy.y, enemy.radius + 20 - t * 10, 0, TAU);
+    ctx.stroke();
   }
 }
 

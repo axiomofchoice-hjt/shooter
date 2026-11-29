@@ -12,6 +12,7 @@ type SoundName =
   | 'split'
   | 'lock'
   | 'ring'
+  | 'enemyLaser'
   | 'blast'
   | 'sweep'
   | 'volley'
@@ -134,6 +135,12 @@ export class SoundFX {
         // Full-circle burst: a bright ping that slides down as the shots leave.
         this.tone(980, 440, 0.18, 'sine', 0.07, 0);
         this.tone(1470, 660, 0.14, 'triangle', 0.035, 0.02);
+        break;
+      case 'enemyLaser':
+        // Charged beam: a hard descending zap with a short sizzle.
+        this.tone(1500, 190, 0.3, 'sawtooth', 0.09, 0);
+        this.tone(460, 90, 0.34, 'square', 0.05, 0.01);
+        this.hiss(0.26, 0.045);
         break;
       case 'blast':
         this.tone(240, 70, 0.2, 'sawtooth', 0.08, 0);

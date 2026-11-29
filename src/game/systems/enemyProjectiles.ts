@@ -105,6 +105,60 @@ export function updateHomings(world: GameWorld, dt: number) {
 }
 
 /**
+ * Hostile laser lines. They are checked separately from every projectile
+ * list on purpose: the orbit balls and the deflector arc can only erase
+ * projectiles, so they have no way to touch a beam.
+ */
+export function updateEnemyLasers(world: GameWorld, dt: number) {
+  const player = world.player;
+  for (let i = world.enemyLasers.length - 1; i >= 0; i--) {
+    const beam = world.enemyLasers[i];
+    beam.life -= dt;
+    if (beam.life <= 0) {
+      world.enemyLasers.splice(i, 1);
+      continue;
+    }
+
+    if (
+      !player.dead &&
+      player.invuln <= 0 &&
+      segmentCircleHit(
+        beam.x1,
+        beam.y1,
+        beam.x2,
+        beam.y2,
+        player.x,
+        player.y,
+        beam.width * 0.5 + player.radius,
+      )
+    ) {
+      playerHit(world, beam.damage);
+    }
+
+    // A beam burns each turret or partner once, however long it stays on.
+    for (let j = world.turrets.length - 1; j >= 0; j--) {
+      const turret = world.turrets[j];
+      if (beam.hitIds.includes(turret.id)) continue;
+      if (
+        !segmentCircleHit(
+          beam.x1,
+          beam.y1,
+          beam.x2,
+          beam.y2,
+          turret.x,
+          turret.y,
+          TURRET.radius + beam.width * 0.5,
+        )
+      ) {
+        continue;
+      }
+      beam.hitIds.push(turret.id);
+      damageTurret(world, turret, beam.damage);
+    }
+  }
+}
+
+/**
  * Small blast that ends a homing missile. A body hit already paid its
  * damage, so only a wall burst can clip the player standing next to it.
  */

@@ -520,6 +520,26 @@ export interface LaserBeam {
   seed: number;
 }
 
+/**
+ * A hostile laser line. It is deliberately not an EnemyBullet: the orbit
+ * balls, the deflector arc and the slow field only look at projectile lists,
+ * so this beam cannot be erased or slowed by them.
+ */
+export interface EnemyLaser {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  width: number;
+  damage: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  seed: number;
+  /** Turrets already burned by this beam: each takes the hit once. */
+  hitIds: number[];
+}
+
 export interface Particle {
   x: number;
   y: number;

@@ -96,6 +96,7 @@ function resetCombatState(world: GameWorld) {
   world.enemyBullets = [];
   world.shells = [];
   world.homings = [];
+  world.enemyLasers = [];
   world.blasts = [];
   world.arcs = [];
   world.shockwaves = [];
@@ -310,6 +311,7 @@ function buildEncounter(floor: number, room: number): EnemyKind[] {
   const splitters = floor >= 2 || room >= 3;
   const homings = floor >= 2 && room >= 2;
   const rings = floor >= 2 || room >= 2;
+  const lancers = floor >= 2 && room >= 2;
   for (let i = 0; i < count; i++) {
     let kind: EnemyKind = 'grunt';
     if (tanks && i % 7 === 3) kind = 'tank';
@@ -328,6 +330,9 @@ function buildEncounter(floor: number, room: number): EnemyKind[] {
     list[Math.min(5, list.length - 1)] = 'homing';
   }
   if (tanks && !list.includes('tank')) list[Math.min(4, list.length - 1)] = 'tank';
+  if (lancers && !list.includes('lancer')) {
+    list[Math.min(6, list.length - 1)] = 'lancer';
+  }
 
   // Shuffle so every room opens a little differently.
   for (let i = list.length - 1; i > 0; i--) {
@@ -422,6 +427,7 @@ function nextFloor(world: GameWorld) {
   world.enemyBullets = [];
   world.shells = [];
   world.homings = [];
+  world.enemyLasers = [];
   world.blasts = [];
   world.arcs = [];
   world.shockwaves = [];

@@ -5,7 +5,7 @@ import type { GameWorld } from '../core/world';
 import { finishBossFight } from './boss';
 import { updateBullets, updateEnemyBullets } from './combat';
 import { updateEnemies } from './enemies';
-import { updateHomings, updateShells } from './enemyProjectiles';
+import { updateHomings, updateShells, updateEnemyLasers } from './enemyProjectiles';
 import { updateFloaters, updateFx, updateParticles } from './fx';
 import { emitHud } from './hud';
 import { updatePickups } from './pickups';
@@ -50,6 +50,7 @@ export function update(world: GameWorld, dt: number) {
   updateEnemyBullets(world, dt);
   updateShells(world, dt);
   updateHomings(world, dt);
+  updateEnemyLasers(world, dt);
   // Runs after the projectiles moved: it rewrites their displacement, so it
   // has to see this frame's motion.
   updateSlowField(world);

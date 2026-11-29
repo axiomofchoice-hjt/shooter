@@ -99,6 +99,13 @@ export const RING_BULLET_SPEED = 235;
 export const RING_BULLET_LIFE = 5.2;
 export const RING_BULLET_RADIUS = 6;
 
+// Lancer: a small beam emitter. The beam is a hostile line, not a projectile,
+// so the orbit balls and the deflector arc have nothing to erase.
+export const ENEMY_LASER_COLOR = '#ff6a3d';
+export const ENEMY_LASER_WIDTH = 5;
+export const ENEMY_LASER_LIFE = 0.36;
+export const ENEMY_LASER_RANGE = 1000;
+
 // Flamer damage is applied on fixed ticks so its DPS does not depend on fps.
 export const FLAME_TICK = 0.05;
 
