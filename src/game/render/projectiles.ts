@@ -448,7 +448,7 @@ export function drawEnemyBullets(world: GameWorld) {
   }
 }
 
-/** Hostile laser lines: a hot core, a wide glow and a flickering tip. */
+/** Hostile laser lines: a hot core and a wide glow, with no projectile caps. */
 export function drawEnemyLasers(world: GameWorld) {
   if (!world.enemyLasers.length) return;
   const ctx = world.ctx;
@@ -459,10 +459,10 @@ export function drawEnemyLasers(world: GameWorld) {
     const alpha = Math.pow(clamp(beam.life / beam.maxLife, 0, 1), 0.55);
     const flicker = 0.86 + Math.sin(world.ambientTime * 90 + beam.seed) * 0.14;
     const strokes: Array<[number, string]> = [
-      [beam.width * 6, withAlpha(beam.color, 0.07 * alpha * flicker)],
-      [beam.width * 2.2, withAlpha(beam.color, 0.26 * alpha * flicker)],
-      [beam.width, withAlpha(beam.color, 0.78 * alpha)],
-      [Math.max(1, beam.width * 0.42), `rgba(255, 246, 232, ${0.9 * alpha})`],
+      [beam.width * 6, withAlpha(beam.color, 0.09 * alpha * flicker)],
+      [beam.width * 2.2, withAlpha(beam.color, 0.32 * alpha * flicker)],
+      [beam.width, withAlpha(beam.color, 0.9 * alpha)],
+      [Math.max(1, beam.width * 0.42), `rgba(255, 246, 232, ${0.95 * alpha})`],
     ];
     for (const [lineWidth, strokeStyle] of strokes) {
       ctx.strokeStyle = strokeStyle;
@@ -473,19 +473,16 @@ export function drawEnemyLasers(world: GameWorld) {
       ctx.stroke();
     }
 
-    // Hot emitter flare and a smaller burn mark where the beam meets the wall.
-    ctx.fillStyle = withAlpha(beam.color, 0.36 * alpha);
+    // A cross burn where the beam meets the wall, so the end reads as an
+    // impact rather than as a round projectile.
+    ctx.strokeStyle = withAlpha('#fff1e0', 0.75 * alpha);
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.arc(beam.x1, beam.y1, beam.width * 3.2, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = withAlpha('#fff1e0', 0.8 * alpha);
-    ctx.beginPath();
-    ctx.arc(beam.x1, beam.y1, beam.width * 1.25, 0, TAU);
-    ctx.fill();
-    ctx.fillStyle = withAlpha(beam.color, 0.5 * alpha);
-    ctx.beginPath();
-    ctx.arc(beam.x2, beam.y2, beam.width * 1.8, 0, TAU);
-    ctx.fill();
+    ctx.moveTo(beam.x2 - 9, beam.y2 - 9);
+    ctx.lineTo(beam.x2 + 9, beam.y2 + 9);
+    ctx.moveTo(beam.x2 - 9, beam.y2 + 9);
+    ctx.lineTo(beam.x2 + 9, beam.y2 - 9);
+    ctx.stroke();
   }
   ctx.restore();
 }

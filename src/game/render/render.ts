@@ -68,7 +68,6 @@ export function render(world: GameWorld) {
   drawEnemyBullets(world);
   drawBullets(world);
   drawEnemies(world);
-  drawEnemyLasers(world);
   drawShells(world);
   drawHomings(world);
   drawBlasts(world);
@@ -84,6 +83,7 @@ export function render(world: GameWorld) {
   drawFlamer(world);
   drawArcs(world);
   drawLaserBeams(world);
+  drawEnemyLasers(world);
   drawShockwaves(world);
   drawRamBlasts(world);
   drawParticles(world);

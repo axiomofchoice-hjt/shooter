@@ -405,32 +405,37 @@ function tickEnemyAction(
       if (brain.timer <= 0) {
         brain.phase = 'active';
         brain.timer = atk.active;
-        if (atk.mode !== 'sweep') {
-          brain.shotsLeft = atk.shots;
-          brain.fireTimer = 0;
-        } else {
+        if (atk.mode === 'sweep') {
           // Start the blade behind the enemy and sweep one full turn.
           brain.sweepFrom = enemy.angle - Math.PI;
           brain.sweepAngle = brain.sweepFrom;
           brain.sweepHit = false;
           world.sfx.play('sweep');
+        } else if (atk.mode === 'laser') {
+          // A laser is a line, not a projectile: spawn the whole beam at
+          // once, outside the bullet burst loop.
+          fireEnemyLaser(world, enemy, atk);
+          brain.shotsLeft = 0;
+        } else {
+          brain.shotsLeft = atk.shots;
+          brain.fireTimer = 0;
         }
       }
       return true;
     }
     if (brain.phase === 'active') {
       brain.timer -= dt;
-      if (atk.mode !== 'sweep') {
+      if (atk.mode === 'sweep') {
+        const progress = 1 - clamp(brain.timer / Math.max(0.001, atk.active), 0, 1);
+        brain.sweepAngle = brain.sweepFrom + TAU * progress;
+        enemySweepHit(world, enemy, atk);
+      } else if (atk.mode !== 'laser') {
         brain.fireTimer -= dt;
         if (brain.shotsLeft > 0 && brain.fireTimer <= 0) {
           fireEnemyShot(world, enemy, atk);
           brain.shotsLeft -= 1;
           brain.fireTimer = atk.interval;
         }
-      } else {
-        const progress = 1 - clamp(brain.timer / Math.max(0.001, atk.active), 0, 1);
-        brain.sweepAngle = brain.sweepFrom + TAU * progress;
-        enemySweepHit(world, enemy, atk);
       }
       if (brain.timer <= 0) {
         brain.phase = 'recover';
@@ -504,10 +509,6 @@ function fireEnemyShot(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   }
   if (atk.mode === 'ring') {
     fireRing(world, enemy, atk);
-    return;
-  }
-  if (atk.mode === 'laser') {
-    fireEnemyLaser(world, enemy, atk);
     return;
   }
   const target = enemyAttackPoint(world, enemy);
@@ -591,7 +592,6 @@ function fireEnemyLaser(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
     seed: rand(0, 100),
     hitIds: [],
   });
-  spawnBurst(world, x1, y1, enemy.color, 10, 150, 0.35);
   world.shake = Math.max(world.shake, 4);
   world.sfx.play('enemyLaser');
 }
