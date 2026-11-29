@@ -1,6 +1,6 @@
 /** Enemy bodies, attack telegraphs and health bars. */
 
-import { BOSS_COLOR, ENEMY_GLOW } from '../core/config';
+import { BOSS_COLOR, ENEMY_GLOW, RING_SHOTS } from '../core/config';
 import type { EnemyAttackDef } from '../core/enemyDefs';
 import { ENEMY_BEHAVIOR } from '../core/enemyDefs';
 import type { Enemy } from '../core/entities';
@@ -65,6 +65,9 @@ function drawEnemy(world: GameWorld, enemy: Enemy) {
       break;
     case 'homing':
       drawHomingHull(ctx, enemy, world.elapsed);
+      break;
+    case 'ring':
+      drawRingHull(ctx, enemy, world.elapsed);
       break;
     case 'boss':
       drawBossHull(ctx, enemy, world.elapsed);
@@ -259,6 +262,47 @@ function drawHomingHull(
   ctx.fillStyle = '#fff0fb';
   ctx.beginPath();
   ctx.arc(enemy.radius * 0.2, 0, 1.9, 0, TAU);
+  ctx.fill();
+}
+
+/** Small ring turret: a spinning toothed collar around a bright core. */
+function drawRingHull(
+  ctx: CanvasRenderingContext2D,
+  enemy: Enemy,
+  elapsed: number,
+) {
+  ctx.beginPath();
+  ctx.arc(0, 0, enemy.radius, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.save();
+  ctx.rotate(-enemy.angle + elapsed * 1.4 + enemy.seed);
+  ctx.strokeStyle = withAlpha(enemy.color, 0.75);
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < RING_SHOTS; i++) {
+    const angle = (i * TAU) / RING_SHOTS;
+    ctx.beginPath();
+    ctx.moveTo(
+      Math.cos(angle) * (enemy.radius + 2),
+      Math.sin(angle) * (enemy.radius + 2),
+    );
+    ctx.lineTo(
+      Math.cos(angle) * (enemy.radius + 7),
+      Math.sin(angle) * (enemy.radius + 7),
+    );
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.fillStyle = enemy.hitFlash > 0 ? '#ffffff' : '#eafaff';
+  ctx.beginPath();
+  ctx.arc(0, 0, 4.6, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = enemy.hitFlash > 0 ? '#ffffff' : withAlpha(enemy.color, 0.9);
+  ctx.beginPath();
+  ctx.arc(0, 0, 2.2, 0, TAU);
   ctx.fill();
 }
 
@@ -458,6 +502,9 @@ function drawAttackWindup(
       enemy.x + Math.cos(aim) * (enemy.radius + 22),
       enemy.y + Math.sin(aim) * (enemy.radius + 22),
     );
+  } else if (atk.mode === 'ring') {
+    // No aim direction: show the shell charging right before it bursts.
+    ctx.arc(enemy.x, enemy.y, enemy.radius + 12 + t * 12, 0, TAU);
   } else {
     const aim = Math.atan2(target.y - enemy.y, target.x - enemy.x);
     ctx.moveTo(enemy.x, enemy.y);
@@ -488,6 +535,27 @@ function drawAttackWindup(
       const start = q * (TAU / 4) + world.elapsed * 1.6;
       ctx.beginPath();
       ctx.arc(target.x, target.y, lockRadius, start, start + 0.4);
+      ctx.stroke();
+    }
+  } else if (atk.mode === 'ring') {
+    // One spoke per shot around the charging shell: a full-circle burst.
+    const spin = world.elapsed * 1.8;
+    ctx.strokeStyle = withAlpha(color, 0.3 + t * 0.55);
+    ctx.lineWidth = (1.6 + t * 1.6) / world.zoom;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < RING_SHOTS; i++) {
+      const angle = spin + (i * TAU) / RING_SHOTS;
+      const inner = enemy.radius + 16;
+      const outer = inner + 5 + t * 7;
+      ctx.beginPath();
+      ctx.moveTo(
+        enemy.x + Math.cos(angle) * inner,
+        enemy.y + Math.sin(angle) * inner,
+      );
+      ctx.lineTo(
+        enemy.x + Math.cos(angle) * outer,
+        enemy.y + Math.sin(angle) * outer,
+      );
       ctx.stroke();
     }
   }

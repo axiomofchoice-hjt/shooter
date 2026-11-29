@@ -11,6 +11,7 @@ type SoundName =
   | 'shell'
   | 'split'
   | 'lock'
+  | 'ring'
   | 'blast'
   | 'sweep'
   | 'volley'
@@ -128,6 +129,11 @@ export class SoundFX {
       case 'lock':
         this.tone(720, 980, 0.16, 'sawtooth', 0.05, 0);
         this.tone(1180, 1500, 0.1, 'sine', 0.03, 0.03);
+        break;
+      case 'ring':
+        // Full-circle burst: a bright ping that slides down as the shots leave.
+        this.tone(980, 440, 0.18, 'sine', 0.07, 0);
+        this.tone(1470, 660, 0.14, 'triangle', 0.035, 0.02);
         break;
       case 'blast':
         this.tone(240, 70, 0.2, 'sawtooth', 0.08, 0);

@@ -309,12 +309,14 @@ function buildEncounter(floor: number, room: number): EnemyKind[] {
   const tanks = floor >= 3 || (floor >= 2 && room >= 3);
   const splitters = floor >= 2 || room >= 3;
   const homings = floor >= 2 && room >= 2;
+  const rings = floor >= 2 || room >= 2;
   for (let i = 0; i < count; i++) {
     let kind: EnemyKind = 'grunt';
     if (tanks && i % 7 === 3) kind = 'tank';
     else if (homings && i % 8 === 6) kind = 'homing';
     else if (splitters && i % 6 === 4) kind = 'splitter';
     else if (spitters && i % 5 === 2) kind = 'spitter';
+    else if (rings && i % 6 === 5) kind = 'ring';
     else if (room >= 2 || floor >= 2 ? i % 3 === 1 : i % 5 === 3) kind = 'runner';
     list.push(kind);
   }

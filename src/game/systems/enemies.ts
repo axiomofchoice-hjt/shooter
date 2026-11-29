@@ -13,6 +13,10 @@ import {
   HOMING_RADIUS,
   HOMING_SEEK_TIME,
   HOMING_SPEED,
+  RING_BULLET_LIFE,
+  RING_BULLET_RADIUS,
+  RING_BULLET_SPEED,
+  RING_SHOTS,
   SHELL_FLIGHT_TIME,
   SHELL_RADIUS,
   SHELL_SPEED,
@@ -495,6 +499,10 @@ function fireEnemyShot(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
     fireHoming(world, enemy, atk);
     return;
   }
+  if (atk.mode === 'ring') {
+    fireRing(world, enemy, atk);
+    return;
+  }
   const target = enemyAttackPoint(world, enemy);
   const angle =
     Math.atan2(target.y - enemy.y, target.x - enemy.x) + rand(-0.05, 0.05);
@@ -514,6 +522,33 @@ function fireEnemyShot(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   });
   spawnBurst(world, x, y, enemy.color, 4, 90, 0.25);
   world.sfx.play('spit');
+}
+
+/**
+ * Fires a full circle of bullets, each at its own random angle. The crowd is
+ * still all around the enemy, but the gaps and clumps change every volley.
+ */
+function fireRing(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
+  for (let i = 0; i < RING_SHOTS; i++) {
+    const angle = rand(0, TAU);
+    const x = enemy.x + Math.cos(angle) * (enemy.radius + 6);
+    const y = enemy.y + Math.sin(angle) * (enemy.radius + 6);
+    world.enemyBullets.push({
+      x,
+      y,
+      prevX: x,
+      prevY: y,
+      vx: Math.cos(angle) * RING_BULLET_SPEED,
+      vy: Math.sin(angle) * RING_BULLET_SPEED,
+      radius: RING_BULLET_RADIUS,
+      damage: atk.damage,
+      life: RING_BULLET_LIFE,
+      color: enemy.color,
+    });
+  }
+  spawnBurst(world, enemy.x, enemy.y, enemy.color, 12, 160, 0.35);
+  world.sfx.play('ring');
+  world.shake = Math.max(world.shake, 3);
 }
 
 /** Lobs one shell at where its target stands right now. */

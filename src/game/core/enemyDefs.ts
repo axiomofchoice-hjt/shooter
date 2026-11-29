@@ -8,6 +8,7 @@ import {
   BOSS_RADIUS,
   BOSS_SCORE,
   HOMING_COLOR,
+  RING_COLOR,
   TEST_COLOR,
 } from './config';
 
@@ -32,6 +33,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   spitter: { radius: 16, hp: 6, speed: 66, damage: 10, score: 25, color: '#7dff9b' },
   splitter: { radius: 18, hp: 9, speed: 62, damage: 10, score: 30, color: TEST_COLOR },
   homing: { radius: 17, hp: 10, speed: 64, damage: 10, score: 35, color: HOMING_COLOR },
+  ring: { radius: 14, hp: 5, speed: 74, damage: 8, score: 20, color: RING_COLOR },
   boss: {
     radius: BOSS_RADIUS,
     hp: BOSS_HP,
@@ -46,9 +48,10 @@ export interface EnemyAttackDef {
   /**
    * sweep = a line segment spinning once around the enemy, shot = direct
    * bullets, shell = one lobbed projectile that splits into a ring,
-   * homing = missiles that chase for a while and then fly straight.
+   * homing = missiles that chase for a while and then fly straight,
+   * ring = one full circle of bullets fired at independent random angles.
    */
-  mode: 'sweep' | 'shot' | 'shell' | 'homing';
+  mode: 'sweep' | 'shot' | 'shell' | 'homing' | 'ring';
   /** 前摇: telegraph before the hit lands. */
   windup: number;
   /** 判定: sweep duration / burst window. */
@@ -153,6 +156,20 @@ export const ENEMY_BEHAVIOR: Record<EnemyKind, EnemyBehaviorDef> = {
       damage: 10,
       shots: 2,
       interval: 0.34,
+    },
+  },
+  ring: {
+    range: 340,
+    moveSpeed: 74,
+    attack: {
+      mode: 'ring',
+      windup: 0.62,
+      active: 0.16,
+      recovery: 0.6,
+      reach: 900,
+      damage: 8,
+      shots: 1,
+      interval: 0,
     },
   },
   // The boss keeps its own scripted pattern; this entry is only a fallback.

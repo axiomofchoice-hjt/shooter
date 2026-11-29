@@ -92,6 +92,13 @@ export const HOMING_BLAST_RADIUS = 34;
 export const HOMING_BLAST_DAMAGE = 6;
 export const HOMING_TRAIL_POINTS = 9;
 
+// Ring gunner: one full circle of bullets, each fired at its own random angle.
+export const RING_COLOR = '#6f8dff';
+export const RING_SHOTS = 20;
+export const RING_BULLET_SPEED = 235;
+export const RING_BULLET_LIFE = 5.2;
+export const RING_BULLET_RADIUS = 6;
+
 // Flamer damage is applied on fixed ticks so its DPS does not depend on fps.
 export const FLAME_TICK = 0.05;
 

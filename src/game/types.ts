@@ -12,6 +12,7 @@ export type EnemyKind =
   | 'spitter'
   | 'splitter'
   | 'homing'
+  | 'ring'
   | 'boss';
 
 export type WeaponId =
@@ -55,6 +56,7 @@ export const TEST_ENEMY_KINDS: TestEnemyKind[] = [
   'spitter',
   'splitter',
   'homing',
+  'ring',
 ];
 
 export const ENEMY_LABELS: Record<EnemyKind, string> = {
@@ -64,6 +66,7 @@ export const ENEMY_LABELS: Record<EnemyKind, string> = {
   spitter: '喷吐者',
   splitter: '分裂者',
   homing: '追踪者',
+  ring: '环射者',
   boss: '压制核心',
 };
 
