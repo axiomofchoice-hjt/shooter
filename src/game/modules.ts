@@ -52,6 +52,9 @@ export const DUNGEON_MODULE: ModuleId | null = null;
 export const BASE_CRIT_CHANCE = 0.25;
 export const BASE_CRIT_DAMAGE = 0.5;
 
+/** Each consecutive non-crit adds this much crit chance (5 percentage points). */
+export const CRIT_PITY_STEP = 0.05;
+
 /** Crit chance and damage bonus for a module slot, including the base layer. */
 export function critStats(module: ModuleId | null | undefined) {
   const spec = module ? MODULES[module] : null;
@@ -59,6 +62,18 @@ export function critStats(module: ModuleId | null | undefined) {
     chance: Math.min(1, BASE_CRIT_CHANCE + (spec?.critChance ?? 0)),
     bonus: BASE_CRIT_DAMAGE + (spec?.critDamage ?? 0),
   };
+}
+
+/**
+ * Crit is not a flat independent roll: every miss raises the next chance, and
+ * a crit clears the streak. That keeps a 25% gun from going ten hits dry while
+ * still averaging close to its advertised rate.
+ */
+export function critChanceWithPity(
+  baseChance: number,
+  misses: number,
+): number {
+  return Math.min(1, baseChance + Math.max(0, misses) * CRIT_PITY_STEP);
 }
 
 /**

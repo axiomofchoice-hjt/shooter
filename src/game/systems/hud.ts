@@ -6,7 +6,7 @@ import { clamp } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { EnemyKind, HudSnapshot, TestEnemyKind } from '../types';
 import { countCleared, portalUnlocked } from './world';
-import { critStats } from '../modules';
+import { critChanceWithPity, critStats } from '../modules';
 
 // ------------------------------------------------------------------ helpers
 export function emitHud(world: GameWorld, force = false) {
@@ -37,7 +37,7 @@ export function emitHud(world: GameWorld, force = false) {
     shieldMax: world.player.shieldMax,
     armor: world.player.armor,
     module: world.player.module,
-    critChance: crit.chance,
+    critChance: critChanceWithPity(crit.chance, world.player.critMisses),
     critMult: 1 + crit.bonus,
     guardUp: world.player.guardUp,
     slowCount: world.player.fieldCount,

@@ -18,6 +18,8 @@ export interface Player {
   armor: ArmorId;
   /** Passive module in its single slot, if any. */
   module: ModuleId | null;
+  /** Consecutive non-crit hits; feeds the crit pity bonus. */
+  critMisses: number;
   /** Shield pool granted by the armor. */
   shield: number;
   shieldMax: number;

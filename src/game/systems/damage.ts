@@ -1,7 +1,7 @@
 /** Damage application, deaths, pickups and player hits. */
 
 import { armorOf } from '../armors';
-import { critStats } from '../modules';
+import { critChanceWithPity, critStats } from '../modules';
 import { PLAYER_COLOR } from '../core/config';
 import type { Enemy, Turret } from '../core/entities';
 import { rand } from '../core/math';
@@ -152,7 +152,13 @@ export function damageEnemy(
   // first hit that kills it may award the kill (and the room reward).
   if (enemy.dead) return;
   const critInfo = critStats(world.player.module);
-  const crit = Math.random() < critInfo.chance;
+  const critChance = critChanceWithPity(
+    critInfo.chance,
+    world.player.critMisses,
+  );
+  const crit = Math.random() < critChance;
+  if (crit) world.player.critMisses = 0;
+  else world.player.critMisses += 1;
   const dealt = crit ? damage * (1 + critInfo.bonus) : damage;
   if (enemy.dummy) {
     damageDummy(world, enemy, dealt, hitX, hitY, quiet, crit);

@@ -107,7 +107,7 @@ export interface HudSnapshot {
   armor: ArmorId;
   /** Passive module in its single slot, if any. */
   module: ModuleId | null;
-  /** Crit chance as a 0..1 fraction. */
+  /** Current crit chance as a 0..1 fraction, including the pity bonus. */
   critChance: number;
   /** Crit damage multiplier (1.5 means a crit deals 150%). */
   critMult: number;
