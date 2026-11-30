@@ -66,7 +66,7 @@ export interface ModuleSpec {
   };
 }
 
-/** Flat attack speed granted by any equipped module. */
+/** Flat attack speed granted to modules without a crit bonus. */
 export const MODULE_ATTACK_SPEED = 0.02;
 
 /** Fixed scope reach, shared by the spec and its description. */
@@ -249,9 +249,13 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
   );
 }
 
-/** Flat attack speed granted by this module. */
+/**
+ * Flat attack speed is the trade-off for utility modules that do not add crit
+ * chance; crit, scope, dodge and execute instead carry the +25% crit layer.
+ */
 export function moduleAttackSpeed(module: ModuleId | null | undefined) {
-  return module ? MODULE_ATTACK_SPEED : 0;
+  if (!module) return 0;
+  return MODULES[module].critChance > 0 ? 0 : MODULE_ATTACK_SPEED;
 }
 
 /** Setup copy with the flat module attack-speed line appended where relevant. */
