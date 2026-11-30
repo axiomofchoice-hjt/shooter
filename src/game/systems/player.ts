@@ -23,6 +23,7 @@ import type { GameWorld } from '../core/world';
 import { isArenaMode } from '../types';
 import type { WeaponId } from '../types';
 import { armorOf } from '../armors';
+import { moduleRangeBonus } from '../modules';
 import {
   DUNGEON_WEAPON_CAP,
   WEAPONS,
@@ -341,8 +342,14 @@ function updateAim(
   // wherever the player is already facing. The salvage cannon has no range
   // cap, so it locks the nearest enemy anywhere on screen.
   const equipped = WEAPONS[player.weapon];
+  // A scope only reaches weapons that declare their own range. Guns with no
+  // range cap (laser, arc, dart, ...) keep their unrestricted aim.
   const aimRange =
-    equipped.range ?? (equipped.recycle ? Infinity : AUTOAIM_RANGE);
+    equipped.range !== undefined
+      ? equipped.range + moduleRangeBonus(player.module)
+      : equipped.recycle
+        ? Infinity
+        : AUTOAIM_RANGE;
   world.autoTarget = findNearestEnemy(world, player.x, player.y, aimRange, true);
   if (equipped.cardinal) {
     // The orthogonal cannon snaps the hull itself to one of the four screen

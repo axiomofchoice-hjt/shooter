@@ -384,6 +384,11 @@ export function TestRoomSetup({
               );
             })}
           </div>
+          <p className="setup-note">
+            {config.module
+              ? MODULES[config.module].description
+              : '不带模块：基础暴击 25% / ×1.5'}
+          </p>
         </div>
 
         <div className="setup-group">

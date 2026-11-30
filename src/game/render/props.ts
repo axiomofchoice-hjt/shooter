@@ -9,6 +9,7 @@ import type { GameWorld } from '../core/world';
 import { pickupColor } from '../systems/pickups';
 import { portalUnlocked } from '../systems/world';
 import { WEAPONS } from '../weapons';
+import { moduleRangeBonus } from '../modules';
 
 /**
  * Faint ring for the equipped weapon's maximum range. Range-limited weapons
@@ -23,7 +24,9 @@ export function drawWeaponRange(world: GameWorld) {
 
   // The impact cannon has a range for auto-aim only; its rectangle is not
   // telegraphed on the floor.
-  if (spec.ram || !spec.range) return;
+  const baseRange = spec.range;
+  if (spec.ram || !baseRange) return;
+  const range = baseRange + moduleRangeBonus(player.module);
   ctx.save();
   ctx.fillStyle = withAlpha(spec.color, 0.025);
   ctx.strokeStyle = withAlpha(spec.color, 0.2 + breathe * 0.08);
@@ -31,7 +34,7 @@ export function drawWeaponRange(world: GameWorld) {
   ctx.setLineDash([12, 14]);
   ctx.lineDashOffset = -world.ambientTime * 16;
   ctx.beginPath();
-  ctx.arc(player.x, player.y, spec.range, 0, TAU);
+  ctx.arc(player.x, player.y, range, 0, TAU);
   ctx.fill();
   ctx.stroke();
   ctx.restore();

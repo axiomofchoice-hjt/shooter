@@ -5,6 +5,7 @@ import { TAU, clamp, rand, withAlpha } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { recycleBoltInFlight } from '../systems/world';
 import { WEAPONS } from '../weapons';
+import { moduleRangeBonus } from '../modules';
 
 /**
  * Readiness ring for the salvage cannon: dashed while its bolt is still out
@@ -254,8 +255,9 @@ export function drawFlamer(world: GameWorld) {
   const spec = WEAPONS[player.weapon];
   if (!spec.flame || player.dead || player.muzzle <= 0) return;
   // Reach comes from this weapon's own spec; no fallback to a shared value.
-  const range = spec.range;
-  if (range === undefined) return;
+  const baseRange = spec.range;
+  if (baseRange === undefined) return;
+  const range = baseRange + moduleRangeBonus(player.module);
   const half = spec.cone ?? 0.4;
   const ctx = world.ctx;
   const time = world.ambientTime;

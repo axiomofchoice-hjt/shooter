@@ -4,6 +4,7 @@ import { FLAME_TICK } from '../core/config';
 import { angleDelta, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { WeaponSpec } from '../weapons';
+import { moduleRangeBonus } from '../modules';
 import { WEAPONS } from '../weapons';
 import { damageEnemy } from './damage';
 
@@ -15,8 +16,10 @@ export function updateFlamer(world: GameWorld, dt: number) {
   const player = world.player;
   const spec = WEAPONS[player.weapon];
   // The cone has no shared fallback: its reach comes from this gun only.
-  const range = spec.range;
-  if (range === undefined) return;
+  // A scope extends that reach without touching any other weapon.
+  const baseRange = spec.range;
+  if (baseRange === undefined) return;
+  const range = baseRange + moduleRangeBonus(player.module);
   const half = spec.cone ?? 0.4;
   player.muzzle = 0.1;
   player.muzzleColor = spec.color;

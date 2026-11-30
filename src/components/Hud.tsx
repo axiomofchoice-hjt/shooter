@@ -21,6 +21,8 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
   const shieldUp = hud.shieldMax > 0 && hud.shield >= hud.shieldMax;
   const armor = ARMORS[hud.armor];
   const moduleSpec = hud.module ? MODULES[hud.module] : null;
+  const moduleRange = moduleSpec?.rangeBonus ?? 0;
+  const showRange = moduleRange > 0 && WEAPONS[hud.weapon].range !== undefined;
   // Guard, field and overflow armors have no shield bar; their HUD line
   // reports what they are doing instead (guard up, slowed shots, banked HP).
   const showArmorLine =
@@ -150,7 +152,7 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
             >
               {moduleSpec?.name ?? '空'}
             </strong>
-            <em>{`暴击 ${Math.round(hud.critChance * 100)}% · x${hud.critMult.toFixed(1)}`}</em>
+            <em>{`暴击 ${Math.round(hud.critChance * 100)}% · x${hud.critMult.toFixed(1)}${showRange ? ` · 射程 +${moduleRange}` : ''}`}</em>
           </div>
           <div className="score-row">
             <span className="hud-label">SCORE</span>

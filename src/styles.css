@@ -1772,6 +1772,13 @@ kbd.accent,
   color: rgba(120, 164, 177, 0.7);
 }
 
+.setup-note {
+  margin: 8px 2px 0;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: rgba(151, 209, 222, 0.66);
+}
+
 .setup-chip.is-on .setup-chip-copy em {
   color: var(--chip-color);
 }

@@ -6,6 +6,7 @@ import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { WeaponSpec } from '../weapons';
 import { TURRET, WEAPONS } from '../weapons';
+import { moduleRangeBonus } from '../modules';
 import { knockbackResistance } from './combat';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
@@ -103,6 +104,7 @@ function spawnStandardBullets(
   offset: number,
 ) {
   const player = world.player;
+  const rangeBonus = moduleRangeBonus(player.module);
   for (let i = 0; i < weapon.pellets; i++) {
     if (weapon.recycle) {
       spawnRecycleBolt(world, weapon, offset);
@@ -130,6 +132,13 @@ function spawnStandardBullets(
     const speed = bubble
       ? weapon.speed * rand(1 - bubble.speedJitter, 1 + bubble.speedJitter)
       : weapon.speed;
+    // A scope stretches the bubble cloud by the same fixed reach: lower the
+    // drag so speed/drag grows by the bonus instead of only moving the ring.
+    const bubbleDrag = bubble
+      ? rangeBonus > 0
+        ? weapon.speed / (weapon.speed / bubble.drag + rangeBonus)
+        : bubble.drag
+      : 0;
     const x = player.x + Math.cos(launch) * offset;
     const y = player.y + Math.sin(launch) * offset;
     world.bullets.push({
@@ -164,7 +173,7 @@ function spawnStandardBullets(
         : undefined,
       summonEvery: weapon.summon ? TURRET.hitsPerSummon : undefined,
       bubble: bubble
-        ? { drag: bubble.drag, seed: rand(0, 100) }
+        ? { drag: bubbleDrag, seed: rand(0, 100) }
         : undefined,
       minefield: weapon.minefield
         ? { ...weapon.minefield }
@@ -248,13 +257,14 @@ function fireRam(world: GameWorld, weapon: WeaponSpec) {
   const cos = Math.cos(player.angle);
   const sin = Math.sin(player.angle);
   const start = player.radius;
-  const reach = start + spec.length;
+  const ramLength = spec.length + moduleRangeBonus(player.module);
+  const reach = start + ramLength;
 
   world.ramBlasts.push({
     x: player.x + cos * start,
     y: player.y + sin * start,
     angle: player.angle,
-    length: spec.length,
+    length: ramLength,
     halfWidth: spec.halfWidth,
     life: 0.22,
     maxLife: 0.22,
@@ -427,8 +437,9 @@ function spawnMissile(world: GameWorld, weapon: WeaponSpec, offset: number) {
   const player = world.player;
   // A homing gun must declare its lock range; there is no shared fallback,
   // so one weapon's tuning can never silently become another's.
-  const range = weapon.range;
-  if (range === undefined) return;
+  const baseRange = weapon.range;
+  if (baseRange === undefined) return;
+  const range = baseRange + moduleRangeBonus(player.module);
   const target = findNearestEnemy(world, player.x, player.y, range, false);
   const side = Math.random() < 0.5 ? -1 : 1;
   const lateral = 15 * side;

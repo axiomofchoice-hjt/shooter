@@ -15,7 +15,12 @@ export interface ModuleSpec {
   critChance: number;
   /** Added crit damage bonus, as a 0..1 fraction (0.5 = +50%). */
   critDamage: number;
+  /** Added reach for weapons that declare a range, in world px. */
+  rangeBonus?: number;
 }
+
+/** Fixed scope reach, shared by the spec and its description. */
+export const SCOPE_RANGE_BONUS = 80;
 
 export const MODULES: Record<ModuleId, ModuleSpec> = {
   crit: {
@@ -27,9 +32,19 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     critChance: 0.25,
     critDamage: 0.5,
   },
+  scope: {
+    id: 'scope',
+    name: '瞄准镜模块',
+    tag: 'SCOPE',
+    color: '#8fe3ff',
+    description: `暴击率 +25%，有射程武器的攻击范围 +${SCOPE_RANGE_BONUS}px`,
+    critChance: 0.25,
+    critDamage: 0,
+    rangeBonus: SCOPE_RANGE_BONUS,
+  },
 };
 
-export const ALL_MODULES: ModuleId[] = ['crit'];
+export const ALL_MODULES: ModuleId[] = ['crit', 'scope'];
 
 /** The dungeon and boss room start without a module; the test room picks one. */
 export const DUNGEON_MODULE: ModuleId | null = null;
@@ -44,4 +59,12 @@ export function critStats(module: ModuleId | null | undefined) {
     chance: Math.min(1, BASE_CRIT_CHANCE + (spec?.critChance ?? 0)),
     bonus: BASE_CRIT_DAMAGE + (spec?.critDamage ?? 0),
   };
+}
+
+/**
+ * Scope-style reach increase. It only applies to weapons that declare their
+ * own `range`; guns with no range cap (laser, arc, dart, ...) stay untouched.
+ */
+export function moduleRangeBonus(module: ModuleId | null | undefined): number {
+  return module ? (MODULES[module].rangeBonus ?? 0) : 0;
 }
