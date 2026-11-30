@@ -11,7 +11,7 @@ export function drawBullets(world: GameWorld) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const bullet of world.bullets) {
-    drawVoltaicCharge(world, bullet);
+    drawModuleCarrier(world, bullet);
     if (bullet.dart) {
       drawDart(world, bullet);
       continue;
@@ -63,24 +63,31 @@ export function drawBullets(world: GameWorld) {
   ctx.restore();
 }
 
-/** Electric halo on a bullet charged by the shock module. */
-function drawVoltaicCharge(world: GameWorld, bullet: Bullet) {
-  if (!bullet.voltaic) return;
+/**
+ * Halo on the one bullet carrying a module effect this firing. Shock uses two
+ * white spokes (crackle); the circular burst uses four ticks on an orange ring.
+ */
+function drawModuleCarrier(world: GameWorld, bullet: Bullet) {
+  const shock = bullet.voltaic === true;
+  const aoe = bullet.aoeCarrier === true;
+  if (!shock && !aoe) return;
   const ctx = world.ctx;
-  const color = MODULES.shock.color;
+  const color = shock ? MODULES.shock.color : MODULES.aoe.color;
   const radius = bullet.radius + 4;
-  const spin = world.ambientTime * 6 + bullet.x * 0.01 + bullet.y * 0.013;
+  const spin =
+    world.ambientTime * (shock ? 6 : 4) + bullet.x * 0.01 + bullet.y * 0.013;
   ctx.strokeStyle = withAlpha(color, 0.85);
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.arc(bullet.x, bullet.y, radius, 0, TAU);
   ctx.stroke();
-  // Two short spokes make the ring read as crackle, not a shield.
+  // Short spokes make the ring read as a charged round, not a shield.
   ctx.strokeStyle = withAlpha('#ffffff', 0.65);
   ctx.lineWidth = 1;
   ctx.beginPath();
-  for (let i = 0; i < 2; i++) {
-    const angle = spin + i * Math.PI;
+  const spokes = shock ? 2 : 4;
+  for (let i = 0; i < spokes; i++) {
+    const angle = spin + (i / spokes) * TAU;
     const nx = Math.cos(angle);
     const ny = Math.sin(angle);
     ctx.moveTo(bullet.x + nx * (radius + 1), bullet.y + ny * (radius + 1));

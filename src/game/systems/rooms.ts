@@ -71,6 +71,8 @@ function createPlayer(world: GameWorld): Player {
     executeCooldown: 0,
     dodgeShotWindow: 0,
     multiShotCount: 0,
+    coopRounds: 0,
+    coopCharged: false,
     pendingDoubleShot: 0,
     pendingDoubleWeapon: null,
     shield: armor.shield,

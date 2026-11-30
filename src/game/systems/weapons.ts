@@ -13,11 +13,12 @@ import {
   moduleRangeBonus,
 } from '../modules';
 import { knockbackResistance } from './combat';
+import { advanceCoopModule } from './coopModule';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
-import { launchBomber, spawnStormDart } from './weaponItems';
+import { markModuleCarriers } from './moduleCarriers';
 import { advanceMultiShot } from './multiShotModule';
-import { rollShockCharge } from './shockModule';
+import { launchBomber, spawnStormDart } from './weaponItems';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
 /** Remaining cooldown for the weapon in the player's current slot. */
@@ -58,6 +59,13 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
   for (let i = stormStart; i < world.stormDarts.length; i++) {
     world.stormDarts[i].round = round;
   }
+  // Carriers are chosen from this firing's bullets before the multi-shot
+  // arrows are appended; those arrows are fixed and never carry an effect.
+  markModuleCarriers(world, bulletStart);
+  const firedProjectile =
+    world.bullets.length > bulletStart ||
+    world.stormDarts.length > stormStart;
+  advanceCoopModule(world, firedProjectile);
   spawnMuzzleParticles(world, weapon, offset);
   advanceMultiShot(world, offset);
   world.shake = Math.max(world.shake, shotShake(weapon));
@@ -205,7 +213,6 @@ function spawnStandardBullets(
       color: weapon.color,
       pierce: weapon.pierce,
       hitIds: [],
-      voltaic: rollShockCharge(player.module),
       shock: weapon.shock
         ? {
             blastRadius: weapon.shock.blastRadius,
@@ -531,7 +538,6 @@ function spawnMissile(world: GameWorld, weapon: WeaponSpec, offset: number) {
     color: weapon.color,
     pierce: 0,
     hitIds: [],
-    voltaic: rollShockCharge(player.module),
     trail: [{ x, y }],
     missile: target
       ? {
@@ -592,7 +598,6 @@ export function fireVolleyMissiles(world: GameWorld, weapon: WeaponSpec) {
       color: weapon.color,
       pierce: 0,
       hitIds: [],
-      voltaic: rollShockCharge(player.module),
       trail: [{ x, y }],
       missile: target
         ? {
@@ -647,7 +652,6 @@ function spawnRecycleBolt(world: GameWorld, weapon: WeaponSpec, offset: number) 
     color: weapon.color,
     pierce: 0,
     hitIds: [],
-    voltaic: rollShockCharge(player.module),
     trail: [{ x, y }],
     recycle: true,
     returning: false,

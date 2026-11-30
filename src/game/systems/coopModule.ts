@@ -74,8 +74,23 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
 }
 
 /**
- * Answer one enemy hit with one straight, bonus-free bullet. The caller
- * dedupes per round, so a shotgun's pellets do not stack into a burst.
+ * Count one projectile-firing attack. Every Nth attack arms the drone; the
+ * next qualifying hit answers once. The charge persists until a hit, so a
+ * missed Nth shot does not waste the cycle.
+ */
+export function advanceCoopModule(world: GameWorld, firedProjectile: boolean) {
+  const spec = moduleCoop(world.player.module);
+  if (!spec || !firedProjectile) return;
+  const player = world.player;
+  player.coopRounds += 1;
+  if (player.coopRounds < spec.every) return;
+  player.coopRounds = 0;
+  player.coopCharged = true;
+}
+
+/**
+ * Answer the armed hit with one straight, bonus-free bullet. The caller clears
+ * the charge, so a shotgun's pellets cannot stack into a burst.
  */
 export function fireCoopShot(world: GameWorld, enemy: Enemy) {
   const spec = moduleCoop(world.player.module);

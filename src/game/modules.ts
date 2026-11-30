@@ -20,8 +20,10 @@ export interface ModuleSpec {
   attackSpeed?: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
-  /** Circular burst on the first hit of a round. */
+  /** Circular burst carried by one bullet of a firing. */
   aoe?: {
+    /** Chance per firing that one bullet carries the burst. */
+    chance: number;
     /** Damage radius in world px. */
     radius: number;
     /** Fixed damage; the burst never uses player bonuses. */
@@ -29,6 +31,8 @@ export interface ModuleSpec {
   };
   /** Cooperative funnel: one escort that answers player hits. */
   coop?: {
+    /** Projectile-firing attacks between drone answers. */
+    every: number;
     /** Distance from the player at which the drone stops moving. */
     keepDistance: number;
     /** Travel speed when closing the distance to the player. */
@@ -50,7 +54,7 @@ export interface ModuleSpec {
   };
   /** Electric shock on charged bullets: struck target plus its neighbour. */
   shock?: {
-    /** Chance for a player bullet to carry the charge. */
+    /** Chance per firing that one bullet carries the charge. */
     chance: number;
     /** Radius around the struck target in which a neighbour is found. */
     radius: number;
@@ -92,6 +96,7 @@ export const EXECUTE_COOLDOWN = 1.5;
 export const EXECUTE_BOSS_DAMAGE = 0.02;
 
 /** Cooperative funnel module: fixed, bonus-free escort shot. */
+export const COOP_EVERY = 5;
 export const COOP_KEEP_DISTANCE = 64;
 export const COOP_DRONE_SPEED = 340;
 export const COOP_BULLET_SPEED = 1000;
@@ -99,7 +104,8 @@ export const COOP_BULLET_DAMAGE = 1;
 export const COOP_BULLET_RADIUS = 3;
 export const COOP_BULLET_LIFE = 1.4;
 
-/** Circular-burst module: fixed, bonus-free damage around the first hit. */
+/** Circular-burst module: per-firing carrier chance and fixed damage. */
+export const AOE_CHANCE = 0.2;
 export const AOE_RADIUS = 80;
 export const AOE_DAMAGE = 4;
 
@@ -160,7 +166,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '感电模块',
     tag: 'ZAP',
     color: '#7ddcff',
-    description: `${Math.round(SHOCK_CHANCE * 100)}% 的子弹感电；命中后目标与 ${SHOCK_RADIUS}px 内最近的敌人同时受到 ${SHOCK_DAMAGE} 点感电伤害并连起电流，没有邻近敌人时只电击命中的目标`,
+    description: `每次开火 ${Math.round(SHOCK_CHANCE * 100)}% 概率让一颗子弹带电；命中后目标与 ${SHOCK_RADIUS}px 内最近的敌人同时受到 ${SHOCK_DAMAGE} 点感电伤害并连起电流，没有邻近敌人时只电击命中的目标`,
     critChance: 0,
     critDamage: 0,
     attackSpeed: MODULE_ATTACK_SPEED,
@@ -193,11 +199,12 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '爆裂模块',
     tag: 'AOE',
     color: '#ffb454',
-    description: `每轮开火首次命中时，在命中位置触发半径 ${AOE_RADIUS} 的圆形范围伤害；固定 ${AOE_DAMAGE} 点，不吃任何加成；每轮一次`,
+    description: `每次开火 ${Math.round(AOE_CHANCE * 100)}% 概率让一颗子弹携带爆裂；该子弹命中时在命中位置触发半径 ${AOE_RADIUS} 的圆形范围伤害；固定 ${AOE_DAMAGE} 点，不吃任何加成`,
     critChance: 0,
     critDamage: 0,
     attackSpeed: MODULE_ATTACK_SPEED,
     aoe: {
+      chance: AOE_CHANCE,
       radius: AOE_RADIUS,
       damage: AOE_DAMAGE,
     },
@@ -207,12 +214,12 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '协同浮游炮',
     tag: 'COOP',
     color: '#7ef0d0',
-    description:
-      '1 架圆形浮游炮在附近，近停远追；每轮第一颗命中敌人的子弹触发一次，发射一颗无加成子弹；同轮后续不触发，仅限弹丸',
+    description: `1 架圆形浮游炮在附近，近停远追；每 ${COOP_EVERY} 轮攻击后的第一次子弹命中触发一次，发射一颗无加成子弹；仅限弹丸`,
     critChance: 0,
     critDamage: 0,
     attackSpeed: MODULE_ATTACK_SPEED,
     coop: {
+      every: COOP_EVERY,
       keepDistance: COOP_KEEP_DISTANCE,
       droneSpeed: COOP_DRONE_SPEED,
       bulletSpeed: COOP_BULLET_SPEED,

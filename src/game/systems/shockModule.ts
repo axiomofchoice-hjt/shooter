@@ -4,19 +4,8 @@ import type { Enemy } from '../core/entities';
 import { rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { MODULES, moduleShock } from '../modules';
-import type { ModuleId } from '../types';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
-
-/**
- * Every player bullet rolls the module's charge when it is created. Marking
- * the shot (instead of rolling again on every hit) means one bullet can only
- * ever zap once and the charged rounds can be drawn as such.
- */
-export function rollShockCharge(module: ModuleId | null | undefined): boolean {
-  const shock = moduleShock(module);
-  return !!shock && Math.random() < shock.chance;
-}
 
 /**
  * The zap damages the struck enemy and the closest live enemy within the

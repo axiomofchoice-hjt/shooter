@@ -16,7 +16,7 @@ import { spawnBurst } from './fx';
 import { spawnHostileFireRing } from './hazards';
 import { plantMineRing } from './mines';
 import { registerSummonHit } from './turrets';
-import { rollShockCharge, triggerShockModule } from './shockModule';
+import { triggerShockModule } from './shockModule';
 import { outOfRoom, roomBounds } from './world';
 
 // ------------------------------------------------------------------ bullets
@@ -355,7 +355,6 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
 
     if (bullet.shock) {
       triggerCoopAnswer(world, enemy, bullet.round, bullet.plain);
-      triggerAoe(world, enemy, bullet.round, bullet.plain);
       detonateShock(
         world,
         bullet,
@@ -365,6 +364,10 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
         bullet.plain,
       );
       if (zap) triggerShockModule(world, enemy);
+      if (bullet.aoeCarrier) {
+        bullet.aoeCarrier = false;
+        triggerAoe(world, enemy);
+      }
       return true;
     }
 
@@ -379,6 +382,10 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
       bullet.plain,
     );
     if (zap) triggerShockModule(world, enemy);
+    if (bullet.aoeCarrier) {
+      bullet.aoeCarrier = false;
+      triggerAoe(world, enemy);
+    }
     if (bullet.minefield) {
       // The ring goes down at the impact point, not on the enemy's centre,
       // so a shot that clips an edge still leaves the mines where it landed.
@@ -642,7 +649,6 @@ function spawnSplitBullets(world: GameWorld, bullet: Bullet, ignoreEnemyId?: num
       color: bullet.color,
       pierce: 0,
       hitIds: [],
-      voltaic: bullet.plain ? undefined : rollShockCharge(world.player.module),
       ignoreId: ignoreEnemyId,
       round: bullet.round,
       plain: bullet.plain,

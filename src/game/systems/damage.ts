@@ -149,9 +149,11 @@ function killBurstCount(enemy: Enemy) {
 }
 
 /**
- * The cooperative funnel answers one round, on the first projectile that hits
- * a real enemy. Later bullets of the same round and blast-only damage do not
- * call this.
+ * The cooperative funnel answers the armed hit: every Nth projectile-firing
+ * attack charges it, and the first real projectile hit after that calls the
+ * drone.
+ * Later pellets in the same hit are already past the cleared charge, and
+ * blast-only damage does not call this.
  */
 export function triggerCoopAnswer(
   world: GameWorld,
@@ -160,27 +162,21 @@ export function triggerCoopAnswer(
   plain = false,
 ) {
   if (plain || enemy.dummy || !round || round.bulletRound === false) return;
-  if (round.coopFired) return;
+  if (!world.player.coopCharged) return;
   if (!moduleCoop(world.player.module)) return;
-  round.coopFired = true;
+  world.player.coopCharged = false;
   fireCoopShot(world, enemy);
 }
 
 /**
- * One circular burst per player-weapon round, on its first hit. The damage is
- * fixed and applied through `plain`, so crit, execute, range and every
- * other player bonus stay out of it. It also cannot retrigger itself.
+ * The circular burst carried by one bullet of a firing. The damage is fixed
+ * and applied through `plain`, so crit, execute, range and every other player
+ * bonus stay out of it. It also cannot retrigger itself.
  */
-export function triggerAoe(
-  world: GameWorld,
-  enemy: Enemy,
-  round?: ShotRound,
-  plain = false,
-) {
-  if (plain || !round || round.aoeFired) return;
+export function triggerAoe(world: GameWorld, enemy: Enemy) {
   const aoe = moduleAoe(world.player.module);
   if (!aoe) return;
-  round.aoeFired = true;
+  if (enemy.dummy) return;
 
   const x = enemy.x;
   const y = enemy.y;
@@ -345,7 +341,6 @@ export function damageEnemy(
       dropRoomReward(world, enemy.x, enemy.y);
     }
   }
-  triggerAoe(world, enemy, round, plain);
 }
 
 /**

@@ -26,6 +26,10 @@ export interface Player {
   dodgeShotWindow: number;
   /** Attacks since the multi-shot module last released its side arrows. */
   multiShotCount: number;
+  /** Projectile-firing attacks since the coop module last armed its drone. */
+  coopRounds: number;
+  /** Coop module is ready to answer the next bullet hit. */
+  coopCharged: boolean;
   /** Seconds until the queued second shot; 0 means no queued shot. */
   pendingDoubleShot: number;
   /** Weapon captured when the queued second shot was armed. */
@@ -174,10 +178,6 @@ export interface Enemy {
 export interface ShotRound {
   /** True for rounds made of player weapon projectiles, false for direct attacks. */
   bulletRound?: boolean;
-  /** True once the cooperative funnel has answered this round. */
-  coopFired?: boolean;
-  /** True once the circular-burst module has answered this round. */
-  aoeFired?: boolean;
 }
 
 export interface Bullet {
@@ -212,8 +212,10 @@ export interface Bullet {
   round?: ShotRound;
   /** Cooperative-funnel shot: fixed damage, no crit, execute or other bonuses. */
   plain?: boolean;
-  /** Shock-module charge: this player bullet zaps on its first hit. */
+  /** Shock-module carrier: this player bullet zaps on its first hit. */
   voltaic?: boolean;
+  /** Circular-burst carrier: this player bullet bursts on its first hit. */
+  aoeCarrier?: boolean;
   /**
    * Salvage bolt: the gun cannot fire again until this shot is back at the
    * player. It flies out to its lock (or straight ahead), then turns around and
