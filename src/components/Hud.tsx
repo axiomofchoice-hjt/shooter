@@ -1,4 +1,5 @@
 import { ARMORS } from '../game/armors';
+import { MODULES } from '../game/modules';
 import { ENEMY_LABELS, type HudSnapshot } from '../game/types';
 import { WEAPONS } from '../game/weapons';
 import { PauseIcon, SoundOffIcon, SoundOnIcon } from './Icons';
@@ -19,6 +20,7 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
       : 0;
   const shieldUp = hud.shieldMax > 0 && hud.shield >= hud.shieldMax;
   const armor = ARMORS[hud.armor];
+  const moduleSpec = hud.module ? MODULES[hud.module] : null;
   // Guard, field and overflow armors have no shield bar; their HUD line
   // reports what they are doing instead (guard up, slowed shots, banked HP).
   const showArmorLine =
@@ -139,6 +141,17 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
               </span>
             </div>
           )}
+          <div className="armor-row module-row">
+            <span className="hud-label">MODULE</span>
+            <strong
+              style={{
+                color: moduleSpec?.color ?? 'rgba(151, 209, 222, 0.55)',
+              }}
+            >
+              {moduleSpec?.name ?? '空'}
+            </strong>
+            <em>{`暴击 ${Math.round(hud.critChance * 100)}% · x${hud.critMult.toFixed(1)}`}</em>
+          </div>
           <div className="score-row">
             <span className="hud-label">SCORE</span>
             <strong>{String(hud.score).padStart(6, '0')}</strong>

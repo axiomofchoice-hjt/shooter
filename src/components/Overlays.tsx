@@ -2,12 +2,14 @@ import type { CSSProperties } from 'react';
 import type {
   ArmorId,
   GameStats,
+  ModuleId,
   TestEnemyKind,
   TestRoomConfig,
   WeaponId,
 } from '../game/types';
 import { ENEMY_LABELS, TEST_ENEMY_KINDS } from '../game/types';
 import { ALL_ARMORS, ARMORS } from '../game/armors';
+import { ALL_MODULES, MODULES } from '../game/modules';
 import { ALL_WEAPONS, WEAPONS } from '../game/weapons';
 import {
   ArrowIcon,
@@ -251,6 +253,7 @@ interface TestRoomSetupProps {
   onToggleWeapon: (id: WeaponId) => void;
   onToggleEnemy: (kind: TestEnemyKind) => void;
   onSelectArmor: (id: ArmorId) => void;
+  onSelectModule: (id: ModuleId | null) => void;
   onStart: () => void;
   onClose: () => void;
 }
@@ -260,6 +263,7 @@ export function TestRoomSetup({
   onToggleWeapon,
   onToggleEnemy,
   onSelectArmor,
+  onSelectModule,
   onStart,
   onClose,
 }: TestRoomSetupProps) {
@@ -329,6 +333,48 @@ export function TestRoomSetup({
                   className={`setup-chip ${selected ? 'is-on' : ''}`}
                   style={{ '--chip-color': spec.color } as CSSProperties}
                   onClick={() => onSelectArmor(id)}
+                >
+                  <span className="setup-chip-copy">
+                    <strong>{spec.name}</strong>
+                    <em>{spec.tag}</em>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="setup-group">
+          <div className="setup-group-head">
+            <h3>模块 <span>1 件</span></h3>
+            <span>单选 · 被动加成，可以不带</span>
+          </div>
+          <div className="setup-chips">
+            <button
+              type="button"
+              tabIndex={0}
+              aria-pressed={!config.module}
+              className={`setup-chip ${!config.module ? 'is-on' : ''}`}
+              style={{ '--chip-color': '#6f7f8c' } as CSSProperties}
+              onClick={() => onSelectModule(null)}
+            >
+              <span className="setup-chip-copy">
+                <strong>无</strong>
+                <em>NONE</em>
+              </span>
+            </button>
+            {ALL_MODULES.map((id) => {
+              const spec = MODULES[id];
+              const selected = config.module === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  tabIndex={0}
+                  aria-pressed={selected}
+                  className={`setup-chip ${selected ? 'is-on' : ''}`}
+                  style={{ '--chip-color': spec.color } as CSSProperties}
+                  onClick={() => onSelectModule(id)}
                 >
                   <span className="setup-chip-copy">
                     <strong>{spec.name}</strong>

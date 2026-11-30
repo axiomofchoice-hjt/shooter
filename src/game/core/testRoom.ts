@@ -1,8 +1,9 @@
 /** Validates the weapon / enemy selections for the test room. */
 
-import type { ArmorId, TestEnemyKind, WeaponId } from '../types';
+import type { ArmorId, ModuleId, TestEnemyKind, WeaponId } from '../types';
 import { TEST_ENEMY_KINDS } from '../types';
 import { ALL_ARMORS, DUNGEON_ARMOR } from '../armors';
+import { ALL_MODULES } from '../modules';
 import { ALL_WEAPONS } from '../weapons';
 
 // The test room can carry any subset of the implemented guns and grunts.
@@ -23,4 +24,9 @@ export const pickTestEnemies = (list?: TestEnemyKind[]): TestEnemyKind[] => {
 /** Armor is a single slot: the pick is one id, never a list. */
 export const pickTestArmor = (id?: ArmorId): ArmorId => {
   return id && ALL_ARMORS.includes(id) ? id : DUNGEON_ARMOR;
+};
+
+/** Modules are a single slot; "none" is a valid test-room pick. */
+export const pickTestModule = (id?: ModuleId | null): ModuleId | null => {
+  return id && ALL_MODULES.includes(id) ? id : null;
 };

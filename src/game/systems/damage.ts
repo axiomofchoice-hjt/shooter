@@ -1,6 +1,7 @@
 /** Damage application, deaths, pickups and player hits. */
 
 import { armorOf } from '../armors';
+import { critStats } from '../modules';
 import { PLAYER_COLOR } from '../core/config';
 import type { Enemy, Turret } from '../core/entities';
 import { rand } from '../core/math';
@@ -150,15 +151,33 @@ export function damageEnemy(
   // A corpse can be clipped by several effects in the same frame; only the
   // first hit that kills it may award the kill (and the room reward).
   if (enemy.dead) return;
+  const critInfo = critStats(world.player.module);
+  const crit = Math.random() < critInfo.chance;
+  const dealt = crit ? damage * (1 + critInfo.bonus) : damage;
   if (enemy.dummy) {
-    damageDummy(world, enemy, damage, hitX, hitY, quiet);
+    damageDummy(world, enemy, dealt, hitX, hitY, quiet, crit);
     return;
   }
-  enemy.hp -= damage;
+  enemy.hp -= dealt;
   enemy.hitFlash = 0.09;
   if (!quiet) {
     spawnBurst(world, hitX, hitY, enemy.color, 5, 130, 0.28);
     world.sfx.play('hit');
+  }
+  if (crit && !quiet) {
+    // Crits get their own gold number so a burst of normal hits cannot hide
+    // them; the normal hit sound stays the same to avoid audio spam.
+    world.floaters.push({
+      x: hitX,
+      y: hitY - 12,
+      text: `暴击 ${Math.round(dealt)}`,
+      color: '#ffd166',
+      life: 0.7,
+      maxLife: 0.7,
+      size: 16,
+    });
+    spawnBurst(world, hitX, hitY, '#ffd166', 7, 160, 0.3);
+    world.shake = Math.max(world.shake, 2);
   }
 
   if (enemy.hp <= 0) {
@@ -235,6 +254,7 @@ function damageDummy(
   hitX: number,
   hitY: number,
   quiet: boolean,
+  crit: boolean,
 ) {
   if (enemy.dead) return;
   enemy.hitFlash = 0.09;
@@ -247,11 +267,11 @@ function damageDummy(
     world.floaters.push({
       x: enemy.x + rand(-10, 10),
       y: enemy.y + enemy.radius + 18,
-      text: damage >= 10 ? `${Math.round(damage)}` : damage.toFixed(1),
-      color: '#ffe6c0',
-      life: 0.55,
-      maxLife: 0.55,
-      size: 12,
+      text: `${damage >= 10 ? Math.round(damage) : damage.toFixed(1)}${crit ? '!' : ''}`,
+      color: crit ? '#ffd166' : '#ffe6c0',
+      life: crit ? 0.7 : 0.55,
+      maxLife: crit ? 0.7 : 0.55,
+      size: crit ? 16 : 12,
     });
   }
 }

@@ -1,6 +1,7 @@
 import { SoundFX } from '../audio';
 import type {
   ArmorId,
+  ModuleId,
   EnemyKind,
   GameCallbacks,
   GameMode,
@@ -127,6 +128,7 @@ export class GameWorld {
   weaponPool: WeaponId[] = [...DUNGEON_LOADOUT];
   /** The single armor slot; a run only ever wears one. */
   armor: ArmorId = DUNGEON_ARMOR;
+  module: ModuleId | null = null;
 
   readonly input: InputState = {
     keys: new Set(),

@@ -48,6 +48,9 @@ export type WeaponId =
 /** Armor slot. The player carries exactly one of these at a time. */
 export type ArmorId = 'shield' | 'guard' | 'slowfield' | 'overheal';
 
+/** Passive module slot: one pick, like armor. */
+export type ModuleId = 'crit';
+
 /** Everything the test room can spawn; the dungeon boss stays out of it. */
 export type TestEnemyKind = Exclude<EnemyKind, 'boss'>;
 
@@ -85,6 +88,8 @@ export interface TestRoomConfig {
   enemies: TestEnemyKind[];
   /** One armor slot; omitted means the default shield. */
   armor?: ArmorId;
+  /** One module slot; omitted means no module. */
+  module?: ModuleId | null;
 }
 
 /** The main line is start ↔ combat ↔ portal; special rooms hang off it. */
@@ -100,6 +105,12 @@ export interface HudSnapshot {
   shieldMax: number;
   /** Armor in the single slot, so the HUD can name it. */
   armor: ArmorId;
+  /** Passive module in its single slot, if any. */
+  module: ModuleId | null;
+  /** Crit chance as a 0..1 fraction. */
+  critChance: number;
+  /** Crit damage multiplier (1.5 means a crit deals 150%). */
+  critMult: number;
   /** Movement-direction guard is currently up (guard armor only). */
   guardUp: boolean;
   /** Hostile projectiles currently crawling inside the slow field. */
@@ -164,6 +175,9 @@ export const INITIAL_HUD: HudSnapshot = {
   shield: 0,
   shieldMax: 0,
   armor: 'shield',
+  module: null,
+  critChance: 0.25,
+  critMult: 1.5,
   guardUp: false,
   slowCount: 0,
   maxHpBonus: 0,

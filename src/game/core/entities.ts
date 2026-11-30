@@ -1,6 +1,6 @@
 /** Data shapes for the entities, projectiles and effects in GameWorld. */
 
-import type { ArmorId, EnemyKind, WeaponId } from '../types';
+import type { ArmorId, EnemyKind, ModuleId, WeaponId } from '../types';
 import type { WeaponSpec } from '../weapons';
 import type { AttackPhase, EnemyAction } from './enemyDefs';
 
@@ -16,6 +16,8 @@ export interface Player {
   maxHp: number;
   /** Single armor slot; only one armor can be worn at a time. */
   armor: ArmorId;
+  /** Passive module in its single slot, if any. */
+  module: ModuleId | null;
   /** Shield pool granted by the armor. */
   shield: number;
   shieldMax: number;

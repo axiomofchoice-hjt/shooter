@@ -66,6 +66,7 @@ function createPlayer(world: GameWorld): Player {
     hp: 100,
     maxHp: 100,
     armor: armor.id,
+    module: world.module,
     shield: armor.shield,
     shieldMax: armor.shield,
     shieldRegenTimer: 0,
