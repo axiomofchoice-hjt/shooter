@@ -139,8 +139,8 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
   },
   scope: {
     id: 'scope',
-    name: '瞄准镜模块',
-    tag: 'SCOPE',
+    name: '望远镜模块',
+    tag: 'LENS',
     color: '#8fe3ff',
     description: `暴击率 +25%，有射程武器的攻击范围 +${SCOPE_RANGE_BONUS}px`,
     critChance: 0.25,
