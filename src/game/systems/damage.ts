@@ -4,6 +4,8 @@ import { armorOf } from '../armors';
 import {
   critChanceWithPity,
   critStats,
+  MODULES,
+  moduleAoe,
   moduleCoop,
   moduleExecute,
   moduleRate,
@@ -165,6 +167,56 @@ export function triggerCoopAnswer(
   fireCoopShot(world, enemy);
 }
 
+/**
+ * One circular burst per player-weapon round, on its first hit. The damage is
+ * fixed and applied through `plain`, so crit, execute, rate, range and every
+ * other player bonus stay out of it. It also cannot retrigger itself.
+ */
+export function triggerAoe(
+  world: GameWorld,
+  enemy: Enemy,
+  round?: ShotRound,
+  plain = false,
+) {
+  if (plain || !round || round.aoeFired) return;
+  const aoe = moduleAoe(world.player.module);
+  if (!aoe) return;
+  round.aoeFired = true;
+
+  const x = enemy.x;
+  const y = enemy.y;
+  const color = MODULES.aoe.color;
+  world.shockwaves.push({
+    x,
+    y,
+    maxRadius: aoe.radius * 1.12,
+    life: 0.36,
+    maxLife: 0.36,
+    color,
+  });
+  world.shake = Math.max(world.shake, 3.4);
+  world.sfx.play('blast');
+  spawnBurst(world, x, y, color, 10, 190, 0.4);
+  spawnBurst(world, x, y, '#ffffff', 4, 120, 0.25);
+
+  for (const other of world.enemies) {
+    if (other.dead) continue;
+    if (Math.hypot(other.x - x, other.y - y) > aoe.radius + other.radius) {
+      continue;
+    }
+    damageEnemy(
+      world,
+      other,
+      aoe.damage,
+      other.x,
+      other.y,
+      true,
+      undefined,
+      true,
+    );
+  }
+}
+
 export function damageEnemy(
   world: GameWorld,
   enemy: Enemy,
@@ -310,6 +362,7 @@ export function damageEnemy(
       dropRoomReward(world, enemy.x, enemy.y);
     }
   }
+  triggerAoe(world, enemy, round, plain);
 }
 
 /**

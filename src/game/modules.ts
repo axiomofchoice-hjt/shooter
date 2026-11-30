@@ -18,6 +18,13 @@ export interface ModuleSpec {
   critDamage: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
+  /** Circular burst on the first hit of a round. */
+  aoe?: {
+    /** Damage radius in world px. */
+    radius: number;
+    /** Fixed damage; the burst never uses player bonuses. */
+    damage: number;
+  };
   /** Cooperative funnel: one escort that answers player hits. */
   coop?: {
     /** Distance from the player at which the drone stops moving. */
@@ -74,6 +81,10 @@ export const COOP_BULLET_SPEED = 1000;
 export const COOP_BULLET_DAMAGE = 1;
 export const COOP_BULLET_RADIUS = 3;
 export const COOP_BULLET_LIFE = 1.4;
+
+/** Circular-burst module: fixed, bonus-free damage around the first hit. */
+export const AOE_RADIUS = 80;
+export const AOE_DAMAGE = 4;
 
 /** Attack-speed module: per credited round, cap and decay time. */
 export const RATE_PER_ROUND = 0.001;
@@ -133,6 +144,19 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       resetTime: RATE_RESET_TIME,
     },
   },
+  aoe: {
+    id: 'aoe',
+    name: '爆裂模块',
+    tag: 'AOE',
+    color: '#ffb454',
+    description: `每轮开火首次命中时，在命中位置触发半径 ${AOE_RADIUS} 的圆形范围伤害；固定 ${AOE_DAMAGE} 点，不吃任何加成；每轮一次`,
+    critChance: 0,
+    critDamage: 0,
+    aoe: {
+      radius: AOE_RADIUS,
+      damage: AOE_DAMAGE,
+    },
+  },
   coop: {
     id: 'coop',
     name: '协同浮游炮',
@@ -167,7 +191,15 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
   },
 };
 
-export const ALL_MODULES: ModuleId[] = ['crit', 'scope', 'execute', 'dodge', 'rate', 'coop'];
+export const ALL_MODULES: ModuleId[] = [
+  'crit',
+  'scope',
+  'execute',
+  'dodge',
+  'rate',
+  'coop',
+  'aoe',
+];
 
 /** The dungeon and boss room start without a module; the test room picks one. */
 export const DUNGEON_MODULE: ModuleId | null = null;
@@ -212,6 +244,12 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
     !weapon.funnel &&
     !weapon.partner
   );
+}
+
+/** Circular-burst rules for the equipped module, or null. */
+export function moduleAoe(module: ModuleId | null | undefined) {
+  const spec = module ? MODULES[module] : null;
+  return spec?.aoe ?? null;
 }
 
 /** Cooperative-funnel rules for the equipped module, or null. */

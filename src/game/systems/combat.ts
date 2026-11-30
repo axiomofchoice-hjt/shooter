@@ -9,6 +9,7 @@ import {
   damageEnemy,
   damageTurret,
   playerHit,
+  triggerAoe,
   triggerCoopAnswer,
 } from './damage';
 import { spawnBurst } from './fx';
@@ -348,6 +349,7 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
 
     if (bullet.shock) {
       triggerCoopAnswer(world, enemy, bullet.round, bullet.plain);
+      triggerAoe(world, enemy, bullet.round, bullet.plain);
       detonateShock(
         world,
         bullet,

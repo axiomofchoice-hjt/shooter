@@ -173,6 +173,8 @@ export interface ShotRound {
   bulletRound?: boolean;
   /** True once the cooperative funnel has answered this round. */
   coopFired?: boolean;
+  /** True once the circular-burst module has answered this round. */
+  aoeFired?: boolean;
 }
 
 export interface Bullet {

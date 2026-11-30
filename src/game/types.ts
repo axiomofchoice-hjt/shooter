@@ -48,7 +48,14 @@ export type WeaponId =
 export type ArmorId = 'shield' | 'guard' | 'slowfield' | 'overheal';
 
 /** Passive module slot: one pick, like armor. */
-export type ModuleId = 'crit' | 'scope' | 'execute' | 'dodge' | 'rate' | 'coop';
+export type ModuleId =
+  | 'crit'
+  | 'scope'
+  | 'execute'
+  | 'dodge'
+  | 'rate'
+  | 'coop'
+  | 'aoe';
 
 /** Everything the test room can spawn; the dungeon boss stays out of it. */
 export type TestEnemyKind = Exclude<EnemyKind, 'boss'>;
