@@ -20,6 +20,8 @@ export interface Player {
   module: ModuleId | null;
   /** Consecutive non-crit hits; feeds the crit pity bonus. */
   critMisses: number;
+  /** Execute module cooldown, in seconds; 0 means ready. */
+  executeCooldown: number;
   /** Shield pool granted by the armor. */
   shield: number;
   shieldMax: number;

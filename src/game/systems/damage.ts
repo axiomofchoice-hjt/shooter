@@ -1,7 +1,7 @@
 /** Damage application, deaths, pickups and player hits. */
 
 import { armorOf } from '../armors';
-import { critChanceWithPity, critStats } from '../modules';
+import { critChanceWithPity, critStats, moduleExecute } from '../modules';
 import { PLAYER_COLOR } from '../core/config';
 import type { Enemy, Turret } from '../core/entities';
 import { rand } from '../core/math';
@@ -184,6 +184,35 @@ export function damageEnemy(
     });
     spawnBurst(world, hitX, hitY, '#ffd166', 7, 160, 0.3);
     world.shake = Math.max(world.shake, 2);
+  }
+
+  // Execute: a hit that leaves a minion below the threshold kills it outright.
+  // A boss is never instant-killed; instead the same trigger deals a small
+  // percentage of its max HP, so the module still rewards low-health pressure.
+  // The shared cooldown allows only one execution or boss chip per 1.5s.
+  const execute = moduleExecute(world.player.module);
+  if (
+    execute &&
+    enemy.hp > 0 &&
+    world.player.executeCooldown <= 0 &&
+    enemy.hp < enemy.maxHp * execute.hpThreshold
+  ) {
+    const boss = enemy.kind === 'boss';
+    const chip = boss ? enemy.maxHp * execute.bossDamage : 0;
+    if (boss) enemy.hp -= chip;
+    else enemy.hp = 0;
+    world.player.executeCooldown = execute.cooldown;
+    world.floaters.push({
+      x: enemy.x,
+      y: enemy.y - enemy.radius - 10,
+      text: boss ? `处决 -${Math.round(chip)}` : '处决',
+      color: '#ff5d6c',
+      life: 0.8,
+      maxLife: 0.8,
+      size: 18,
+    });
+    spawnBurst(world, enemy.x, enemy.y, '#ff5d6c', 18, 220, 0.5);
+    world.shake = Math.max(world.shake, boss ? 4 : 6);
   }
 
   if (enemy.hp <= 0) {

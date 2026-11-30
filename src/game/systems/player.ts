@@ -194,6 +194,7 @@ function enterRoom(world: GameWorld, room: number) {
 export function updatePlayer(world: GameWorld, dt: number) {
   const player = world.player;
   if (player.dead) return;
+  player.executeCooldown = Math.max(0, player.executeCooldown - dt);
   const move = readMoveInput(world);
 
   world.dodgeCooldown = Math.max(0, world.dodgeCooldown - dt);

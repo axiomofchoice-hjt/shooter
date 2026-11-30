@@ -17,10 +17,24 @@ export interface ModuleSpec {
   critDamage: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
+  /** Execute low-health minions on hit, with a shared cooldown. */
+  execute?: {
+    /** Fraction of max HP the target must be below after the hit. */
+    hpThreshold: number;
+    /** Seconds between executions. */
+    cooldown: number;
+    /** Boss chip damage as a fraction of the boss's max HP. */
+    bossDamage: number;
+  };
 }
 
 /** Fixed scope reach, shared by the spec and its description. */
 export const SCOPE_RANGE_BONUS = 80;
+
+/** Execute module: threshold, shared cooldown and boss chip damage. */
+export const EXECUTE_HP_THRESHOLD = 0.5;
+export const EXECUTE_COOLDOWN = 1.5;
+export const EXECUTE_BOSS_DAMAGE = 0.02;
 
 export const MODULES: Record<ModuleId, ModuleSpec> = {
   crit: {
@@ -42,9 +56,23 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     critDamage: 0,
     rangeBonus: SCOPE_RANGE_BONUS,
   },
+  execute: {
+    id: 'execute',
+    name: '处决模块',
+    tag: 'EXEC',
+    color: '#ff5d6c',
+    description: `暴击率 +25%，处决半血以下小怪；对半血以下 BOSS 造成 ${Math.round(EXECUTE_BOSS_DAMAGE * 100)}% 最大生命伤害（冷却 ${EXECUTE_COOLDOWN} 秒）`,
+    critChance: 0.25,
+    critDamage: 0,
+    execute: {
+      hpThreshold: EXECUTE_HP_THRESHOLD,
+      cooldown: EXECUTE_COOLDOWN,
+      bossDamage: EXECUTE_BOSS_DAMAGE,
+    },
+  },
 };
 
-export const ALL_MODULES: ModuleId[] = ['crit', 'scope'];
+export const ALL_MODULES: ModuleId[] = ['crit', 'scope', 'execute'];
 
 /** The dungeon and boss room start without a module; the test room picks one. */
 export const DUNGEON_MODULE: ModuleId | null = null;
@@ -74,6 +102,11 @@ export function critChanceWithPity(
   misses: number,
 ): number {
   return Math.min(1, baseChance + Math.max(0, misses) * CRIT_PITY_STEP);
+}
+
+/** Execute rules for the equipped module, or null when it has none. */
+export function moduleExecute(module: ModuleId | null | undefined) {
+  return module ? MODULES[module].execute ?? null : null;
 }
 
 /**

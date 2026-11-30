@@ -68,6 +68,7 @@ function createPlayer(world: GameWorld): Player {
     armor: armor.id,
     module: world.module,
     critMisses: 0,
+    executeCooldown: 0,
     shield: armor.shield,
     shieldMax: armor.shield,
     shieldRegenTimer: 0,
