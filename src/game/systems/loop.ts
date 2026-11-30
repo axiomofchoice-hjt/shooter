@@ -1,6 +1,7 @@
 /** Per-frame update scheduling and FPS sampling. */
 
-import { PLAYER_START_ANGLE, ROOM_SIZE } from '../core/config';
+import { PLAYER_START_ANGLE } from '../core/config';
+import { START_X, START_Y } from '../core/dungeon';
 import type { GameWorld } from '../core/world';
 import { finishBossFight } from './boss';
 import { updateBullets, updateEnemyBullets } from './combat';
@@ -89,7 +90,7 @@ export function updateAmbient(world: GameWorld, dt: number) {
   if (world.phase === 'idle') {
     world.player.angle =
       PLAYER_START_ANGLE + Math.sin(world.ambientTime * 0.55) * 0.25;
-    world.camera.x += (ROOM_SIZE / 2 - world.camera.x) * Math.min(1, dt * 2);
-    world.camera.y += (world.worldH / 2 - world.camera.y) * Math.min(1, dt * 2);
+    world.camera.x += (START_X - world.camera.x) * Math.min(1, dt * 2);
+    world.camera.y += (START_Y - world.camera.y) * Math.min(1, dt * 2);
   }
 }

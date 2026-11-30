@@ -2,7 +2,14 @@ import { SoundFX } from '../audio';
 import type { ArmorId, EnemyKind, GameCallbacks, GameMode, TestEnemyKind, WeaponId } from '../types';
 import { DUNGEON_ARMOR } from '../armors';
 import { DUNGEON_LOADOUT } from '../weapons';
-import { DUNGEON_WIDTH, PLAYER_START_ANGLE, ROOM_SIZE } from './config';
+import { PLAYER_START_ANGLE } from './config';
+import {
+  DUNGEON_HEIGHT,
+  DUNGEON_WIDTH,
+  ROOM_COUNT,
+  START_X,
+  START_Y,
+} from './dungeon';
 import type {
   ArcBolt,
   Banner,
@@ -49,7 +56,7 @@ export class GameWorld {
   phase: Phase = 'idle';
   mode: GameMode = 'dungeon';
   worldW = DUNGEON_WIDTH;
-  worldH = ROOM_SIZE;
+  worldH = DUNGEON_HEIGHT;
   paused = false;
   elapsed = 0;
   ambientTime = 0;
@@ -124,7 +131,7 @@ export class GameWorld {
     fireKey: false,
   };
 
-  readonly camera = { x: ROOM_SIZE / 2, y: ROOM_SIZE / 2 };
+  readonly camera = { x: START_X, y: START_Y };
   // Enemy-derived camera offset is kept separately so a kill does not snap
   // the framing back to the player.
   cameraBiasX = 0;
@@ -145,7 +152,7 @@ export class GameWorld {
   comboTimer = 0;
   floor = 1;
   roomIndex = 0;
-  roomCleared: boolean[] = [false, false, false, false, false];
+  roomCleared: boolean[] = Array.from({ length: ROOM_COUNT }, () => false);
   encounterActive = false;
   spawnQueue: EnemyKind[] = [];
   spawnTimer = 0;

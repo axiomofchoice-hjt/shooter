@@ -50,6 +50,7 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
     if (hud.roomKind === 'portal') {
       return hud.portalActive ? '传送门已激活' : '传送门锁定';
     }
+    if (hud.roomKind === 'special') return '特殊房 · 空置';
     if (hud.encounterActive) return `敌人 ${hud.enemiesRemaining}`;
     return `已清 ${hud.roomsCleared}/3 · 门已开`;
   })();

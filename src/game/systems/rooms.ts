@@ -4,17 +4,24 @@ import {
   BOSS_COLOR,
   BOSS_HP,
   CLEAR_HEAL,
-  DUNGEON_ROOMS,
   FLOOR_HEAL,
   PLAYER_COLOR,
   PLAYER_SPEED,
   PLAYER_START_ANGLE,
   PORTAL_RADIUS,
-  PORTAL_X,
-  PORTAL_Y,
-  ROOM_SIZE,
   TEST_COLOR,
 } from '../core/config';
+import {
+  COMBAT_ROOMS,
+  PORTAL_ROOM,
+  PORTAL_X,
+  PORTAL_Y,
+  ROOM_COUNT,
+  START_ROOM,
+  START_X,
+  START_Y,
+  isCombatRoom,
+} from '../core/dungeon';
 import { armorOf } from '../armors';
 import type { Player } from '../core/entities';
 import { TAU, clamp, dist, rand } from '../core/math';
@@ -48,8 +55,8 @@ function createPlayer(world: GameWorld): Player {
   const armor = armorOf(world.armor);
   const arena = isArenaMode(world.mode);
   return {
-    x: arena ? world.worldW / 2 : ROOM_SIZE / 2,
-    y: world.worldH / 2,
+    x: arena ? world.worldW / 2 : START_X,
+    y: arena ? world.worldH / 2 : START_Y,
     vx: 0,
     vy: 0,
     knockX: 0,
@@ -141,7 +148,7 @@ function resetRunState(world: GameWorld) {
   world.comboTimer = 0;
   world.floor = 1;
   world.roomIndex = 0;
-  world.roomCleared = [false, false, false, false, false];
+  world.roomCleared = Array.from({ length: ROOM_COUNT }, () => false);
   world.encounterActive = false;
   world.spawnQueue = [];
   world.spawnTimer = 0;
@@ -249,7 +256,7 @@ const SPAWN_TELEGRAPH = 0.65;
 export function beginRun(world: GameWorld) {
   world.floor = 1;
   world.roomIndex = 0;
-  world.roomCleared = [false, false, false, false, false];
+  world.roomCleared = Array.from({ length: ROOM_COUNT }, () => false);
   world.encounterActive = false;
   world.spawnQueue = [];
   world.spawnTimer = 0;
@@ -267,12 +274,11 @@ export function beginRun(world: GameWorld) {
 }
 
 export function updateDungeon(world: GameWorld, dt: number) {
-  if (world.roomIndex === 0) updateDummy(world, dt);
+  if (world.roomIndex === START_ROOM) updateDummy(world, dt);
   if (world.encounterActive) {
     updateEncounter(world, dt);
   } else if (
-    world.roomIndex >= 1 &&
-    world.roomIndex <= DUNGEON_ROOMS - 2 &&
+    isCombatRoom(world.roomIndex) &&
     !world.roomCleared[world.roomIndex]
   ) {
     startEncounter(world, world.roomIndex);
@@ -394,7 +400,7 @@ function clearRoom(world: GameWorld) {
   world.score += bonus;
   world.player.hp = Math.min(world.player.maxHp, world.player.hp + CLEAR_HEAL);
   world.healFlash = Math.max(world.healFlash, 0.45);
-  const allCleared = cleared >= DUNGEON_ROOMS - 2;
+  const allCleared = cleared >= COMBAT_ROOMS.length;
   world.banner = {
     title: allCleared ? 'FLOOR CLEAR' : 'ROOM CLEAR',
     sub: allCleared
@@ -409,8 +415,8 @@ function clearRoom(world: GameWorld) {
 }
 
 function updatePortal(world: GameWorld) {
-  if (countCleared(world) < DUNGEON_ROOMS - 2) return;
-  if (world.roomIndex !== DUNGEON_ROOMS - 1) return;
+  if (countCleared(world) < COMBAT_ROOMS.length) return;
+  if (world.roomIndex !== PORTAL_ROOM) return;
   const reach = PORTAL_RADIUS + world.player.radius;
   if (dist(world.player.x, world.player.y, PORTAL_X, PORTAL_Y) <= reach) {
     nextFloor(world);
@@ -419,7 +425,7 @@ function updatePortal(world: GameWorld) {
 
 function nextFloor(world: GameWorld) {
   world.floor += 1;
-  world.roomCleared = [false, false, false, false, false];
+  world.roomCleared = Array.from({ length: ROOM_COUNT }, () => false);
   world.roomIndex = 0;
   world.encounterActive = false;
   world.spawnQueue = [];
@@ -447,8 +453,8 @@ function nextFloor(world: GameWorld) {
   world.orbitExpand = 0;
   world.bullets = [];
   world.pickups = [];
-  world.player.x = ROOM_SIZE / 2;
-  world.player.y = world.worldH / 2;
+  world.player.x = START_X;
+  world.player.y = START_Y;
   world.player.invuln = 1.2;
   // Nothing from the previous floor should linger at the old coordinates.
   world.ghosts = [];

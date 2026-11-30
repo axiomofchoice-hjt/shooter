@@ -1,11 +1,11 @@
 /** Builds the HUD snapshot for React. */
 
-import { DODGE_COOLDOWN, DUNGEON_ROOMS } from '../core/config';
+import { DODGE_COOLDOWN } from '../core/config';
+import { roomKindAt } from '../core/dungeon';
 import { clamp } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { EnemyKind, HudSnapshot, TestEnemyKind } from '../types';
-import { roomKindAt } from '../types';
-import { countCleared } from './world';
+import { countCleared, portalUnlocked } from './world';
 
 // ------------------------------------------------------------------ helpers
 export function emitHud(world: GameWorld, force = false) {
@@ -48,7 +48,7 @@ export function emitHud(world: GameWorld, force = false) {
       world.spawnQueue.length -
       (world.dummy && !world.dummy.dead ? 1 : 0),
     encounterActive: world.encounterActive,
-    portalActive: countCleared(world) >= DUNGEON_ROOMS - 2,
+    portalActive: portalUnlocked(world),
     combo: world.combo,
     comboTime: world.comboTimer,
     kills: world.kills,

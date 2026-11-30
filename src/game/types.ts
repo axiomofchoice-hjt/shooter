@@ -87,15 +87,8 @@ export interface TestRoomConfig {
   armor?: ArmorId;
 }
 
-export type RoomKind = 'start' | 'combat' | 'portal';
-
-export const ROOM_COUNT = 5;
-
-export function roomKindAt(room: number): RoomKind {
-  if (room <= 0) return 'start';
-  if (room >= ROOM_COUNT - 1) return 'portal';
-  return 'combat';
-}
+/** The main line is start ↔ combat ↔ portal; special rooms hang off it. */
+export type RoomKind = 'start' | 'combat' | 'portal' | 'special';
 
 export interface HudSnapshot {
   mode: GameMode;

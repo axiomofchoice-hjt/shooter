@@ -2,13 +2,19 @@
 
 import {
   DOOR_HALF,
-  DOOR_Y,
-  DUNGEON_ROOMS,
   PLAYER_COLOR,
-  ROOM_SIZE,
   WALL_PAD,
   WALL_THICK,
 } from '../core/config';
+import {
+  NEIGHBOURS,
+  ROOMS,
+  roomNumber,
+  roomRect,
+  type DoorDef,
+  type RoomDef,
+  type RoomRect,
+} from '../core/dungeon';
 import { TAU, withAlpha } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { isArenaMode } from '../types';
@@ -55,43 +61,6 @@ export function drawBackdrop(world: GameWorld, width: number, height: number) {
   }
 }
 
-function roomTitle(room: number) {
-  if (room === 0) return 'START';
-  if (room === DUNGEON_ROOMS - 1) return 'PORTAL';
-  return `COMBAT 0${room}`;
-}
-
-function roomTitleCn(room: number) {
-  if (room === 0) return '起始房';
-  if (room === DUNGEON_ROOMS - 1) return '传送门';
-  return '战斗房';
-}
-
-function drawRoomLabel(world: GameWorld, room: number, accent: string) {
-  if (isArenaMode(world.mode)) return;
-  const ctx = world.ctx;
-  const title = roomTitle(room);
-  const cn = roomTitleCn(room);
-  const x = room * ROOM_SIZE + ROOM_SIZE / 2;
-  const y = WALL_PAD + 34;
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.fillStyle = withAlpha(accent, 0.75);
-  ctx.fillText(`${title} · ${cn}`, x, y);
-  ctx.strokeStyle = withAlpha(accent, 0.28);
-  ctx.lineWidth = 1.2 / world.zoom;
-  const line = 92;
-  ctx.beginPath();
-  ctx.moveTo(x - line, y + 16);
-  ctx.lineTo(x - 14, y + 16);
-  ctx.moveTo(x + 14, y + 16);
-  ctx.lineTo(x + line, y + 16);
-  ctx.stroke();
-  ctx.restore();
-}
-
 interface SceneView {
   left: number;
   right: number;
@@ -110,92 +79,125 @@ function viewBounds(world: GameWorld): SceneView {
   };
 }
 
+function intersects(rect: RoomRect, view: SceneView) {
+  return !(
+    rect.right < view.left - 80 ||
+    rect.left > view.right + 80 ||
+    rect.bottom < view.top - 80 ||
+    rect.top > view.bottom + 80
+  );
+}
+
 export function drawFloor(world: GameWorld) {
   const view = viewBounds(world);
-  // No full-world backfill: the rooms and the wall strips between them cover
-  // the world exactly, and repainting the whole dungeon every frame was a
-  // wasted screen-sized fill.
-  const rooms = isArenaMode(world.mode) ? 1 : DUNGEON_ROOMS;
-  for (let room = 0; room < rooms; room++) {
-    const roomLeft = room * ROOM_SIZE;
-    const roomRight = roomLeft + ROOM_SIZE;
-    if (roomRight < view.left - 80 || roomLeft > view.right + 80) continue;
-    drawRoomFloor(world, room, roomLeft, view);
+  drawWorldBase(world, view);
+
+  if (isArenaMode(world.mode)) {
+    const rect = { left: 0, top: 0, right: world.worldW, bottom: world.worldH };
+    drawRoomFloor(world, ROOMS[0], rect, view);
+  } else {
+    for (const room of ROOMS) {
+      const rect = roomRect(room.id);
+      if (!intersects(rect, view)) continue;
+      drawRoomFloor(world, room, rect, view);
+    }
   }
-  drawWalls(world);
+  drawWalls(world, view);
+}
+
+/**
+ * Paints the part of the world under the camera with the wall colour. Rooms
+ * and wall bands draw on top; empty grid cells (no room defined) stay as solid
+ * wall, which is exactly what they are.
+ */
+function drawWorldBase(world: GameWorld, view: SceneView) {
+  const left = Math.max(view.left, 0);
+  const right = Math.min(view.right, world.worldW);
+  const top = Math.max(view.top, 0);
+  const bottom = Math.min(view.bottom, world.worldH);
+  if (right <= left || bottom <= top) return;
+  const ctx = world.ctx;
+  ctx.fillStyle = '#0b141d';
+  ctx.fillRect(left, top, right - left, bottom - top);
 }
 
 function drawRoomFloor(
   world: GameWorld,
-  room: number,
-  roomLeft: number,
+  room: RoomDef,
+  rect: RoomRect,
   view: SceneView,
 ) {
   const ctx = world.ctx;
-  const accent = roomAccent(world, room);
-  const base = roomBaseColor(world, room);
+  const accent = roomAccent(world, room.id);
   const inset = WALL_PAD;
+  const x = rect.left + inset;
+  const y = rect.top + inset;
+  const w = rect.right - rect.left - WALL_THICK;
+  const h = rect.bottom - rect.top - WALL_THICK;
 
-  ctx.fillStyle = base;
-  ctx.fillRect(roomLeft + inset, inset, ROOM_SIZE - WALL_THICK, world.worldH - WALL_THICK);
+  ctx.fillStyle = roomBaseColor(world, room.id);
+  ctx.fillRect(x, y, w, h);
 
   ctx.save();
   ctx.beginPath();
-  ctx.rect(roomLeft + inset, inset, ROOM_SIZE - WALL_THICK, world.worldH - WALL_THICK);
+  ctx.rect(x, y, w, h);
   ctx.clip();
 
-  drawFloorGrid(world, roomLeft, accent, view, inset);
-  drawRoomNumber(world, room, roomLeft, accent);
-  drawFloorMarks(world, accent, view);
-  drawDebris(world, roomLeft, view, inset);
+  drawFloorGrid(world, rect, accent, view, inset);
+  drawRoomNumber(world, room, rect, accent);
+  drawFloorMarks(world, rect, accent, view, inset);
+  drawDebris(world, rect, view, inset);
 
   ctx.restore();
-  drawRoomLabel(world, room, accent);
+  drawRoomLabel(world, room, rect, accent);
 }
 
 /** Grid: one path per alpha instead of one stroke per line, so a room costs
  * two strokes no matter how many lines are on screen. */
 function drawFloorGrid(
   world: GameWorld,
-  roomLeft: number,
+  rect: RoomRect,
   accent: string,
   view: SceneView,
   inset: number,
 ) {
   const ctx = world.ctx;
-  const roomRight = roomLeft + ROOM_SIZE;
+  const left = rect.left + inset;
+  const top = rect.top + inset;
+  const right = rect.right - inset;
+  const bottom = rect.bottom - inset;
   const step = 80;
 
   ctx.lineWidth = 1 / world.zoom;
   ctx.strokeStyle = withAlpha(accent, 0.04);
   ctx.beginPath();
-  for (let x = roomLeft + step; x < roomRight; x += step) {
+  for (let x = left + step; x < right; x += step) {
     if (x < view.left - step || x > view.right + step) continue;
-    if ((x - roomLeft) % 400 === 0) continue;
-    ctx.moveTo(x, inset);
-    ctx.lineTo(x, world.worldH - inset);
+    if ((x - rect.left) % 400 === 0) continue;
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, bottom);
   }
-  for (let y = step; y < world.worldH - step; y += step) {
+  for (let y = top + step; y < bottom; y += step) {
     if (y < view.top - step || y > view.bottom + step) continue;
-    if (y % 400 === 0) continue;
-    ctx.moveTo(roomLeft + inset, y);
-    ctx.lineTo(roomRight - inset, y);
+    if ((y - rect.top) % 400 === 0) continue;
+    ctx.moveTo(left, y);
+    ctx.lineTo(right, y);
   }
   ctx.stroke();
 
   ctx.strokeStyle = withAlpha(accent, 0.1);
   ctx.beginPath();
-  for (let x = roomLeft + step; x < roomRight; x += step) {
+  for (let x = left + step; x < right; x += step) {
     if (x < view.left - step || x > view.right + step) continue;
-    if ((x - roomLeft) % 400 !== 0) continue;
-    ctx.moveTo(x, inset);
-    ctx.lineTo(x, world.worldH - inset);
+    if ((x - rect.left) % 400 !== 0) continue;
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, bottom);
   }
-  for (let y = step; y < world.worldH - step; y += step) {
+  for (let y = top + step; y < bottom; y += step) {
     if (y < view.top - step || y > view.bottom + step) continue;
-    if (y % 400 !== 0) continue;
-    ctx.moveTo(roomLeft + inset, y);
-    ctx.lineTo(roomRight - inset, y);
+    if ((y - rect.top) % 400 !== 0) continue;
+    ctx.moveTo(left, y);
+    ctx.lineTo(right, y);
   }
   ctx.stroke();
 }
@@ -203,8 +205,8 @@ function drawFloorGrid(
 /** Faint room number etched into the floor. */
 function drawRoomNumber(
   world: GameWorld,
-  room: number,
-  roomLeft: number,
+  room: RoomDef,
+  rect: RoomRect,
   accent: string,
 ) {
   if (isArenaMode(world.mode)) return;
@@ -215,16 +217,58 @@ function drawRoomNumber(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(
-    String(room).padStart(2, '0'),
-    roomLeft + ROOM_SIZE / 2,
-    world.worldH / 2 + 8,
+    roomNumber(room.id),
+    (rect.left + rect.right) / 2,
+    (rect.top + rect.bottom) / 2 + 8,
   );
   ctx.globalAlpha = 1;
 }
 
-function drawFloorMarks(world: GameWorld, accent: string, view: SceneView) {
+function drawRoomLabel(
+  world: GameWorld,
+  room: RoomDef,
+  rect: RoomRect,
+  accent: string,
+) {
+  if (isArenaMode(world.mode)) return;
+  const ctx = world.ctx;
+  const x = (rect.left + rect.right) / 2;
+  const y = rect.top + WALL_PAD + 34;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = withAlpha(accent, 0.75);
+  ctx.fillText(`${room.code} · ${room.cn}`, x, y);
+  ctx.strokeStyle = withAlpha(accent, 0.28);
+  ctx.lineWidth = 1.2 / world.zoom;
+  const line = 92;
+  ctx.beginPath();
+  ctx.moveTo(x - line, y + 16);
+  ctx.lineTo(x - 14, y + 16);
+  ctx.moveTo(x + 14, y + 16);
+  ctx.lineTo(x + line, y + 16);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFloorMarks(
+  world: GameWorld,
+  rect: RoomRect,
+  accent: string,
+  view: SceneView,
+  inset: number,
+) {
   const ctx = world.ctx;
   for (const mark of world.floorMarks) {
+    if (
+      mark.x < rect.left + inset ||
+      mark.x > rect.right - inset ||
+      mark.y < rect.top + inset ||
+      mark.y > rect.bottom - inset
+    ) {
+      continue;
+    }
     if (
       mark.x + mark.radius < view.left ||
       mark.x - mark.radius > view.right ||
@@ -238,32 +282,22 @@ function drawFloorMarks(world: GameWorld, accent: string, view: SceneView) {
     ctx.rotate(mark.rotation);
     ctx.strokeStyle = withAlpha(accent, mark.alpha);
     ctx.lineWidth = 1.2 / world.zoom;
+    ctx.beginPath();
     if (mark.kind === 'ring') {
-      ctx.beginPath();
-      ctx.arc(0, 0, mark.radius, 0.15, Math.PI * 1.15);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, 0, mark.radius * 0.72, Math.PI * 1.2, Math.PI * 2.1);
-      ctx.stroke();
+      ctx.arc(0, 0, mark.radius, 0, TAU);
     } else if (mark.kind === 'cross') {
-      ctx.beginPath();
       ctx.moveTo(-mark.radius, 0);
       ctx.lineTo(mark.radius, 0);
       ctx.moveTo(0, -mark.radius);
       ctx.lineTo(0, mark.radius);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, 0, mark.radius * 0.28, 0, TAU);
-      ctx.stroke();
     } else {
-      ctx.beginPath();
       ctx.moveTo(0, -mark.radius);
       ctx.lineTo(mark.radius, 0);
       ctx.lineTo(0, mark.radius);
       ctx.lineTo(-mark.radius, 0);
       ctx.closePath();
-      ctx.stroke();
     }
+    ctx.stroke();
     ctx.restore();
   }
 }
@@ -272,12 +306,15 @@ function drawFloorMarks(world: GameWorld, accent: string, view: SceneView) {
  * buckets so a room costs a handful of fills instead of ~30. */
 function drawDebris(
   world: GameWorld,
-  roomLeft: number,
+  rect: RoomRect,
   view: SceneView,
   inset: number,
 ) {
   const ctx = world.ctx;
-  const roomRight = roomLeft + ROOM_SIZE;
+  const left = rect.left + inset;
+  const right = rect.right - inset;
+  const top = rect.top + inset;
+  const bottom = rect.bottom - inset;
   const bucketStep = 0.045;
   const buckets = 6;
   for (let bucket = 1; bucket <= buckets; bucket++) {
@@ -286,10 +323,10 @@ function drawDebris(
     ctx.beginPath();
     for (const decoration of world.decorations) {
       if (
-        decoration.x < roomLeft + inset ||
-        decoration.x > roomRight - inset ||
-        decoration.y < inset ||
-        decoration.y > world.worldH - inset
+        decoration.x < left ||
+        decoration.x > right ||
+        decoration.y < top ||
+        decoration.y > bottom
       ) {
         continue;
       }
@@ -310,8 +347,14 @@ function drawDebris(
   }
 }
 
-function drawWallSegment(world: GameWorld, x: number, y: number, w: number, h: number) {
-  if (h <= 0) return;
+function drawWallSegment(
+  world: GameWorld,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  if (w <= 0 || h <= 0) return;
   const ctx = world.ctx;
   ctx.fillStyle = '#0b141d';
   ctx.fillRect(x, y, w, h);
@@ -320,16 +363,86 @@ function drawWallSegment(world: GameWorld, x: number, y: number, w: number, h: n
   ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
   ctx.strokeStyle = 'rgba(95, 246, 255, 0.07)';
   ctx.beginPath();
-  for (let lineY = y + 60; lineY < y + h - 10; lineY += 80) {
-    ctx.moveTo(x + 6, lineY);
-    ctx.lineTo(x + w - 6, lineY);
+  if (h >= w) {
+    for (let lineY = y + 60; lineY < y + h - 10; lineY += 80) {
+      ctx.moveTo(x + 6, lineY);
+      ctx.lineTo(x + w - 6, lineY);
+    }
+  } else {
+    for (let lineX = x + 60; lineX < x + w - 10; lineX += 80) {
+      ctx.moveTo(lineX, y + 6);
+      ctx.lineTo(lineX, y + h - 6);
+    }
   }
   ctx.stroke();
 }
 
-function drawWalls(world: GameWorld) {
+function drawWalls(world: GameWorld, view: SceneView) {
+  drawOuterFrame(world);
+  if (world.mode !== 'dungeon') return;
+
+  // Each room owns its right and bottom edges; left/top edges are only drawn
+  // where there is no neighbour, so a shared wall is painted exactly once.
+  for (const room of ROOMS) {
+    const rect = roomRect(room.id);
+    const exits = NEIGHBOURS[room.id] ?? {};
+    if (!exits.left) {
+      drawVWall(world, rect.left, rect.top, rect.bottom, null, view);
+    }
+    drawVWall(world, rect.right, rect.top, rect.bottom, exits.right?.door ?? null, view);
+    if (!exits.up) {
+      drawHWall(world, rect.top, rect.left, rect.right, null, view);
+    }
+    drawHWall(world, rect.bottom, rect.left, rect.right, exits.down?.door ?? null, view);
+  }
+}
+
+function drawVWall(
+  world: GameWorld,
+  x: number,
+  y0: number,
+  y1: number,
+  door: DoorDef | null,
+  view: SceneView,
+) {
+  if (x + WALL_PAD < view.left || x - WALL_PAD > view.right) return;
+  if (y1 < view.top || y0 > view.bottom) return;
+  const left = x - WALL_PAD;
+  if (!door) {
+    drawWallSegment(world, left, y0, WALL_THICK, y1 - y0);
+    return;
+  }
+  const top = door.y - DOOR_HALF;
+  const bottom = door.y + DOOR_HALF;
+  drawWallSegment(world, left, y0, WALL_THICK, Math.max(0, top - y0));
+  drawWallSegment(world, left, bottom, WALL_THICK, Math.max(0, y1 - bottom));
+  drawDoor(world, door);
+}
+
+function drawHWall(
+  world: GameWorld,
+  y: number,
+  x0: number,
+  x1: number,
+  door: DoorDef | null,
+  view: SceneView,
+) {
+  if (y + WALL_PAD < view.top || y - WALL_PAD > view.bottom) return;
+  if (x1 < view.left || x0 > view.right) return;
+  const top = y - WALL_PAD;
+  if (!door) {
+    drawWallSegment(world, x0, top, x1 - x0, WALL_THICK);
+    return;
+  }
+  const left = door.x - DOOR_HALF;
+  const right = door.x + DOOR_HALF;
+  drawWallSegment(world, x0, top, Math.max(0, left - x0), WALL_THICK);
+  drawWallSegment(world, right, top, Math.max(0, x1 - right), WALL_THICK);
+  drawDoor(world, door);
+}
+
+function drawOuterFrame(world: GameWorld) {
   const ctx = world.ctx;
-  // The four outer strips share one fill.
   ctx.fillStyle = '#0b141d';
   ctx.beginPath();
   ctx.rect(0, 0, world.worldW, WALL_PAD);
@@ -340,29 +453,13 @@ function drawWalls(world: GameWorld) {
 
   ctx.strokeStyle = 'rgba(120, 200, 220, 0.3)';
   ctx.lineWidth = 2 / world.zoom;
-  ctx.strokeRect(WALL_PAD, WALL_PAD, world.worldW - WALL_THICK, world.worldH - WALL_THICK);
+  ctx.strokeRect(
+    WALL_PAD,
+    WALL_PAD,
+    world.worldW - WALL_THICK,
+    world.worldH - WALL_THICK,
+  );
 
-  if (world.mode === 'dungeon') {
-    const doorTop = DOOR_Y - DOOR_HALF;
-    const doorBottom = DOOR_Y + DOOR_HALF;
-    const halfW = world.width / (2 * world.zoom);
-    // Only the dividing walls inside the view are worth drawing; a room is
-    // 1000 wide, so most boundaries are off screen.
-    for (let boundary = 1; boundary < DUNGEON_ROOMS; boundary++) {
-      const x = boundary * ROOM_SIZE;
-      if (x < world.camera.x - halfW - 80 || x > world.camera.x + halfW + 80) continue;
-      drawWallSegment(world, x - WALL_PAD, WALL_PAD, WALL_THICK, doorTop - WALL_PAD);
-      drawWallSegment(world,
-        x - WALL_PAD,
-        doorBottom,
-        WALL_THICK,
-        world.worldH - WALL_PAD - doorBottom,
-      );
-      drawDoor(world, boundary);
-    }
-  }
-
-  // Corner brackets
   const bracket = 58;
   const corners: Array<[number, number, number, number]> = [
     [WALL_PAD, WALL_PAD, 1, 1],
@@ -381,40 +478,47 @@ function drawWalls(world: GameWorld) {
   }
 }
 
-function drawDoor(world: GameWorld, boundary: number) {
+/**
+ * One gate, drawn around the origin with its long axis on y. Horizontal walls
+ * rotate the whole gate a quarter turn so the same art serves both doorways.
+ */
+function drawDoor(world: GameWorld, door: DoorDef) {
   const ctx = world.ctx;
-  const x = boundary * ROOM_SIZE;
-  const top = DOOR_Y - DOOR_HALF;
-  const bottom = DOOR_Y + DOOR_HALF;
-  const open = isDoorOpen(world, boundary);
+  const open = isDoorOpen(world);
+  const top = -DOOR_HALF;
+  const bottom = DOOR_HALF;
   const pulse = 0.5 + Math.sin(world.ambientTime * 6.5) * 0.2;
+
+  ctx.save();
+  ctx.translate(door.x, door.y);
+  if (door.axis === 'h') ctx.rotate(Math.PI / 2);
 
   // The gate sits inside the wall band, which no room fill covers. It needs
   // an opaque base: the field below is translucent and would otherwise stack
   // on top of the previous frame's pixels.
   ctx.fillStyle = '#03060b';
-  ctx.fillRect(x - WALL_PAD, top, WALL_THICK, DOOR_HALF * 2);
+  ctx.fillRect(-WALL_PAD, top, WALL_THICK, DOOR_HALF * 2);
 
   // Door posts
   ctx.fillStyle = '#16232f';
-  ctx.fillRect(x - WALL_PAD - 7, top - 16, WALL_THICK + 14, 16);
-  ctx.fillRect(x - WALL_PAD - 7, bottom, WALL_THICK + 14, 16);
+  ctx.fillRect(-WALL_PAD - 7, top - 16, WALL_THICK + 14, 16);
+  ctx.fillRect(-WALL_PAD - 7, bottom, WALL_THICK + 14, 16);
 
   if (!open) {
-    const field = ctx.createLinearGradient(x - WALL_PAD, 0, x + WALL_PAD, 0);
+    const field = ctx.createLinearGradient(-WALL_PAD, 0, WALL_PAD, 0);
     field.addColorStop(0, 'rgba(255, 77, 125, 0.04)');
     field.addColorStop(0.5, `rgba(255, 77, 125, ${0.18 + pulse * 0.16})`);
     field.addColorStop(1, 'rgba(255, 77, 125, 0.04)');
     ctx.fillStyle = field;
-    ctx.fillRect(x - WALL_PAD + 5, top, WALL_THICK - 10, DOOR_HALF * 2);
+    ctx.fillRect(-WALL_PAD + 5, top, WALL_THICK - 10, DOOR_HALF * 2);
 
     ctx.strokeStyle = `rgba(255, 128, 152, ${0.3 * pulse})`;
     ctx.lineWidth = 1.4 / world.zoom;
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
       const y = top + ((world.ambientTime * 46 + i * 44) % (DOOR_HALF * 2));
-      ctx.moveTo(x - WALL_PAD + 6, y);
-      ctx.lineTo(x + WALL_PAD - 6, y);
+      ctx.moveTo(-WALL_PAD + 6, y);
+      ctx.lineTo(WALL_PAD - 6, y);
     }
     ctx.stroke();
 
@@ -422,31 +526,31 @@ function drawDoor(world: GameWorld, boundary: number) {
     ctx.strokeStyle = `rgba(255, 190, 205, ${0.5 + pulse * 0.2})`;
     ctx.lineWidth = 2 / world.zoom;
     ctx.beginPath();
-    ctx.arc(x, DOOR_Y, 13, Math.PI, TAU);
+    ctx.arc(0, 0, 13, Math.PI, TAU);
     ctx.stroke();
-    ctx.strokeRect(x - 14, DOOR_Y, 28, 20);
+    ctx.strokeRect(-14, 0, 28, 20);
   } else {
     ctx.strokeStyle = 'rgba(95, 246, 255, 0.32)';
     ctx.lineWidth = 1.6 / world.zoom;
     ctx.beginPath();
-    ctx.moveTo(x - WALL_PAD + 4, top + 4);
-    ctx.lineTo(x - WALL_PAD + 4, bottom - 4);
-    ctx.moveTo(x + WALL_PAD - 4, top + 4);
-    ctx.lineTo(x + WALL_PAD - 4, bottom - 4);
+    ctx.moveTo(-WALL_PAD + 4, top + 4);
+    ctx.lineTo(-WALL_PAD + 4, bottom - 4);
+    ctx.moveTo(WALL_PAD - 4, top + 4);
+    ctx.lineTo(WALL_PAD - 4, bottom - 4);
     ctx.stroke();
 
     ctx.strokeStyle = withAlpha(PLAYER_COLOR, 0.5);
     ctx.lineWidth = 2.4 / world.zoom;
     ctx.beginPath();
-    ctx.moveTo(x - 10, DOOR_Y - 16);
-    ctx.lineTo(x + 8, DOOR_Y);
-    ctx.lineTo(x - 10, DOOR_Y + 16);
+    ctx.moveTo(-10, -16);
+    ctx.lineTo(8, 0);
+    ctx.lineTo(-10, 16);
     ctx.stroke();
   }
 
   // Lamp on top of the frame: a cached glow instead of a blurred shadow.
   ctx.save();
-  ctx.translate(x, top - 28);
+  ctx.translate(0, top - 28);
   ctx.fillStyle = glow(world, open ? PLAYER_COLOR : '#ff4d7d', 0.75, 16);
   ctx.beginPath();
   ctx.arc(0, 0, 16, 0, TAU);
@@ -455,5 +559,7 @@ function drawDoor(world: GameWorld, boundary: number) {
   ctx.beginPath();
   ctx.arc(0, 0, 3.6, 0, TAU);
   ctx.fill();
+  ctx.restore();
+
   ctx.restore();
 }

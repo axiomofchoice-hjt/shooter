@@ -1,22 +1,27 @@
 /** Cached glow and room palette helpers. */
 
-import { BOSS_COLOR, DUNGEON_ROOMS, TEST_COLOR } from '../core/config';
+import { BOSS_COLOR, TEST_COLOR } from '../core/config';
+import { ROOMS } from '../core/dungeon';
 import { withAlpha } from '../core/math';
 import type { GameWorld } from '../core/world';
 
 export function roomAccent(world: GameWorld, room: number) {
   if (world.mode === 'test') return TEST_COLOR;
   if (world.mode === 'boss') return BOSS_COLOR;
-  if (room === 0) return '#5ff6ff';
-  if (room === DUNGEON_ROOMS - 1) return '#c08bff';
+  const kind = ROOMS[room]?.kind;
+  if (kind === 'start') return '#5ff6ff';
+  if (kind === 'portal') return '#c08bff';
+  if (kind === 'special') return '#ffd166';
   return world.roomCleared[room] ? '#7dff9b' : '#ff5f7d';
 }
 
 export function roomBaseColor(world: GameWorld, room: number) {
   if (world.mode === 'test') return '#140e07';
   if (world.mode === 'boss') return '#12060d';
-  if (room === 0) return '#071119';
-  if (room === DUNGEON_ROOMS - 1) return '#0c0817';
+  const kind = ROOMS[room]?.kind;
+  if (kind === 'start') return '#071119';
+  if (kind === 'portal') return '#0c0817';
+  if (kind === 'special') return '#100d07';
   return world.roomCleared[room] ? '#08140f' : '#0c0c17';
 }
 

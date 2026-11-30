@@ -1,12 +1,13 @@
 /** Portal, pickups, range rings, bomber shadows and fire rings. */
 
-import { DUNGEON_ROOMS, PORTAL_RADIUS, PORTAL_X, PORTAL_Y } from '../core/config';
+import { PORTAL_RADIUS } from '../core/config';
+import { PORTAL_X, PORTAL_Y } from '../core/dungeon';
 import { ENEMY_DEFS } from '../core/enemyDefs';
 import { TAU, clamp, withAlpha } from '../core/math';
 import type { Mine, Pickup } from '../core/entities';
 import type { GameWorld } from '../core/world';
 import { pickupColor } from '../systems/pickups';
-import { countCleared } from '../systems/world';
+import { portalUnlocked } from '../systems/world';
 import { WEAPONS } from '../weapons';
 
 /**
@@ -291,7 +292,7 @@ export function drawFireRings(world: GameWorld) {
 export function drawPortal(world: GameWorld) {
   if (world.mode !== 'dungeon') return;
   const ctx = world.ctx;
-  const active = countCleared(world) >= DUNGEON_ROOMS - 2;
+  const active = portalUnlocked(world);
   const t = world.ambientTime;
   const color = active ? '#c08bff' : '#6b6485';
 

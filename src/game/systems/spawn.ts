@@ -1,6 +1,6 @@
 /** Spawns enemies and the training dummy. */
 
-import { DUMMY_X, DUMMY_Y } from '../core/config';
+import { DUMMY_X, DUMMY_Y } from '../core/dungeon';
 import { ENEMY_DEFS } from '../core/enemyDefs';
 import { createEnemyBrain } from '../core/entities';
 import { TAU, dist, rand } from '../core/math';

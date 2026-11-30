@@ -1,6 +1,7 @@
 /** Starting a run and returning to the menu. */
 
-import { BOSS_SIZE, DUNGEON_WIDTH, ROOM_SIZE } from '../core/config';
+import { BOSS_SIZE } from '../core/config';
+import { DUNGEON_HEIGHT, DUNGEON_WIDTH } from '../core/dungeon';
 import {
   pickTestArmor,
   pickTestEnemies,
@@ -33,7 +34,7 @@ export function startRun(
   world.armor = mode === 'test' ? pickTestArmor(config?.armor) : DUNGEON_ARMOR;
   const arena = isArenaMode(mode);
   world.worldW = arena ? BOSS_SIZE : DUNGEON_WIDTH;
-  world.worldH = arena ? BOSS_SIZE : ROOM_SIZE;
+  world.worldH = arena ? BOSS_SIZE : DUNGEON_HEIGHT;
   updateZoom(world);
   buildDecorations(world);
   world.sfx.unlock();
@@ -59,7 +60,7 @@ export function resetToMenu(world: GameWorld) {
   world.testEnemies = ['grunt'];
   world.armor = DUNGEON_ARMOR;
   world.worldW = DUNGEON_WIDTH;
-  world.worldH = ROOM_SIZE;
+  world.worldH = DUNGEON_HEIGHT;
   updateZoom(world);
   buildDecorations(world);
   resetWorld(world);

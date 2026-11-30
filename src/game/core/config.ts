@@ -1,19 +1,12 @@
 /** Gameplay tuning and visual constants. */
 
-// Dungeon layout: five 1000x1000 rooms in a straight horizontal line.
+// Dungeon layout lives in `core/dungeon.ts`: a 7 × 3 grid whose middle row is
+// the five-room main line, with special rooms above, below and beside it.
 export const ROOM_SIZE = 1000;
-export const DUNGEON_ROOMS = 5;
-export const DUNGEON_WIDTH = ROOM_SIZE * DUNGEON_ROOMS;
 export const BOSS_SIZE = 1000;
 export const WALL_THICK = 52;
 export const WALL_PAD = WALL_THICK / 2;
 export const DOOR_HALF = 118;
-export const DOOR_Y = ROOM_SIZE / 2;
-// Practice dummy: below the player, clear of the start banner and the door.
-export const DUMMY_X = ROOM_SIZE / 2;
-export const DUMMY_Y = ROOM_SIZE / 2 + 150;
-export const PORTAL_X = (DUNGEON_ROOMS - 1) * ROOM_SIZE + ROOM_SIZE / 2;
-export const PORTAL_Y = ROOM_SIZE / 2;
 export const PORTAL_RADIUS = 46;
 export const CLEAR_HEAL = 12;
 export const FLOOR_HEAL = 18;

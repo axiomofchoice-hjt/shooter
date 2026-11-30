@@ -2,13 +2,13 @@
 
 import {
   CAMERA,
-  DUNGEON_ROOMS,
   ROOM_SIZE,
   VIEW_MAX_ZOOM,
   VIEW_MIN_ZOOM,
   VIEW_WORLD_H,
   WALL_PAD,
 } from '../core/config';
+import { COMBAT_ROOMS, ROOMS, roomRect } from '../core/dungeon';
 import type { Enemy, FloorMark } from '../core/entities';
 import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
@@ -110,10 +110,6 @@ export function updateZoom(world: GameWorld) {
   clampCamera(world);
 }
 
-function roomLeft(index: number) {
-  return index * ROOM_SIZE;
-}
-
 export function clampCamera(world: GameWorld) {
   // Keep the camera near the dungeon, but do not stop at the outer wall: the
   // player can see the void beyond the start room's left edge. The generous
@@ -132,18 +128,24 @@ export function clampCamera(world: GameWorld) {
 
 export function countCleared(world: GameWorld) {
   let cleared = 0;
-  for (let room = 1; room <= DUNGEON_ROOMS - 2; room++) {
+  for (const room of COMBAT_ROOMS) {
     if (world.roomCleared[room]) cleared += 1;
   }
   return cleared;
 }
 
-export function isDoorOpen(world: GameWorld, boundary: number) {
-  if (boundary <= 0 || boundary >= DUNGEON_ROOMS) return false;
-  // Combat rooms seal both doors until the encounter is cleared.
-  if (world.encounterActive) return false;
-  if (boundary === 1) return true;
-  return world.roomCleared[boundary - 1];
+/** The portal wakes up once every combat room on the main line is cleared. */
+export function portalUnlocked(world: GameWorld) {
+  return countCleared(world) >= COMBAT_ROOMS.length;
+}
+
+/**
+ * A fight seals every door in the floor until the encounter is cleared. Out of
+ * combat every edge with a neighbouring room is passable, including the doors
+ * into the empty special rooms.
+ */
+export function isDoorOpen(world: GameWorld) {
+  return !world.encounterActive;
 }
 
 export interface RoomBounds {
@@ -154,12 +156,22 @@ export interface RoomBounds {
 }
 
 export function roomBounds(world: GameWorld): RoomBounds {
-  const left = roomLeft(world.roomIndex);
+  // The arena modes use a single 1000×1000 world at the origin, not a room
+  // from the dungeon grid.
+  if (isArenaMode(world.mode)) {
+    return {
+      left: WALL_PAD,
+      right: world.worldW - WALL_PAD,
+      top: WALL_PAD,
+      bottom: world.worldH - WALL_PAD,
+    };
+  }
+  const rect = roomRect(world.roomIndex);
   return {
-    left: left + WALL_PAD,
-    right: left + ROOM_SIZE - WALL_PAD,
-    top: WALL_PAD,
-    bottom: world.worldH - WALL_PAD,
+    left: rect.left + WALL_PAD,
+    right: rect.right - WALL_PAD,
+    top: rect.top + WALL_PAD,
+    bottom: rect.bottom - WALL_PAD,
   };
 }
 
@@ -256,27 +268,32 @@ export function resize(world: GameWorld) {
 }
 
 export function buildDecorations(world: GameWorld) {
-  world.decorations = [];
   const arena = isArenaMode(world.mode);
-  const debris = arena ? 90 : 160;
-  for (let i = 0; i < debris; i++) {
-    world.decorations.push({
-      x: rand(70, world.worldW - 70),
-      y: rand(70, world.worldH - 70),
-      size: rand(1, 3.4),
-      alpha: rand(0.06, 0.28),
-      phase: rand(0, TAU),
-    });
+  const rects = arena
+    ? [{ left: 0, top: 0, right: world.worldW, bottom: world.worldH }]
+    : ROOMS.map((room) => roomRect(room.id));
+  const debris = arena ? 90 : 26;
+
+  world.decorations = [];
+  for (const rect of rects) {
+    for (let i = 0; i < debris; i++) {
+      world.decorations.push({
+        x: rand(rect.left + 70, rect.right - 70),
+        y: rand(rect.top + 70, rect.bottom - 70),
+        size: rand(1, 3.4),
+        alpha: rand(0.06, 0.28),
+        phase: rand(0, TAU),
+      });
+    }
   }
 
   world.floorMarks = [];
   const kinds: FloorMark['kind'][] = ['ring', 'cross', 'diamond'];
-  const rooms = arena ? 1 : DUNGEON_ROOMS;
-  for (let room = 0; room < rooms; room++) {
+  for (const rect of rects) {
     for (let i = 0; i < 9; i++) {
       world.floorMarks.push({
-        x: room * ROOM_SIZE + rand(120, ROOM_SIZE - 120),
-        y: rand(120, world.worldH - 120),
+        x: rand(rect.left + 120, rect.right - 120),
+        y: rand(rect.top + 120, rect.bottom - 120),
         radius: rand(28, 120),
         rotation: rand(0, TAU),
         alpha: rand(0.025, 0.075),

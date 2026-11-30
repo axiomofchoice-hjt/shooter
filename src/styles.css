@@ -737,8 +737,8 @@ svg {
 
 .minimap-svg {
   display: block;
-  width: 88px;
-  height: 16px;
+  width: auto;
+  height: auto;
 }
 
 /* Each room is one flat colour: no outline, no inner mark. */
@@ -758,6 +758,11 @@ svg {
 /* Same violet, just brighter, so the open portal still reads as one colour. */
 .map-room.is-portal.is-lit {
   fill: rgba(192, 139, 255, 0.62);
+}
+
+/* Special rooms are empty for now, so they read as a dim amber slot. */
+.map-room.is-special {
+  fill: rgba(255, 209, 102, 0.22);
 }
 
 .map-room.is-current {

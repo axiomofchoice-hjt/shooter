@@ -7,13 +7,16 @@ import {
   DASH_TIME,
   DODGE_COOLDOWN,
   DOOR_HALF,
-  DOOR_Y,
-  DUNGEON_ROOMS,
   PLAYER_COLOR,
-  ROOM_SIZE,
   TRAVEL_SPEED_SCALE,
   WALL_PAD,
 } from '../core/config';
+import {
+  NEIGHBOURS,
+  ROOMS,
+  roomRect,
+  type Direction,
+} from '../core/dungeon';
 import type { Enemy, Player } from '../core/entities';
 import { angleDelta, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
@@ -97,43 +100,84 @@ export function beginDodge(world: GameWorld) {
 
 function confinePlayer(world: GameWorld) {
   const player = world.player;
-  const bounds = roomBounds(world);
-  player.y = clamp(player.y, bounds.top + 24, bounds.bottom - 24);
-
   if (isArenaMode(world.mode)) {
+    const bounds = roomBounds(world);
     player.x = clamp(player.x, bounds.left + 24, bounds.right - 24);
+    player.y = clamp(player.y, bounds.top + 24, bounds.bottom - 24);
     return;
   }
 
-  const left = bounds.left + player.radius;
-  const right = bounds.right - player.radius;
-  if (player.x >= left && player.x <= right) return;
+  const rect = roomRect(world.roomIndex);
+  const left = rect.left + WALL_PAD + player.radius;
+  const right = rect.right - WALL_PAD - player.radius;
+  const top = rect.top + WALL_PAD + player.radius;
+  const bottom = rect.bottom - WALL_PAD - player.radius;
 
-  // Allow crossing only through an open doorway, judged at the seam between
-  // the current room and its neighbour.
-  const movingRight = player.x > right;
-  const boundary = movingRight ? world.roomIndex + 1 : world.roomIndex;
-  const inDoorway = Math.abs(player.y - DOOR_Y) <= DOOR_HALF - player.radius;
-  if (inDoorway && isDoorOpen(world, boundary)) {
-    // The room only counts as entered once the hull has fully cleared the
-    // doorway and its wall: until then the player is still on the threshold
-    // and stays in the previous room. Sealing the doors on entry therefore
-    // never shoves anyone through a wall.
-    const far = movingRight
-      ? boundary * ROOM_SIZE + WALL_PAD + player.radius
-      : boundary * ROOM_SIZE - WALL_PAD - player.radius;
-    const passed = movingRight ? player.x >= far : player.x <= far;
-    if (passed) enterRoom(world, movingRight ? boundary : boundary - 1);
-    return;
+  if (player.x < left) {
+    const result = crossDoor(world, 'left');
+    if (result === 'entered') return;
+    if (result === 'blocked') player.x = left;
+  } else if (player.x > right) {
+    const result = crossDoor(world, 'right');
+    if (result === 'entered') return;
+    if (result === 'blocked') player.x = right;
   }
-  player.x = clamp(player.x, left, right);
+
+  if (player.y < top) {
+    const result = crossDoor(world, 'up');
+    if (result === 'entered') return;
+    if (result === 'blocked') player.y = top;
+  } else if (player.y > bottom) {
+    const result = crossDoor(world, 'down');
+    if (result === 'entered') return;
+    if (result === 'blocked') player.y = bottom;
+  }
+}
+
+/**
+ * Checks the edge the player is pushing against. A doorway lets the hull sit
+ * inside the wall band while it slides through ("threshold"); the room only
+ * counts as entered once the hull is fully past the wall, so sealing the doors
+ * on entry can never shove anyone back through a wall.
+ */
+function crossDoor(
+  world: GameWorld,
+  direction: Direction,
+): 'blocked' | 'threshold' | 'entered' {
+  const exit = NEIGHBOURS[world.roomIndex]?.[direction];
+  if (!exit || !isDoorOpen(world)) return 'blocked';
+  const player = world.player;
+  const horizontal = direction === 'left' || direction === 'right';
+  const along = horizontal ? player.y : player.x;
+  const doorway = horizontal ? exit.door.y : exit.door.x;
+  if (Math.abs(along - doorway) > DOOR_HALF - player.radius) return 'blocked';
+
+  const rect = roomRect(world.roomIndex);
+  const edge =
+    direction === 'left'
+      ? rect.left
+      : direction === 'right'
+        ? rect.right
+        : direction === 'up'
+          ? rect.top
+          : rect.bottom;
+  const far =
+    direction === 'left' || direction === 'up'
+      ? edge - WALL_PAD - player.radius
+      : edge + WALL_PAD + player.radius;
+  const passed =
+    direction === 'left' || direction === 'up'
+      ? (horizontal ? player.x : player.y) <= far
+      : (horizontal ? player.x : player.y) >= far;
+  if (!passed) return 'threshold';
+  enterRoom(world, exit.room.id);
+  return 'entered';
 }
 
 /** Move the run into a neighbouring room and drop what belonged to the old one. */
 function enterRoom(world: GameWorld, room: number) {
-  const next = clamp(room, 0, DUNGEON_ROOMS - 1);
-  if (next === world.roomIndex) return;
-  world.roomIndex = next;
+  if (!ROOMS[room] || room === world.roomIndex) return;
+  world.roomIndex = room;
   // The dummy belongs to the start room; it is rebuilt on the way back.
   removeDummy(world);
   // Turrets belong to the room they were left in.
