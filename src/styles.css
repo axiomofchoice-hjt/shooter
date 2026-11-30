@@ -2213,7 +2213,7 @@ kbd.accent,
 
 .ability-switch {
   /* 换枪：FIRE 右上方，贴近但不压住开火按钮 */
-  left: calc(100% - var(--fire-size) * 0.24);
+  left: calc(100% - var(--fire-size) * 0.14);
   bottom: calc(var(--fire-size) * 0.88);
   color: var(--weapon-color, #c8fbff);
   border: 1px solid color-mix(in srgb, var(--weapon-color, #5ff6ff) 56%, transparent);
@@ -2230,7 +2230,7 @@ kbd.accent,
 
 .ability-dodge {
   /* 闪避：FIRE 正右侧，贴着开火按钮 */
-  left: calc(100% + var(--fire-size) * 0.06);
+  left: calc(100% + var(--fire-size) * 0.16);
   bottom: calc(var(--fire-size) * 0.16);
   width: var(--dash-size);
   height: var(--dash-size);
