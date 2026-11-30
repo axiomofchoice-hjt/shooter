@@ -162,6 +162,7 @@ function updateDartBullet(world: GameWorld, bullet: Bullet, dt: number) {
         bullet.x,
         bullet.y,
         true,
+        bullet.round,
       );
       spawnBurst(world, bullet.x, bullet.y, bullet.color, 2, 90, 0.18);
       hit = true;
@@ -340,11 +341,11 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
     if (enemy.id === bullet.ignoreId) continue;
 
     if (bullet.shock) {
-      detonateShock(world, bullet, enemy.x, enemy.y);
+      detonateShock(world, bullet, enemy.x, enemy.y, bullet.round);
       return true;
     }
 
-    damageEnemy(world, enemy, bullet.damage, bullet.x, bullet.y);
+    damageEnemy(world, enemy, bullet.damage, bullet.x, bullet.y, false, bullet.round);
     if (bullet.minefield) {
       // The ring goes down at the impact point, not on the enemy's centre,
       // so a shot that clips an edge still leaves the mines where it landed.
@@ -526,7 +527,13 @@ function detonateBlast(
  * outward. The player is deliberately untouched — the shockwave only
  * affects enemies.
  */
-function detonateShock(world: GameWorld, bullet: Bullet, x: number, y: number) {
+function detonateShock(
+  world: GameWorld,
+  bullet: Bullet,
+  x: number,
+  y: number,
+  round?: Bullet['round'],
+) {
   const shock = bullet.shock;
   if (!shock) return;
   world.shockwaves.push({
@@ -548,7 +555,7 @@ function detonateShock(world: GameWorld, bullet: Bullet, x: number, y: number) {
     if (outOfRoom(world, enemy.x, enemy.y, 0)) continue;
     const distance = dist(x, y, enemy.x, enemy.y);
     if (distance > shock.blastRadius + enemy.radius) continue;
-    damageEnemy(world, enemy, shock.damage, enemy.x, enemy.y, true);
+    damageEnemy(world, enemy, shock.damage, enemy.x, enemy.y, true, round);
     const resistance = knockbackResistance(enemy);
     const falloff =
       1 - clamp(distance / (shock.blastRadius + enemy.radius), 0, 1) * 0.55;
@@ -586,6 +593,7 @@ function spawnSplitBullets(world: GameWorld, bullet: Bullet, ignoreEnemyId?: num
       pierce: 0,
       hitIds: [],
       ignoreId: ignoreEnemyId,
+      round: bullet.round,
     });
   }
   spawnBurst(world, bullet.x, bullet.y, bullet.color, 8, 170, 0.3);

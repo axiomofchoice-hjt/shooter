@@ -1,12 +1,17 @@
 /** Main-weapon firing, lasers, arcs and missiles. */
 
 import { AUTOAIM_RANGE } from '../core/config';
-import type { Enemy, Player } from '../core/entities';
+import type { Enemy, Player, ShotRound } from '../core/entities';
 import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { WeaponSpec } from '../weapons';
 import { TURRET, WEAPONS } from '../weapons';
-import { canDoubleShot, moduleDoubleShot, moduleRangeBonus } from '../modules';
+import {
+  canDoubleShot,
+  moduleDoubleShot,
+  moduleRangeBonus,
+  moduleRate,
+} from '../modules';
 import { knockbackResistance } from './combat';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
@@ -17,9 +22,13 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
   const player = world.player;
   const weapon = WEAPONS[player.weapon];
   if (!bonus) armDodgeDoubleShot(player, weapon);
+  const rate = moduleRate(player.module);
+  const attackSpeed = rate
+    ? Math.min(rate.max, player.attackSpeedStacks * rate.perRound)
+    : 0;
   // The bomber's long recharge lives on its own timer so switching guns
   // after a call-in does not leave the player unable to shoot for 6.5s.
-  player.fireCooldown = weapon.bomber ? 0.25 : weapon.cooldown;
+  player.fireCooldown = weapon.bomber ? 0.25 : weapon.cooldown / (1 + attackSpeed);
   if (weapon.bomber) world.bomberCooldown = weapon.cooldown;
   player.muzzle =
     weapon.pellets > 1 || weapon.id === 'rail' || weapon.laser || weapon.ram
@@ -29,7 +38,16 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
   if (weapon.volley) world.volleyShots += 1;
 
   const offset = 26;
+  const round: ShotRound = { credited: false };
+  const bulletStart = world.bullets.length;
+  const stormStart = world.stormDarts.length;
   fireWeapon(world, weapon, offset);
+  for (let i = bulletStart; i < world.bullets.length; i++) {
+    world.bullets[i].round = round;
+  }
+  for (let i = stormStart; i < world.stormDarts.length; i++) {
+    world.stormDarts[i].round = round;
+  }
   spawnMuzzleParticles(world, weapon, offset);
   world.shake = Math.max(world.shake, shotShake(weapon));
   world.sfx.play(shotSound(weapon));

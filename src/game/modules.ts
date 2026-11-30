@@ -18,6 +18,15 @@ export interface ModuleSpec {
   critDamage: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
+  /** Attack-speed stacks from bullet rounds that hit. */
+  rate?: {
+    /** Attack-speed fraction granted by one credited round. */
+    perRound: number;
+    /** Maximum attack-speed fraction. */
+    max: number;
+    /** Seconds without a hit before the stacks reset. */
+    resetTime: number;
+  };
   /** Dodge double-shot window, armed on the next shot after a dodge. */
   doubleShot?: {
     /** Seconds after the dodge during which the first shot doubles. */
@@ -45,6 +54,11 @@ export const SCOPE_RANGE_BONUS = 80;
 export const EXECUTE_HP_THRESHOLD = 0.5;
 export const EXECUTE_COOLDOWN = 1.5;
 export const EXECUTE_BOSS_DAMAGE = 0.02;
+
+/** Attack-speed module: per credited round, cap and decay time. */
+export const RATE_PER_ROUND = 0.001;
+export const RATE_MAX = 0.2;
+export const RATE_RESET_TIME = 5;
 
 /** Dodge module: window after the dash, burst gap, and the fast-gun cutoff. */
 export const DOUBLE_SHOT_WINDOW = 1;
@@ -85,6 +99,20 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       minCooldown: DOUBLE_SHOT_MIN_COOLDOWN,
     },
   },
+  rate: {
+    id: 'rate',
+    name: '攻速模块',
+    tag: 'RATE',
+    color: '#9dff6b',
+    description: `每轮玩家武器子弹命中敌人 +${(RATE_PER_ROUND * 100).toFixed(1)}% 攻速，最多 +${Math.round(RATE_MAX * 100)}%；${RATE_RESET_TIME} 秒未命中清零`,
+    critChance: 0,
+    critDamage: 0,
+    rate: {
+      perRound: RATE_PER_ROUND,
+      max: RATE_MAX,
+      resetTime: RATE_RESET_TIME,
+    },
+  },
   execute: {
     id: 'execute',
     name: '处决模块',
@@ -101,7 +129,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
   },
 };
 
-export const ALL_MODULES: ModuleId[] = ['crit', 'scope', 'execute', 'dodge'];
+export const ALL_MODULES: ModuleId[] = ['crit', 'scope', 'execute', 'dodge', 'rate'];
 
 /** The dungeon and boss room start without a module; the test room picks one. */
 export const DUNGEON_MODULE: ModuleId | null = null;
@@ -147,6 +175,11 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
     !weapon.coopFunnel &&
     !weapon.partner
   );
+}
+
+/** Attack-speed rules for the equipped module, or null. */
+export function moduleRate(module: ModuleId | null | undefined) {
+  return module ? MODULES[module].rate ?? null : null;
 }
 
 /** Dodge double-shot rules for the equipped module, or null. */

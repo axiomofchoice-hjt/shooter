@@ -6,12 +6,13 @@ import { clamp } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { EnemyKind, HudSnapshot, TestEnemyKind } from '../types';
 import { countCleared, portalUnlocked } from './world';
-import { critChanceWithPity, critStats } from '../modules';
+import { critChanceWithPity, critStats, moduleRate } from '../modules';
 
 // ------------------------------------------------------------------ helpers
 export function emitHud(world: GameWorld, force = false) {
   if (!force && world.hudTimer > 0) return;
   const crit = critStats(world.player.module);
+  const rate = moduleRate(world.player.module);
   const boss = world.boss;
   const bossHp = boss ? Math.max(0, Math.ceil(boss.hp)) : 0;
   // Test-room roster: one pass over the live enemies, then read the counts in
@@ -41,6 +42,9 @@ export function emitHud(world: GameWorld, force = false) {
     critMult: 1 + crit.bonus,
     executeCooldown: world.player.executeCooldown,
     dodgeWindow: world.player.dodgeShotWindow,
+    attackSpeed: rate
+      ? Math.min(rate.max, world.player.attackSpeedStacks * rate.perRound)
+      : 0,
     guardUp: world.player.guardUp,
     slowCount: world.player.fieldCount,
     maxHpBonus: world.player.healBonus,

@@ -28,6 +28,10 @@ export interface Player {
   pendingDoubleShot: number;
   /** Weapon captured when the queued second shot was armed. */
   pendingDoubleWeapon: WeaponId | null;
+  /** Attack-speed stacks from the rate module; 0.1% each. */
+  attackSpeedStacks: number;
+  /** Seconds until the attack-speed stacks decay; 0 when empty. */
+  attackSpeedTimer: number;
   /** Shield pool granted by the armor. */
   shield: number;
   shieldMax: number;
@@ -161,6 +165,12 @@ export interface Enemy {
   dead: boolean;
 }
 
+/** One trigger pull; every pellet in it shares this record. */
+export interface ShotRound {
+  /** True once this round has granted an attack-speed stack. */
+  credited: boolean;
+}
+
 export interface Bullet {
   x: number;
   y: number;
@@ -189,6 +199,8 @@ export interface Bullet {
   };
   /** Short curved trail, so the visual offset reads as a homing turn. */
   trail?: Array<{ x: number; y: number }>;
+  /** Attack-speed round shared by every projectile from one trigger pull. */
+  round?: ShotRound;
   /**
    * Salvage bolt: the gun cannot fire again until this shot is back at the
    * player. It flies out to its lock (or straight ahead), then turns around and
@@ -431,6 +443,8 @@ export interface StormDart {
   dirX: number;
   dirY: number;
   seed: number;
+  /** Attack-speed round shared by this player-weapon dart's pulses. */
+  round?: ShotRound;
 }
 
 // Mine spot marked by the mine-layer gun. The mine is not there yet until

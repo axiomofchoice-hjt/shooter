@@ -130,7 +130,7 @@ function stormPulse(world: GameWorld, dart: StormDart) {
     const distance = dist(dart.x, dart.y, enemy.x, enemy.y);
     if (distance > dart.aoeRadius + enemy.radius) continue;
     hitAny = true;
-    damageEnemy(world, enemy, dart.damage, enemy.x, enemy.y, true);
+    damageEnemy(world, enemy, dart.damage, enemy.x, enemy.y, true, dart.round);
     world.arcs.push({
       nodes: [
         { x: dart.x, y: dart.y },

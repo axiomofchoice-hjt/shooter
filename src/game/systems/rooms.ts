@@ -72,6 +72,8 @@ function createPlayer(world: GameWorld): Player {
     dodgeShotWindow: 0,
     pendingDoubleShot: 0,
     pendingDoubleWeapon: null,
+    attackSpeedStacks: 0,
+    attackSpeedTimer: 0,
     shield: armor.shield,
     shieldMax: armor.shield,
     shieldRegenTimer: 0,

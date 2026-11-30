@@ -1,9 +1,9 @@
 /** Damage application, deaths, pickups and player hits. */
 
 import { armorOf } from '../armors';
-import { critChanceWithPity, critStats, moduleExecute } from '../modules';
+import { critChanceWithPity, critStats, moduleExecute, moduleRate } from '../modules';
 import { PLAYER_COLOR } from '../core/config';
-import type { Enemy, Turret } from '../core/entities';
+import type { Enemy, ShotRound, Turret } from '../core/entities';
 import { rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { bossDefeated } from './boss';
@@ -147,6 +147,7 @@ export function damageEnemy(
   hitX: number,
   hitY: number,
   quiet = false,
+  round?: ShotRound,
 ) {
   // A corpse can be clipped by several effects in the same frame; only the
   // first hit that kills it may award the kill (and the room reward).
@@ -163,6 +164,22 @@ export function damageEnemy(
   if (enemy.dummy) {
     damageDummy(world, enemy, dealt, hitX, hitY, quiet, crit);
     return;
+  }
+  const rate = moduleRate(world.player.module);
+  // Only projectiles fired by the player's weapon carry a round. Turret,
+  // funnel, partner, flame, beam and damage-over-time hits stay out of this.
+  if (rate && round) {
+    // Any pellet from that round keeps the streak alive; only the first
+    // pellet adds a stack, so a shotgun's five pellets count as one round.
+    world.player.attackSpeedTimer = rate.resetTime;
+    if (!round.credited) {
+      round.credited = true;
+      const maxStacks = Math.round(rate.max / rate.perRound);
+      world.player.attackSpeedStacks = Math.min(
+        maxStacks,
+        world.player.attackSpeedStacks + 1,
+      );
+    }
   }
   enemy.hp -= dealt;
   enemy.hitFlash = 0.09;
