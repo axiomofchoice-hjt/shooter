@@ -9,7 +9,6 @@ interface TouchControlsProps {
   onCycleWeapon: () => void;
   onDodge: () => void;
   weapon: WeaponId;
-  weaponCount: number;
   dodgeCooldown: number;
 }
 
@@ -23,7 +22,6 @@ export function TouchControls({
   onCycleWeapon,
   onDodge,
   weapon,
-  weaponCount,
   dodgeCooldown,
 }: TouchControlsProps) {
   const weaponSpec = WEAPONS[weapon];
@@ -149,27 +147,25 @@ export function TouchControls({
         </button>
       </div>
 
-      {weaponCount > 1 && (
-        <button
-          type="button"
-          tabIndex={-1}
-          className="ability-button ability-switch"
-          style={{ '--weapon-color': weaponSpec.color } as CSSProperties}
-          aria-label={`切换武器，当前 ${weaponSpec.name}`}
-          title={`切换武器（当前：${weaponSpec.name}）`}
-          onPointerDown={(event) => {
-            event.preventDefault();
-            onCycleWeapon();
-            if ('vibrate' in navigator) navigator.vibrate(9);
-          }}
-          onContextMenu={(event) => event.preventDefault()}
-        >
-          <span className="ability-icon">
-            <SwapIcon />
-          </span>
-          <span className="ability-label">换枪</span>
-        </button>
-      )}
+      <button
+        type="button"
+        tabIndex={-1}
+        className="ability-button ability-switch"
+        style={{ '--weapon-color': weaponSpec.color } as CSSProperties}
+        aria-label={`切换武器，当前 ${weaponSpec.name}`}
+        title={`切换武器（当前：${weaponSpec.name}）`}
+        onPointerDown={(event) => {
+          event.preventDefault();
+          onCycleWeapon();
+          if ('vibrate' in navigator) navigator.vibrate(9);
+        }}
+        onContextMenu={(event) => event.preventDefault()}
+      >
+        <span className="ability-icon">
+          <SwapIcon />
+        </span>
+        <span className="ability-label">换枪</span>
+      </button>
 
       <button
         type="button"

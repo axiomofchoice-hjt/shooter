@@ -505,7 +505,7 @@ export default function App() {
         <Hud hud={hud} onPause={pauseGame} onMute={toggleMute} />
       )}
 
-      {phase === 'playing' && hud.weaponCount > 1 && (
+      {phase === 'playing' && (
         <WeaponSwitch weapon={hud.weapon} onCycle={cycleWeapon} readOnly={isTouch} />
       )}
 
@@ -516,7 +516,6 @@ export default function App() {
           onCycleWeapon={cycleWeapon}
           onDodge={handleTouchDodge}
           weapon={hud.weapon}
-          weaponCount={hud.weaponCount}
           dodgeCooldown={hud.dodgeCooldown}
         />
       )}
