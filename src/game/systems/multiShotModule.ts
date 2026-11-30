@@ -10,7 +10,7 @@ import { spawnBurst } from './fx';
  * fixed `plain` shots: no crit, execute, round or other module hooks, so this
  * module cannot double-dip into the rest of the loadout.
  */
-export function advanceMultiShot(world: GameWorld) {
+export function advanceMultiShot(world: GameWorld, offset: number) {
   const multi = moduleMultiShot(world.player.module);
   if (!multi) return;
   const player = world.player;
@@ -21,8 +21,8 @@ export function advanceMultiShot(world: GameWorld) {
   const color = MODULES.multi.color;
   for (const side of [-1, 1]) {
     const angle = player.angle + side * multi.spread;
-    const x = player.x + Math.cos(angle) * 26;
-    const y = player.y + Math.sin(angle) * 26;
+    const x = player.x + Math.cos(angle) * offset;
+    const y = player.y + Math.sin(angle) * offset;
     world.bullets.push({
       x,
       y,

@@ -168,7 +168,7 @@ export function triggerCoopAnswer(
 
 /**
  * One circular burst per player-weapon round, on its first hit. The damage is
- * fixed and applied through `plain`, so crit, execute, rate, range and every
+ * fixed and applied through `plain`, so crit, execute, range and every
  * other player bonus stay out of it. It also cannot retrigger itself.
  */
 export function triggerAoe(

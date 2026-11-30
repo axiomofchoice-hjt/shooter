@@ -19,9 +19,9 @@ export function rollShockCharge(module: ModuleId | null | undefined): boolean {
 }
 
 /**
- * The zap pays the struck enemy and the closest live enemy within the module
- * radius. A bolt is drawn between the two whenever a neighbour exists; a lone
- * target still takes the damage. The shock damage is `plain`: no crit,
+ * The zap damages the struck enemy and the closest live enemy within the
+ * module radius. A bolt is drawn between the two whenever a neighbour exists;
+ * a lone target still takes the damage. The shock damage is `plain`: no crit,
  * execute, range or other module bonuses, and it cannot retrigger itself.
  */
 export function triggerShockModule(world: GameWorld, enemy: Enemy) {
@@ -32,12 +32,12 @@ export function triggerShockModule(world: GameWorld, enemy: Enemy) {
   // Use the struck enemy's position as the anchor even if the bullet already
   // killed it: the bolt can still jump from its death spot to a neighbour.
   let neighbour: Enemy | null = null;
-  let nearest = shock.radius;
+  let nearestDistance = shock.radius;
   for (const other of world.enemies) {
     if (other.dead || other === enemy) continue;
     const distance = Math.hypot(other.x - enemy.x, other.y - enemy.y);
-    if (distance <= nearest) {
-      nearest = distance;
+    if (distance <= nearestDistance) {
+      nearestDistance = distance;
       neighbour = other;
     }
   }
@@ -47,7 +47,16 @@ export function triggerShockModule(world: GameWorld, enemy: Enemy) {
   world.sfx.play('arc');
   world.shake = Math.max(world.shake, 2.2);
   if (!enemy.dead) {
-    damageEnemy(world, enemy, shock.damage, enemy.x, enemy.y, true, undefined, true);
+    damageEnemy(
+      world,
+      enemy,
+      shock.damage,
+      enemy.x,
+      enemy.y,
+      true,
+      undefined,
+      true,
+    );
     spawnBurst(world, enemy.x, enemy.y, color, 7, 170, 0.28);
   }
 

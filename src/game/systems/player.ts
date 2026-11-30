@@ -213,7 +213,6 @@ export function updatePlayer(world: GameWorld, dt: number) {
 
   // Every slot counts down even while holstered, so its cooldown is where the
   // player left it when they switch back.
-  if (!Array.isArray(player.weaponCooldowns)) player.weaponCooldowns = [];
   player.weaponSlot = currentWeaponSlot(world);
   for (let i = 0; i < player.weaponCooldowns.length; i++) {
     player.weaponCooldowns[i] = Math.max(
@@ -565,7 +564,6 @@ function currentWeaponSlot(world: GameWorld): number {
  */
 export function grantWeapon(world: GameWorld, weapon: WeaponId) {
   const player = world.player;
-  if (!Array.isArray(player.weaponCooldowns)) player.weaponCooldowns = [];
   if (world.weaponPool.length < DUNGEON_WEAPON_CAP) {
     const slot = world.weaponPool.length;
     world.weaponPool = [...world.weaponPool, weapon];

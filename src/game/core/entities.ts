@@ -208,7 +208,7 @@ export interface Bullet {
   };
   /** Short curved trail, so the visual offset reads as a homing turn. */
   trail?: Array<{ x: number; y: number }>;
-  /** Attack-speed round shared by every projectile from one trigger pull. */
+  /** Trigger pull shared by every projectile from one attack. */
   round?: ShotRound;
   /** Cooperative-funnel shot: fixed damage, no crit, execute or other bonuses. */
   plain?: boolean;
@@ -468,7 +468,7 @@ export interface StormDart {
   dirX: number;
   dirY: number;
   seed: number;
-  /** Attack-speed round shared by this player-weapon dart's pulses. */
+  /** Trigger pull shared by this player-weapon dart's pulses. */
   round?: ShotRound;
 }
 

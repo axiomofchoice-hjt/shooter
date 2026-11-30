@@ -22,7 +22,7 @@ import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
 /** Remaining cooldown for the weapon in the player's current slot. */
 export function weaponCooldown(player: Player): number {
-  return player.weaponCooldowns?.[player.weaponSlot] ?? 0;
+  return player.weaponCooldowns[player.weaponSlot] ?? 0;
 }
 
 export function firePlayerBullet(world: GameWorld, bonus = false) {
@@ -34,7 +34,6 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
   // previous slot's remaining cooldown, even between two copies of one gun.
   // The bomber keeps its long recharge on a separate timer; this short
   // interval only gates the trigger.
-  if (!Array.isArray(player.weaponCooldowns)) player.weaponCooldowns = [];
   player.weaponCooldowns[player.weaponSlot] = weapon.bomber
     ? 0.25
     : weapon.cooldown / (1 + attackSpeed);
@@ -60,7 +59,7 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
     world.stormDarts[i].round = round;
   }
   spawnMuzzleParticles(world, weapon, offset);
-  advanceMultiShot(world);
+  advanceMultiShot(world, offset);
   world.shake = Math.max(world.shake, shotShake(weapon));
   world.sfx.play(shotSound(weapon));
 }

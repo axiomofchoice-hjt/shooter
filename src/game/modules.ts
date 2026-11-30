@@ -16,6 +16,8 @@ export interface ModuleSpec {
   critChance: number;
   /** Added crit damage bonus, as a 0..1 fraction (0.5 = +50%). */
   critDamage: number;
+  /** Flat attack speed, as a 0..1 fraction; utility modules use 2%. */
+  attackSpeed?: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
   /** Circular burst on the first hit of a round. */
@@ -57,7 +59,7 @@ export interface ModuleSpec {
   };
   /** Extra straight arrows every Nth attack, angled off the aim line. */
   multiShot?: {
-    /** Attacks between volleys (0.2% attack speed is layered separately). */
+    /** Attacks between volleys (the module's 2% attack speed is separate). */
     every: number;
     /** Angle of each arrow to the left and right of the aim direction. */
     spread: number;
@@ -78,7 +80,7 @@ export interface ModuleSpec {
   };
 }
 
-/** Flat attack speed granted to modules without a crit bonus. */
+/** Flat attack speed shared by utility modules without a crit bonus. */
 export const MODULE_ATTACK_SPEED = 0.02;
 
 /** Fixed scope reach, shared by the spec and its description. */
@@ -161,6 +163,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     description: `${Math.round(SHOCK_CHANCE * 100)}% 的子弹感电；命中后目标与 ${SHOCK_RADIUS}px 内最近的敌人同时受到 ${SHOCK_DAMAGE} 点感电伤害并连起电流，没有邻近敌人时只电击命中的目标`,
     critChance: 0,
     critDamage: 0,
+    attackSpeed: MODULE_ATTACK_SPEED,
     shock: {
       chance: SHOCK_CHANCE,
       radius: SHOCK_RADIUS,
@@ -175,6 +178,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     description: `每 ${MULTI_SHOT_EVERY} 次开火，朝攻击方向左右各约 ${Math.round((MULTI_SHOT_SPREAD * 180) / Math.PI)}° 追加一支直线箭（固定 ${MULTI_SHOT_DAMAGE} 点伤害）`,
     critChance: 0,
     critDamage: 0,
+    attackSpeed: MODULE_ATTACK_SPEED,
     multiShot: {
       every: MULTI_SHOT_EVERY,
       spread: MULTI_SHOT_SPREAD,
@@ -192,6 +196,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     description: `每轮开火首次命中时，在命中位置触发半径 ${AOE_RADIUS} 的圆形范围伤害；固定 ${AOE_DAMAGE} 点，不吃任何加成；每轮一次`,
     critChance: 0,
     critDamage: 0,
+    attackSpeed: MODULE_ATTACK_SPEED,
     aoe: {
       radius: AOE_RADIUS,
       damage: AOE_DAMAGE,
@@ -206,6 +211,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       '1 架圆形浮游炮在附近，近停远追；每轮第一颗命中敌人的子弹触发一次，发射一颗无加成子弹；同轮后续不触发，仅限弹丸',
     critChance: 0,
     critDamage: 0,
+    attackSpeed: MODULE_ATTACK_SPEED,
     coop: {
       keepDistance: COOP_KEEP_DISTANCE,
       droneSpeed: COOP_DRONE_SPEED,
@@ -287,13 +293,9 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
   );
 }
 
-/**
- * Flat attack speed is the trade-off for utility modules that do not add crit
- * chance; crit, scope, dodge and execute instead carry the +25% crit layer.
- */
+/** Flat attack speed declared by this module, or 0 when it has none. */
 export function moduleAttackSpeed(module: ModuleId | null | undefined) {
-  if (!module) return 0;
-  return MODULES[module].critChance > 0 ? 0 : MODULE_ATTACK_SPEED;
+  return module ? (MODULES[module].attackSpeed ?? 0) : 0;
 }
 
 /** Setup copy with the flat module attack-speed line appended where relevant. */

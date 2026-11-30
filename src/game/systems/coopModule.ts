@@ -99,7 +99,7 @@ export function fireCoopShot(world: GameWorld, enemy: Enemy) {
     color: MODULES.coop.color,
     pierce: 0,
     hitIds: [],
-    // Fixed damage: no crit roll, execute, rate stack or funnel chain.
+    // Fixed damage: no crit roll, execute or funnel chain.
     plain: true,
   });
   drone.angle = angle;
