@@ -147,6 +147,24 @@ function killBurstCount(enemy: Enemy) {
   return 18;
 }
 
+/**
+ * The cooperative funnel answers one round, on the first projectile that hits
+ * a real enemy. Later bullets of the same round and blast-only damage do not
+ * call this.
+ */
+export function triggerCoopAnswer(
+  world: GameWorld,
+  enemy: Enemy,
+  round?: ShotRound,
+  plain = false,
+) {
+  if (plain || enemy.dummy || !round || round.bulletRound === false) return;
+  if (round.coopFired) return;
+  if (!moduleCoop(world.player.module)) return;
+  round.coopFired = true;
+  fireCoopShot(world, enemy);
+}
+
 export function damageEnemy(
   world: GameWorld,
   enemy: Enemy,
@@ -176,17 +194,11 @@ export function damageEnemy(
     damageDummy(world, enemy, dealt, hitX, hitY, quiet, crit);
     return;
   }
-  const coop = moduleCoop(world.player.module);
-  if (!plain && coop && round && !round.coopFired) {
-    // One answer per trigger pull, not per pellet or per target.
-    round.coopFired = true;
-    fireCoopShot(world, enemy);
-  }
+  triggerCoopAnswer(world, enemy, round, plain);
   const rate = moduleRate(world.player.module);
-  // Only player weapon attacks carry a round. Turret, funnel, partner and
-  // damage-over-time hits stay out; beam/ram/arc rounds are rate-ineligible
-  // but can still answer with the cooperative funnel module.
-  if (!plain && rate && round && round.rateEligible !== false) {
+  // Only player weapon projectiles carry a round. Turret, funnel, partner,
+  // direct beam/ram/arc and damage-over-time hits stay out of this.
+  if (!plain && rate && round && round.bulletRound !== false) {
     // Any pellet from that round keeps the streak alive; only the first
     // pellet adds a stack, so a shotgun's five pellets count as one round.
     world.player.attackSpeedTimer = rate.resetTime;

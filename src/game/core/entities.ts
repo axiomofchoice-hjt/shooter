@@ -169,8 +169,8 @@ export interface Enemy {
 export interface ShotRound {
   /** True once this round has granted an attack-speed stack. */
   credited: boolean;
-  /** True when this round is made of player-weapon bullets fit for rate. */
-  rateEligible?: boolean;
+  /** True for rounds made of player weapon projectiles, false for direct attacks. */
+  bulletRound?: boolean;
   /** True once the cooperative funnel has answered this round. */
   coopFired?: boolean;
 }

@@ -40,15 +40,13 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
   const offset = 26;
   const round: ShotRound = {
     credited: false,
-    rateEligible: !weapon.ram && !weapon.laser && !weapon.chain,
+    bulletRound: !weapon.ram && !weapon.laser && !weapon.chain,
   };
   const bulletStart = world.bullets.length;
   const stormStart = world.stormDarts.length;
   fireWeapon(world, weapon, offset, round);
   for (let i = bulletStart; i < world.bullets.length; i++) {
-    // Direct attacks can spawn an answer bullet inside fireWeapon; it must
-    // not inherit the player's shot round.
-    if (!world.bullets[i].plain) world.bullets[i].round = round;
+    world.bullets[i].round = round;
   }
   for (let i = stormStart; i < world.stormDarts.length; i++) {
     world.stormDarts[i].round = round;

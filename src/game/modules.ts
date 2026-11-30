@@ -139,7 +139,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     tag: 'COOP',
     color: '#7ef0d0',
     description:
-      '1 架圆形浮游炮跟随身后；玩家武器每轮子弹命中敌人时，向第一个命中的目标直线发射一颗无任何加成的子弹；每轮只发射一次',
+      '1 架圆形浮游炮跟随身后；每次开火第一颗命中敌人的子弹触发一次，向目标直线发射一颗无加成子弹；同一轮其他子弹不触发，仅限弹丸命中',
     critChance: 0,
     critDamage: 0,
     coop: {
