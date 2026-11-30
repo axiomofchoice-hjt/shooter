@@ -49,7 +49,7 @@ export type WeaponId =
 export type ArmorId = 'shield' | 'guard' | 'slowfield' | 'overheal';
 
 /** Passive module slot: one pick, like armor. */
-export type ModuleId = 'crit' | 'scope' | 'execute';
+export type ModuleId = 'crit' | 'scope' | 'execute' | 'dodge';
 
 /** Everything the test room can spawn; the dungeon boss stays out of it. */
 export type TestEnemyKind = Exclude<EnemyKind, 'boss'>;
@@ -113,6 +113,8 @@ export interface HudSnapshot {
   critMult: number;
   /** Seconds until the execute module is ready again; 0 when ready. */
   executeCooldown: number;
+  /** Remaining dodge double-shot window, in seconds. */
+  dodgeWindow: number;
   /** Movement-direction guard is currently up (guard armor only). */
   guardUp: boolean;
   /** Hostile projectiles currently crawling inside the slow field. */
@@ -181,6 +183,7 @@ export const INITIAL_HUD: HudSnapshot = {
   critChance: 0.25,
   critMult: 1.5,
   executeCooldown: 0,
+  dodgeWindow: 0,
   guardUp: false,
   slowCount: 0,
   maxHpBonus: 0,

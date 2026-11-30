@@ -1,5 +1,5 @@
 import { ARMORS } from '../game/armors';
-import { MODULES } from '../game/modules';
+import { MODULES, canDoubleShot } from '../game/modules';
 import { ENEMY_LABELS, type HudSnapshot } from '../game/types';
 import { WEAPONS } from '../game/weapons';
 import { PauseIcon, SoundOffIcon, SoundOnIcon } from './Icons';
@@ -27,6 +27,14 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
   const executeText = execute
     ? ` · 处决 ${hud.executeCooldown > 0 ? `${Math.max(0.1, hud.executeCooldown).toFixed(1)}s` : '就绪'}`
     : '';
+  const doubleShot = moduleSpec?.doubleShot;
+  const dodgeEligible =
+    doubleShot !== undefined &&
+    canDoubleShot(WEAPONS[hud.weapon], doubleShot.minCooldown);
+  const dodgeText =
+    doubleShot && dodgeEligible && hud.dodgeWindow > 0
+      ? ` · 连击 ${hud.dodgeWindow.toFixed(1)}s`
+      : '';
   // Guard, field and overflow armors have no shield bar; their HUD line
   // reports what they are doing instead (guard up, slowed shots, banked HP).
   const showArmorLine =
@@ -156,7 +164,7 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
             >
               {moduleSpec?.name ?? '空'}
             </strong>
-            <em>{`暴击 ${Math.round(hud.critChance * 100)}% · x${hud.critMult.toFixed(1)}${showRange ? ` · 射程 +${moduleRange}` : ''}${executeText}`}</em>
+            <em>{`暴击 ${Math.round(hud.critChance * 100)}% · x${hud.critMult.toFixed(1)}${showRange ? ` · 射程 +${moduleRange}` : ''}${executeText}${dodgeText}`}</em>
           </div>
           <div className="score-row">
             <span className="hud-label">SCORE</span>

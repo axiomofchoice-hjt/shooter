@@ -22,6 +22,12 @@ export interface Player {
   critMisses: number;
   /** Execute module cooldown, in seconds; 0 means ready. */
   executeCooldown: number;
+  /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
+  dodgeShotWindow: number;
+  /** Seconds until the queued second shot; 0 means no queued shot. */
+  pendingDoubleShot: number;
+  /** Weapon captured when the queued second shot was armed. */
+  pendingDoubleWeapon: WeaponId | null;
   /** Shield pool granted by the armor. */
   shield: number;
   shieldMax: number;

@@ -23,7 +23,7 @@ import type { GameWorld } from '../core/world';
 import { isArenaMode } from '../types';
 import type { WeaponId } from '../types';
 import { armorOf } from '../armors';
-import { moduleRangeBonus } from '../modules';
+import { moduleDoubleShot, moduleRangeBonus } from '../modules';
 import {
   DUNGEON_WEAPON_CAP,
   WEAPONS,
@@ -217,6 +217,8 @@ export function updatePlayer(world: GameWorld, dt: number) {
   updateArmor(world, dt);
 
   player.fireCooldown -= dt;
+  player.dodgeShotWindow = Math.max(0, player.dodgeShotWindow - dt);
+  updatePendingDoubleShot(world, player, dt);
   world.bomberCooldown = Math.max(0, world.bomberCooldown - dt);
   player.invuln = Math.max(0, player.invuln - dt);
   player.muzzle = Math.max(0, player.muzzle - dt);
@@ -228,6 +230,23 @@ export function updatePlayer(world: GameWorld, dt: number) {
   updateFunnels(world, dt);
   updatePartner(world, dt);
   updateTrigger(world, player, dt);
+}
+
+/**
+ * The dodge window arms on the first shot after the dash. Only weapons with a
+ * cooldown of at least 0.2s qualify; fast guns consume the window without a
+ * second shot. The queued shot is automatic, so releasing the trigger does not
+ * cancel it.
+ */
+function updatePendingDoubleShot(world: GameWorld, player: Player, dt: number) {
+  if (player.pendingDoubleShot <= 0) return;
+  player.pendingDoubleShot -= dt;
+  if (player.pendingDoubleShot > 0) return;
+  player.pendingDoubleShot = 0;
+  const weaponId = player.pendingDoubleWeapon;
+  player.pendingDoubleWeapon = null;
+  if (!weaponId || player.dead || player.weapon !== weaponId) return;
+  firePlayerBullet(world, true);
 }
 
 /**
@@ -257,6 +276,8 @@ function updateDash(world: GameWorld, player: Player, dt: number) {
     // The cooldown (and its HUD sweep) only starts once the slide is over,
     // so the button reads as ready during the dash itself.
     world.dodgeCooldown = DODGE_COOLDOWN;
+    const doubleShot = moduleDoubleShot(player.module);
+    if (doubleShot) player.dodgeShotWindow = doubleShot.window;
     if (world.dashTrail.life === 0) {
       world.dashTrail.x1 = world.dashRing.x;
       world.dashTrail.y1 = world.dashRing.y;

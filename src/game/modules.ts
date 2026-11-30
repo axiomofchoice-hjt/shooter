@@ -1,4 +1,5 @@
 import type { ModuleId } from './types';
+import type { WeaponSpec } from './weapons';
 
 /**
  * A module is a passive talent in the same single slot as the armor. Modules
@@ -17,6 +18,15 @@ export interface ModuleSpec {
   critDamage: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
+  /** Dodge double-shot window, armed on the next shot after a dodge. */
+  doubleShot?: {
+    /** Seconds after the dodge during which the first shot doubles. */
+    window: number;
+    /** Delay between the two attacks. */
+    interval: number;
+    /** Weapons with a shorter cooldown do not get the second shot. */
+    minCooldown: number;
+  };
   /** Execute low-health minions on hit, with a shared cooldown. */
   execute?: {
     /** Fraction of max HP the target must be below after the hit. */
@@ -35,6 +45,11 @@ export const SCOPE_RANGE_BONUS = 80;
 export const EXECUTE_HP_THRESHOLD = 0.5;
 export const EXECUTE_COOLDOWN = 1.5;
 export const EXECUTE_BOSS_DAMAGE = 0.02;
+
+/** Dodge module: window after the dash, burst gap, and the fast-gun cutoff. */
+export const DOUBLE_SHOT_WINDOW = 1;
+export const DOUBLE_SHOT_INTERVAL = 0.2;
+export const DOUBLE_SHOT_MIN_COOLDOWN = 0.2;
 
 export const MODULES: Record<ModuleId, ModuleSpec> = {
   crit: {
@@ -56,6 +71,20 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     critDamage: 0,
     rangeBonus: SCOPE_RANGE_BONUS,
   },
+  dodge: {
+    id: 'dodge',
+    name: '闪避模块',
+    tag: 'DASH',
+    color: '#c8a2ff',
+    description: `暴击率 +25%，闪避动作结束后 ${DOUBLE_SHOT_WINDOW} 秒内首次开火追加一次攻击（间隔 ${DOUBLE_SHOT_INTERVAL} 秒；武器冷却低于 ${DOUBLE_SHOT_MIN_COOLDOWN} 秒时无效）`,
+    critChance: 0.25,
+    critDamage: 0,
+    doubleShot: {
+      window: DOUBLE_SHOT_WINDOW,
+      interval: DOUBLE_SHOT_INTERVAL,
+      minCooldown: DOUBLE_SHOT_MIN_COOLDOWN,
+    },
+  },
   execute: {
     id: 'execute',
     name: '处决模块',
@@ -72,7 +101,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
   },
 };
 
-export const ALL_MODULES: ModuleId[] = ['crit', 'scope', 'execute'];
+export const ALL_MODULES: ModuleId[] = ['crit', 'scope', 'execute', 'dodge'];
 
 /** The dungeon and boss room start without a module; the test room picks one. */
 export const DUNGEON_MODULE: ModuleId | null = null;
@@ -102,6 +131,27 @@ export function critChanceWithPity(
   misses: number,
 ): number {
   return Math.min(1, baseChance + Math.max(0, misses) * CRIT_PITY_STEP);
+}
+
+/**
+ * Whether this weapon can use the dodge burst. Fast guns are explicitly
+ * excluded, and call-ins / single-bolt / drone weapons have their own state
+ * that a second immediate shot would break.
+ */
+export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean {
+  return (
+    weapon.cooldown >= minCooldown &&
+    !weapon.bomber &&
+    !weapon.recycle &&
+    !weapon.funnel &&
+    !weapon.coopFunnel &&
+    !weapon.partner
+  );
+}
+
+/** Dodge double-shot rules for the equipped module, or null. */
+export function moduleDoubleShot(module: ModuleId | null | undefined) {
+  return module ? MODULES[module].doubleShot ?? null : null;
 }
 
 /** Execute rules for the equipped module, or null when it has none. */

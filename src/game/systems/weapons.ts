@@ -1,21 +1,22 @@
 /** Main-weapon firing, lasers, arcs and missiles. */
 
 import { AUTOAIM_RANGE } from '../core/config';
-import type { Enemy } from '../core/entities';
+import type { Enemy, Player } from '../core/entities';
 import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { WeaponSpec } from '../weapons';
 import { TURRET, WEAPONS } from '../weapons';
-import { moduleRangeBonus } from '../modules';
+import { canDoubleShot, moduleDoubleShot, moduleRangeBonus } from '../modules';
 import { knockbackResistance } from './combat';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
 import { launchBomber, spawnStormDart } from './weaponItems';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
-export function firePlayerBullet(world: GameWorld) {
+export function firePlayerBullet(world: GameWorld, bonus = false) {
   const player = world.player;
   const weapon = WEAPONS[player.weapon];
+  if (!bonus) armDodgeDoubleShot(player, weapon);
   // The bomber's long recharge lives on its own timer so switching guns
   // after a call-in does not leave the player unable to shoot for 6.5s.
   player.fireCooldown = weapon.bomber ? 0.25 : weapon.cooldown;
@@ -32,6 +33,22 @@ export function firePlayerBullet(world: GameWorld) {
   spawnMuzzleParticles(world, weapon, offset);
   world.shake = Math.max(world.shake, shotShake(weapon));
   world.sfx.play(shotSound(weapon));
+}
+
+/**
+ * Arm the dodge module's extra shot. The first normal fire after a dodge
+ * consumes the window even when the weapon is too fast or cannot burst, so the
+ * bonus is per dodge rather than per weapon swap. Bomber and recycler are
+ * excluded because a second call-in or second bolt would break their state.
+ */
+function armDodgeDoubleShot(player: Player, weapon: WeaponSpec) {
+  if (player.dodgeShotWindow <= 0) return;
+  player.dodgeShotWindow = 0;
+  const doubleShot = moduleDoubleShot(player.module);
+  if (!doubleShot) return;
+  if (!canDoubleShot(weapon, doubleShot.minCooldown)) return;
+  player.pendingDoubleShot = doubleShot.interval;
+  player.pendingDoubleWeapon = weapon.id;
 }
 
 /** Special weapons resolve immediately; everything else spawns bullets. */
