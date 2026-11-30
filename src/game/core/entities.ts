@@ -416,7 +416,7 @@ export interface Funnel {
   seed: number;
 }
 
-// One cooperative-funnel drone: a single round escort that trails the player.
+// One cooperative-funnel drone: a single round escort that stays near the player.
 export interface CoopDrone {
   x: number;
   y: number;

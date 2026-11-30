@@ -20,9 +20,9 @@ export interface ModuleSpec {
   rangeBonus?: number;
   /** Cooperative funnel: one escort that answers player hits. */
   coop?: {
-    /** Distance behind the player the drone settles at. */
-    followDistance: number;
-    /** Travel speed when catching up to its follow point. */
+    /** Distance from the player at which the drone stops moving. */
+    keepDistance: number;
+    /** Travel speed when closing the distance to the player. */
     droneSpeed: number;
     /** Straight bullet speed, damage, radius and lifetime. */
     bulletSpeed: number;
@@ -68,7 +68,7 @@ export const EXECUTE_COOLDOWN = 1.5;
 export const EXECUTE_BOSS_DAMAGE = 0.02;
 
 /** Cooperative funnel module: fixed, bonus-free escort shot. */
-export const COOP_FOLLOW_DISTANCE = 44;
+export const COOP_KEEP_DISTANCE = 64;
 export const COOP_DRONE_SPEED = 340;
 export const COOP_BULLET_SPEED = 1000;
 export const COOP_BULLET_DAMAGE = 1;
@@ -139,11 +139,11 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     tag: 'COOP',
     color: '#7ef0d0',
     description:
-      '1 架圆形浮游炮跟随身后；每次开火第一颗命中敌人的子弹触发一次，向目标直线发射一颗无加成子弹；同一轮其他子弹不触发，仅限弹丸命中',
+      '1 架圆形浮游炮在玩家附近，近时悬停、远时靠近；每次开火第一颗命中敌人的子弹触发一次，向目标发射一颗无加成子弹；同一轮其他子弹不触发，仅限弹丸',
     critChance: 0,
     critDamage: 0,
     coop: {
-      followDistance: COOP_FOLLOW_DISTANCE,
+      keepDistance: COOP_KEEP_DISTANCE,
       droneSpeed: COOP_DRONE_SPEED,
       bulletSpeed: COOP_BULLET_SPEED,
       damage: COOP_BULLET_DAMAGE,

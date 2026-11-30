@@ -1,4 +1,4 @@
-/** The cooperative-funnel module: one round escort that answers player hits. */
+/** The cooperative-funnel module: one loose escort that answers player hits. */
 
 import type { CoopDrone, Enemy } from '../core/entities';
 import { TAU, clamp, rand } from '../core/math';
@@ -18,21 +18,19 @@ export function ensureCoopDrone(world: GameWorld): CoopDrone | null {
 
   const player = world.player;
   const bounds = roomBounds(world);
-  const base = behindAngle(world);
+  // Spawn beside the player, not behind the aim or movement direction.
+  const x = clamp(
+    player.x - spec.keepDistance,
+    bounds.left + 18,
+    bounds.right - 18,
+  );
+  const y = clamp(player.y, bounds.top + 18, bounds.bottom - 18);
   const drone: CoopDrone = {
-    x: clamp(
-      player.x - Math.cos(base) * spec.followDistance,
-      bounds.left + 18,
-      bounds.right - 18,
-    ),
-    y: clamp(
-      player.y - Math.sin(base) * spec.followDistance,
-      bounds.top + 18,
-      bounds.bottom - 18,
-    ),
+    x,
+    y,
     vx: 0,
     vy: 0,
-    angle: base,
+    angle: Math.atan2(player.y - y, player.x - x),
     seed: rand(0, TAU),
     muzzle: 0,
   };
@@ -41,9 +39,9 @@ export function ensureCoopDrone(world: GameWorld): CoopDrone | null {
 }
 
 /**
- * The drone holds a spot behind the player's movement (or aim while standing
- * still). If that point is far away it flies toward it at its own speed; it
- * never teleports and never picks its own targets.
+ * A loose escort: within keepDistance it stays exactly where it is, with no
+ * formation slot to seek and no reason to circle. Farther away it flies
+ * straight toward the player until it is close again.
  */
 export function updateCoopDrone(world: GameWorld, dt: number) {
   const spec = moduleCoop(world.player.module);
@@ -55,31 +53,20 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
   if (!drone) return;
 
   const player = world.player;
-  const bounds = roomBounds(world);
   drone.muzzle = Math.max(0, drone.muzzle - dt);
 
-  const base = behindAngle(world);
-  const desiredX = clamp(
-    player.x - Math.cos(base) * spec.followDistance,
-    bounds.left + 18,
-    bounds.right - 18,
-  );
-  const desiredY = clamp(
-    player.y - Math.sin(base) * spec.followDistance,
-    bounds.top + 18,
-    bounds.bottom - 18,
-  );
-
-  const dx = desiredX - drone.x;
-  const dy = desiredY - drone.y;
+  const dx = player.x - drone.x;
+  const dy = player.y - drone.y;
   const d = Math.hypot(dx, dy);
-  if (d > 4) {
-    const step = Math.min(d, spec.droneSpeed * dt);
-    drone.vx = (dx / d) * spec.droneSpeed;
-    drone.vy = (dy / d) * spec.droneSpeed;
-    drone.x += (dx / d) * step;
-    drone.y += (dy / d) * step;
-    drone.angle = Math.atan2(dy, dx);
+  if (d > spec.keepDistance) {
+    const step = Math.min(d - spec.keepDistance, spec.droneSpeed * dt);
+    const nx = dx / d;
+    const ny = dy / d;
+    drone.vx = nx * spec.droneSpeed;
+    drone.vy = ny * spec.droneSpeed;
+    drone.x += nx * step;
+    drone.y += ny * step;
+    drone.angle = Math.atan2(ny, nx);
   } else {
     drone.vx = 0;
     drone.vy = 0;
@@ -119,10 +106,4 @@ export function fireCoopShot(world: GameWorld, enemy: Enemy) {
   drone.muzzle = 0.08;
   world.sfx.play('funnel');
   spawnBurst(world, x, y, MODULES.coop.color, 2, 65, 0.16);
-}
-
-function behindAngle(world: GameWorld) {
-  const player = world.player;
-  const moving = Math.hypot(player.vx, player.vy) > 30;
-  return moving ? Math.atan2(player.vy, player.vx) : player.angle;
 }
