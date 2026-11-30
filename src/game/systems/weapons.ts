@@ -16,6 +16,7 @@ import { knockbackResistance } from './combat';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
 import { launchBomber, spawnStormDart } from './weaponItems';
+import { rollShockCharge } from './shockModule';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
 /** Remaining cooldown for the weapon in the player's current slot. */
@@ -203,6 +204,7 @@ function spawnStandardBullets(
       color: weapon.color,
       pierce: weapon.pierce,
       hitIds: [],
+      voltaic: rollShockCharge(player.module),
       shock: weapon.shock
         ? {
             blastRadius: weapon.shock.blastRadius,
@@ -528,6 +530,7 @@ function spawnMissile(world: GameWorld, weapon: WeaponSpec, offset: number) {
     color: weapon.color,
     pierce: 0,
     hitIds: [],
+    voltaic: rollShockCharge(player.module),
     trail: [{ x, y }],
     missile: target
       ? {
@@ -588,6 +591,7 @@ export function fireVolleyMissiles(world: GameWorld, weapon: WeaponSpec) {
       color: weapon.color,
       pierce: 0,
       hitIds: [],
+      voltaic: rollShockCharge(player.module),
       trail: [{ x, y }],
       missile: target
         ? {
@@ -642,6 +646,7 @@ function spawnRecycleBolt(world: GameWorld, weapon: WeaponSpec, offset: number) 
     color: weapon.color,
     pierce: 0,
     hitIds: [],
+    voltaic: rollShockCharge(player.module),
     trail: [{ x, y }],
     recycle: true,
     returning: false,

@@ -210,6 +210,8 @@ export interface Bullet {
   round?: ShotRound;
   /** Cooperative-funnel shot: fixed damage, no crit, execute or other bonuses. */
   plain?: boolean;
+  /** Shock-module charge: this player bullet zaps on its first hit. */
+  voltaic?: boolean;
   /**
    * Salvage bolt: the gun cannot fire again until this shot is back at the
    * player. It flies out to its lock (or straight ahead), then turns around and

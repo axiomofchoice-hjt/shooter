@@ -4,12 +4,14 @@ import { armorOf } from '../armors';
 import type { Bullet } from '../core/entities';
 import { TAU, clamp, withAlpha } from '../core/math';
 import type { GameWorld } from '../core/world';
+import { MODULES } from '../modules';
 
 export function drawBullets(world: GameWorld) {
   const ctx = world.ctx;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const bullet of world.bullets) {
+    drawVoltaicCharge(world, bullet);
     if (bullet.dart) {
       drawDart(world, bullet);
       continue;
@@ -59,6 +61,32 @@ export function drawBullets(world: GameWorld) {
     }
   }
   ctx.restore();
+}
+
+/** Electric halo on a bullet charged by the shock module. */
+function drawVoltaicCharge(world: GameWorld, bullet: Bullet) {
+  if (!bullet.voltaic) return;
+  const ctx = world.ctx;
+  const color = MODULES.shock.color;
+  const radius = bullet.radius + 4;
+  const spin = world.ambientTime * 6 + bullet.x * 0.01 + bullet.y * 0.013;
+  ctx.strokeStyle = withAlpha(color, 0.85);
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(bullet.x, bullet.y, radius, 0, TAU);
+  ctx.stroke();
+  // Two short spokes make the ring read as crackle, not a shield.
+  ctx.strokeStyle = withAlpha('#ffffff', 0.65);
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i < 2; i++) {
+    const angle = spin + i * Math.PI;
+    const nx = Math.cos(angle);
+    const ny = Math.sin(angle);
+    ctx.moveTo(bullet.x + nx * (radius + 1), bullet.y + ny * (radius + 1));
+    ctx.lineTo(bullet.x + nx * (radius + 4), bullet.y + ny * (radius + 4));
+  }
+  ctx.stroke();
 }
 
 /**

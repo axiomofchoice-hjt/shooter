@@ -46,6 +46,15 @@ export interface ModuleSpec {
     /** Weapons with a shorter cooldown do not get the second shot. */
     minCooldown: number;
   };
+  /** Electric shock on charged bullets: struck target plus its neighbour. */
+  shock?: {
+    /** Chance for a player bullet to carry the charge. */
+    chance: number;
+    /** Radius around the struck target in which a neighbour is found. */
+    radius: number;
+    /** Fixed damage dealt to each target. */
+    damage: number;
+  };
   /** Execute low-health minions on hit, with a shared cooldown. */
   execute?: {
     /** Fraction of max HP the target must be below after the hit. */
@@ -79,6 +88,11 @@ export const COOP_BULLET_LIFE = 1.4;
 /** Circular-burst module: fixed, bonus-free damage around the first hit. */
 export const AOE_RADIUS = 80;
 export const AOE_DAMAGE = 4;
+
+/** Shock module: charge chance, chain radius and fixed damage. */
+export const SHOCK_CHANCE = 0.2;
+export const SHOCK_RADIUS = 220;
+export const SHOCK_DAMAGE = 3;
 
 /** Dodge module: window after the dash, burst gap, and the fast-gun cutoff. */
 export const DOUBLE_SHOT_WINDOW = 1;
@@ -117,6 +131,20 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       window: DOUBLE_SHOT_WINDOW,
       interval: DOUBLE_SHOT_INTERVAL,
       minCooldown: DOUBLE_SHOT_MIN_COOLDOWN,
+    },
+  },
+  shock: {
+    id: 'shock',
+    name: '感电模块',
+    tag: 'ZAP',
+    color: '#7ddcff',
+    description: `${Math.round(SHOCK_CHANCE * 100)}% 的子弹感电；命中后目标与 ${SHOCK_RADIUS}px 内最近的敌人同时受到 ${SHOCK_DAMAGE} 点感电伤害并连起电流，没有邻近敌人时只电击命中的目标`,
+    critChance: 0,
+    critDamage: 0,
+    shock: {
+      chance: SHOCK_CHANCE,
+      radius: SHOCK_RADIUS,
+      damage: SHOCK_DAMAGE,
     },
   },
   aoe: {
@@ -171,6 +199,7 @@ export const ALL_MODULES: ModuleId[] = [
   'scope',
   'execute',
   'dodge',
+  'shock',
   'coop',
   'aoe',
 ];
@@ -244,6 +273,11 @@ export function moduleAoe(module: ModuleId | null | undefined) {
 /** Cooperative-funnel rules for the equipped module, or null. */
 export function moduleCoop(module: ModuleId | null | undefined) {
   return module ? MODULES[module].coop ?? null : null;
+}
+
+/** Shock rules for the equipped module, or null. */
+export function moduleShock(module: ModuleId | null | undefined) {
+  return module ? MODULES[module].shock ?? null : null;
 }
 
 /** Dodge double-shot rules for the equipped module, or null. */
