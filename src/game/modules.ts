@@ -175,7 +175,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '多重箭',
     tag: 'MULTI',
     color: '#a3ff5c',
-    description: `每 ${MULTI_SHOT_EVERY} 次开火，朝攻击方向左右各约 ${Math.round((MULTI_SHOT_SPREAD * 180) / Math.PI)}° 追加一支直线箭（固定 ${MULTI_SHOT_DAMAGE} 点伤害）`,
+    description: `每 ${MULTI_SHOT_EVERY} 次开火，朝攻击方向左右各约 ${Math.round((MULTI_SHOT_SPREAD * 180) / Math.PI)}° 追加一支直线箭（固定 ${MULTI_SHOT_DAMAGE} 点伤害，箭矢不吃任何加成）`,
     critChance: 0,
     critDamage: 0,
     attackSpeed: MODULE_ATTACK_SPEED,

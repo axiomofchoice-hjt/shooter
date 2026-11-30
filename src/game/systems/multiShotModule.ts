@@ -7,8 +7,9 @@ import { spawnBurst } from './fx';
 /**
  * Counts one main-weapon attack and, on every Nth, launches a pair of arrows
  * straight out at a small angle to either side of the aim line. The arrows are
- * fixed `plain` shots: no crit, execute, round or other module hooks, so this
- * module cannot double-dip into the rest of the loadout.
+ * fixed `plain` shots with their own damage, speed, radius and lifetime: no
+ * crit, execute, range, attack-speed scaling or other module/weapon bonuses,
+ * so the arrows cannot double-dip into the rest of the loadout.
  */
 export function advanceMultiShot(world: GameWorld, offset: number) {
   const multi = moduleMultiShot(world.player.module);
