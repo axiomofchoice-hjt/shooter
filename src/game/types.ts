@@ -54,6 +54,7 @@ export type ModuleId =
   | 'execute'
   | 'dodge'
   | 'shock'
+  | 'multi'
   | 'coop'
   | 'aoe';
 

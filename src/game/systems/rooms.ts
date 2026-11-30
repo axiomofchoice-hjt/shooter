@@ -70,6 +70,7 @@ function createPlayer(world: GameWorld): Player {
     critMisses: 0,
     executeCooldown: 0,
     dodgeShotWindow: 0,
+    multiShotCount: 0,
     pendingDoubleShot: 0,
     pendingDoubleWeapon: null,
     shield: armor.shield,

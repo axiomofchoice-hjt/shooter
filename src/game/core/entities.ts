@@ -24,6 +24,8 @@ export interface Player {
   executeCooldown: number;
   /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
   dodgeShotWindow: number;
+  /** Attacks since the multi-shot module last released its side arrows. */
+  multiShotCount: number;
   /** Seconds until the queued second shot; 0 means no queued shot. */
   pendingDoubleShot: number;
   /** Weapon captured when the queued second shot was armed. */

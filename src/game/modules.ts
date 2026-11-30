@@ -55,6 +55,18 @@ export interface ModuleSpec {
     /** Fixed damage dealt to each target. */
     damage: number;
   };
+  /** Extra straight arrows every Nth attack, angled off the aim line. */
+  multiShot?: {
+    /** Attacks between volleys (0.2% attack speed is layered separately). */
+    every: number;
+    /** Angle of each arrow to the left and right of the aim direction. */
+    spread: number;
+    /** Arrow speed, damage, radius and lifetime. */
+    speed: number;
+    damage: number;
+    radius: number;
+    life: number;
+  };
   /** Execute low-health minions on hit, with a shared cooldown. */
   execute?: {
     /** Fraction of max HP the target must be below after the hit. */
@@ -93,6 +105,14 @@ export const AOE_DAMAGE = 4;
 export const SHOCK_CHANCE = 0.2;
 export const SHOCK_RADIUS = 220;
 export const SHOCK_DAMAGE = 3;
+
+/** Multi-shot module: volley cadence, spread and the fixed arrow profile. */
+export const MULTI_SHOT_EVERY = 5;
+export const MULTI_SHOT_SPREAD = 0.18;
+export const MULTI_SHOT_SPEED = 950;
+export const MULTI_SHOT_DAMAGE = 3;
+export const MULTI_SHOT_RADIUS = 3;
+export const MULTI_SHOT_LIFE = 0.9;
 
 /** Dodge module: window after the dash, burst gap, and the fast-gun cutoff. */
 export const DOUBLE_SHOT_WINDOW = 1;
@@ -145,6 +165,23 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       chance: SHOCK_CHANCE,
       radius: SHOCK_RADIUS,
       damage: SHOCK_DAMAGE,
+    },
+  },
+  multi: {
+    id: 'multi',
+    name: '多重箭',
+    tag: 'MULTI',
+    color: '#a3ff5c',
+    description: `每 ${MULTI_SHOT_EVERY} 次开火，朝攻击方向左右各约 ${Math.round((MULTI_SHOT_SPREAD * 180) / Math.PI)}° 追加一支直线箭（固定 ${MULTI_SHOT_DAMAGE} 点伤害）`,
+    critChance: 0,
+    critDamage: 0,
+    multiShot: {
+      every: MULTI_SHOT_EVERY,
+      spread: MULTI_SHOT_SPREAD,
+      speed: MULTI_SHOT_SPEED,
+      damage: MULTI_SHOT_DAMAGE,
+      radius: MULTI_SHOT_RADIUS,
+      life: MULTI_SHOT_LIFE,
     },
   },
   aoe: {
@@ -200,6 +237,7 @@ export const ALL_MODULES: ModuleId[] = [
   'execute',
   'dodge',
   'shock',
+  'multi',
   'coop',
   'aoe',
 ];
@@ -282,6 +320,11 @@ export function moduleCoop(module: ModuleId | null | undefined) {
 /** Shock rules for the equipped module, or null. */
 export function moduleShock(module: ModuleId | null | undefined) {
   return module ? MODULES[module].shock ?? null : null;
+}
+
+/** Multi-shot rules for the equipped module, or null. */
+export function moduleMultiShot(module: ModuleId | null | undefined) {
+  return module ? MODULES[module].multiShot ?? null : null;
 }
 
 /** Dodge double-shot rules for the equipped module, or null. */

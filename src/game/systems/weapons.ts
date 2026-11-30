@@ -16,6 +16,7 @@ import { knockbackResistance } from './combat';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
 import { launchBomber, spawnStormDart } from './weaponItems';
+import { advanceMultiShot } from './multiShotModule';
 import { rollShockCharge } from './shockModule';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
@@ -59,6 +60,7 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
     world.stormDarts[i].round = round;
   }
   spawnMuzzleParticles(world, weapon, offset);
+  advanceMultiShot(world);
   world.shake = Math.max(world.shake, shotShake(weapon));
   world.sfx.play(shotSound(weapon));
 }
