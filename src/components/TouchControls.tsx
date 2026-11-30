@@ -145,49 +145,49 @@ export function TouchControls({
           <span className="fire-label">FIRE</span>
           <span className="fire-sub">按住连射</span>
         </button>
+
+        <button
+            type="button"
+            tabIndex={-1}
+            className="ability-button ability-switch"
+          style={{ '--weapon-color': weaponSpec.color } as CSSProperties}
+          aria-label={`切换武器，当前 ${weaponSpec.name}`}
+          title={`切换武器（当前：${weaponSpec.name}）`}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            onCycleWeapon();
+            if ('vibrate' in navigator) navigator.vibrate(9);
+          }}
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          <span className="ability-icon">
+            <SwapIcon />
+          </span>
+          <span className="ability-label">换枪</span>
+        </button>
+
+        <button
+          type="button"
+          tabIndex={-1}
+          className={`ability-button ability-dodge ${dodgeCooldown > 0 ? 'is-cooling' : ''}`}
+          style={{ '--cool': `${dodgeCooldown * 100}%` } as CSSProperties}
+          aria-label="闪避：沿移动方向冲刺"
+          title="闪避：沿移动方向冲刺"
+          onPointerDown={(event) => {
+            event.preventDefault();
+            if (dodgeCooldown > 0) return;
+            onDodge();
+            if ('vibrate' in navigator) navigator.vibrate(9);
+          }}
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          <span className="ability-icon">
+            <DashIcon />
+          </span>
+          <span className="ability-label">闪避</span>
+          <span className="ability-cool" aria-hidden="true" />
+        </button>
       </div>
-
-      <button
-        type="button"
-        tabIndex={-1}
-        className="ability-button ability-switch"
-        style={{ '--weapon-color': weaponSpec.color } as CSSProperties}
-        aria-label={`切换武器，当前 ${weaponSpec.name}`}
-        title={`切换武器（当前：${weaponSpec.name}）`}
-        onPointerDown={(event) => {
-          event.preventDefault();
-          onCycleWeapon();
-          if ('vibrate' in navigator) navigator.vibrate(9);
-        }}
-        onContextMenu={(event) => event.preventDefault()}
-      >
-        <span className="ability-icon">
-          <SwapIcon />
-        </span>
-        <span className="ability-label">换枪</span>
-      </button>
-
-      <button
-        type="button"
-        tabIndex={-1}
-        className={`ability-button ability-dodge ${dodgeCooldown > 0 ? 'is-cooling' : ''}`}
-        style={{ '--cool': `${dodgeCooldown * 100}%` } as CSSProperties}
-        aria-label="闪避：沿移动方向冲刺"
-        title="闪避：沿移动方向冲刺"
-        onPointerDown={(event) => {
-          event.preventDefault();
-          if (dodgeCooldown > 0) return;
-          onDodge();
-          if ('vibrate' in navigator) navigator.vibrate(9);
-        }}
-        onContextMenu={(event) => event.preventDefault()}
-      >
-        <span className="ability-icon">
-          <DashIcon />
-        </span>
-        <span className="ability-label">闪避</span>
-        <span className="ability-cool" aria-hidden="true" />
-      </button>
     </div>
   );
 }
