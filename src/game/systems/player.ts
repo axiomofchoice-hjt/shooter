@@ -190,12 +190,6 @@ export function updatePlayer(world: GameWorld, dt: number) {
   const player = world.player;
   if (player.dead) return;
   player.executeCooldown = Math.max(0, player.executeCooldown - dt);
-  if (player.attackSpeedTimer > 0) {
-    player.attackSpeedTimer = Math.max(0, player.attackSpeedTimer - dt);
-    if (player.attackSpeedTimer === 0) player.attackSpeedStacks = 0;
-  } else if (player.attackSpeedStacks > 0) {
-    player.attackSpeedStacks = 0;
-  }
   const move = readMoveInput(world);
 
   world.dodgeCooldown = Math.max(0, world.dodgeCooldown - dt);

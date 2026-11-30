@@ -11,7 +11,6 @@ import {
   moduleAttackSpeed,
   moduleDoubleShot,
   moduleRangeBonus,
-  moduleRate,
 } from '../modules';
 import { knockbackResistance } from './combat';
 import { damageEnemy } from './damage';
@@ -28,10 +27,7 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
   const player = world.player;
   const weapon = WEAPONS[player.weapon];
   if (!bonus) armDodgeDoubleShot(player, weapon);
-  const rate = moduleRate(player.module);
-  const attackSpeed =
-    moduleAttackSpeed(player.module) +
-    (rate ? Math.min(rate.max, player.attackSpeedStacks * rate.perRound) : 0);
+  const attackSpeed = moduleAttackSpeed(player.module);
   // Each slot cools down on its own timer, so switching never inherits the
   // previous slot's remaining cooldown, even between two copies of one gun.
   // The bomber keeps its long recharge on a separate timer; this short
@@ -50,7 +46,6 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
 
   const offset = 26;
   const round: ShotRound = {
-    credited: false,
     bulletRound: !weapon.ram && !weapon.laser && !weapon.chain,
   };
   const bulletStart = world.bullets.length;

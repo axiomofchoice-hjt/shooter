@@ -53,7 +53,6 @@ export type ModuleId =
   | 'scope'
   | 'execute'
   | 'dodge'
-  | 'rate'
   | 'coop'
   | 'aoe';
 
@@ -121,7 +120,7 @@ export interface HudSnapshot {
   executeCooldown: number;
   /** Remaining dodge double-shot window, in seconds. */
   dodgeWindow: number;
-  /** Current attack-speed bonus as a 0..0.2 fraction. */
+  /** Attack-speed bonus from the equipped module, as a 0..0.02 fraction. */
   attackSpeed: number;
   /** Movement-direction guard is currently up (guard armor only). */
   guardUp: boolean;

@@ -8,7 +8,6 @@ import {
   moduleAoe,
   moduleCoop,
   moduleExecute,
-  moduleRate,
 } from '../modules';
 import { PLAYER_COLOR } from '../core/config';
 import type { Enemy, ShotRound, Turret } from '../core/entities';
@@ -247,22 +246,6 @@ export function damageEnemy(
     return;
   }
   triggerCoopAnswer(world, enemy, round, plain);
-  const rate = moduleRate(world.player.module);
-  // Only player weapon projectiles carry a round. Turret, funnel, partner,
-  // direct beam/ram/arc and damage-over-time hits stay out of this.
-  if (!plain && rate && round && round.bulletRound !== false) {
-    // Any pellet from that round keeps the streak alive; only the first
-    // pellet adds a stack, so a shotgun's five pellets count as one round.
-    world.player.attackSpeedTimer = rate.resetTime;
-    if (!round.credited) {
-      round.credited = true;
-      const maxStacks = Math.round(rate.max / rate.perRound);
-      world.player.attackSpeedStacks = Math.min(
-        maxStacks,
-        world.player.attackSpeedStacks + 1,
-      );
-    }
-  }
   enemy.hp -= dealt;
   enemy.hitFlash = 0.09;
   if (!quiet) {

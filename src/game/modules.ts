@@ -37,15 +37,6 @@ export interface ModuleSpec {
     radius: number;
     life: number;
   };
-  /** Attack-speed stacks from bullet rounds that hit. */
-  rate?: {
-    /** Attack-speed fraction granted by one credited round. */
-    perRound: number;
-    /** Maximum attack-speed fraction. */
-    max: number;
-    /** Seconds without a hit before the stacks reset. */
-    resetTime: number;
-  };
   /** Dodge double-shot window, armed on the next shot after a dodge. */
   doubleShot?: {
     /** Seconds after the dodge during which the first shot doubles. */
@@ -66,7 +57,7 @@ export interface ModuleSpec {
   };
 }
 
-/** Flat attack speed granted by every module except the dedicated rate module. */
+/** Flat attack speed granted by any equipped module. */
 export const MODULE_ATTACK_SPEED = 0.02;
 
 /** Fixed scope reach, shared by the spec and its description. */
@@ -88,11 +79,6 @@ export const COOP_BULLET_LIFE = 1.4;
 /** Circular-burst module: fixed, bonus-free damage around the first hit. */
 export const AOE_RADIUS = 80;
 export const AOE_DAMAGE = 4;
-
-/** Attack-speed module: per credited round, cap and decay time. */
-export const RATE_PER_ROUND = 0.001;
-export const RATE_MAX = 0.2;
-export const RATE_RESET_TIME = 5;
 
 /** Dodge module: window after the dash, burst gap, and the fast-gun cutoff. */
 export const DOUBLE_SHOT_WINDOW = 1;
@@ -131,20 +117,6 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       window: DOUBLE_SHOT_WINDOW,
       interval: DOUBLE_SHOT_INTERVAL,
       minCooldown: DOUBLE_SHOT_MIN_COOLDOWN,
-    },
-  },
-  rate: {
-    id: 'rate',
-    name: '攻速模块',
-    tag: 'RATE',
-    color: '#9dff6b',
-    description: `每轮玩家武器子弹命中敌人 +${(RATE_PER_ROUND * 100).toFixed(1)}% 攻速，最多 +${Math.round(RATE_MAX * 100)}%；${RATE_RESET_TIME} 秒未命中清零`,
-    critChance: 0,
-    critDamage: 0,
-    rate: {
-      perRound: RATE_PER_ROUND,
-      max: RATE_MAX,
-      resetTime: RATE_RESET_TIME,
     },
   },
   aoe: {
@@ -199,7 +171,6 @@ export const ALL_MODULES: ModuleId[] = [
   'scope',
   'execute',
   'dodge',
-  'rate',
   'coop',
   'aoe',
 ];
@@ -249,9 +220,9 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
   );
 }
 
-/** Flat attack speed for this module, excluding the stacking rate module. */
+/** Flat attack speed granted by this module. */
 export function moduleAttackSpeed(module: ModuleId | null | undefined) {
-  return module && module !== 'rate' ? MODULE_ATTACK_SPEED : 0;
+  return module ? MODULE_ATTACK_SPEED : 0;
 }
 
 /** Setup copy with the flat module attack-speed line appended where relevant. */
@@ -273,11 +244,6 @@ export function moduleAoe(module: ModuleId | null | undefined) {
 /** Cooperative-funnel rules for the equipped module, or null. */
 export function moduleCoop(module: ModuleId | null | undefined) {
   return module ? MODULES[module].coop ?? null : null;
-}
-
-/** Attack-speed rules for the equipped module, or null. */
-export function moduleRate(module: ModuleId | null | undefined) {
-  return module ? MODULES[module].rate ?? null : null;
 }
 
 /** Dodge double-shot rules for the equipped module, or null. */

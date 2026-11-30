@@ -28,10 +28,6 @@ export interface Player {
   pendingDoubleShot: number;
   /** Weapon captured when the queued second shot was armed. */
   pendingDoubleWeapon: WeaponId | null;
-  /** Attack-speed stacks from the rate module; 0.1% each. */
-  attackSpeedStacks: number;
-  /** Seconds until the attack-speed stacks decay; 0 when empty. */
-  attackSpeedTimer: number;
   /** Shield pool granted by the armor. */
   shield: number;
   shieldMax: number;
@@ -174,8 +170,6 @@ export interface Enemy {
 
 /** One trigger pull; every pellet in it shares this record. */
 export interface ShotRound {
-  /** True once this round has granted an attack-speed stack. */
-  credited: boolean;
   /** True for rounds made of player weapon projectiles, false for direct attacks. */
   bulletRound?: boolean;
   /** True once the cooperative funnel has answered this round. */
