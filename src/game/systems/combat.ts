@@ -99,7 +99,16 @@ function updateBullet(world: GameWorld, bullet: Bullet, dt: number) {
     // Salvage bolts handle their own wall contact above.
     (!missile && !bullet.recycle && outOfRoom(world, bullet.x, bullet.y, 24));
   if (leaving && !consumed && bullet.blast) {
-    detonateBlast(world, bullet.x, bullet.y, bullet.blast, bullet.color);
+    detonateBlast(
+      world,
+      bullet.x,
+      bullet.y,
+      bullet.blast,
+      bullet.color,
+      undefined,
+      bullet.round,
+      bullet.plain,
+    );
   }
   return leaving;
 }
@@ -163,6 +172,7 @@ function updateDartBullet(world: GameWorld, bullet: Bullet, dt: number) {
         bullet.y,
         true,
         bullet.round,
+        bullet.plain,
       );
       spawnBurst(world, bullet.x, bullet.y, bullet.color, 2, 90, 0.18);
       hit = true;
@@ -341,11 +351,27 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
     if (enemy.id === bullet.ignoreId) continue;
 
     if (bullet.shock) {
-      detonateShock(world, bullet, enemy.x, enemy.y, bullet.round);
+      detonateShock(
+        world,
+        bullet,
+        enemy.x,
+        enemy.y,
+        bullet.round,
+        bullet.plain,
+      );
       return true;
     }
 
-    damageEnemy(world, enemy, bullet.damage, bullet.x, bullet.y, false, bullet.round);
+    damageEnemy(
+      world,
+      enemy,
+      bullet.damage,
+      bullet.x,
+      bullet.y,
+      false,
+      bullet.round,
+      bullet.plain,
+    );
     if (bullet.minefield) {
       // The ring goes down at the impact point, not on the enemy's centre,
       // so a shot that clips an edge still leaves the mines where it landed.
@@ -355,7 +381,16 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
     if (bullet.blast) {
       // The direct target already took the hit; the blast only spreads
       // to the neighbours.
-      detonateBlast(world, bullet.x, bullet.y, bullet.blast, bullet.color, enemy.id);
+      detonateBlast(
+        world,
+        bullet.x,
+        bullet.y,
+        bullet.blast,
+        bullet.color,
+        enemy.id,
+        bullet.round,
+        bullet.plain,
+      );
       return true;
     }
     if (bullet.recycle) {
@@ -466,7 +501,16 @@ function finishMissileAtDeathSpot(
   missile: NonNullable<Bullet['missile']>,
 ) {
   if (bullet.blast) {
-    detonateBlast(world, missile.x, missile.y, bullet.blast, bullet.color);
+    detonateBlast(
+      world,
+      missile.x,
+      missile.y,
+      bullet.blast,
+      bullet.color,
+      undefined,
+      bullet.round,
+      bullet.plain,
+    );
   } else {
     spawnBurst(world, missile.x, missile.y, bullet.color, 6, 110, 0.3);
   }
@@ -499,6 +543,8 @@ function detonateBlast(
   blast: { radius: number; damage: number },
   color: string,
   excludeId?: number,
+  round?: Bullet['round'],
+  plain = false,
 ) {
   world.shockwaves.push({
     x,
@@ -517,7 +563,16 @@ function detonateBlast(
     if (enemy.dead || enemy.id === excludeId) continue;
     if (outOfRoom(world, enemy.x, enemy.y, 0)) continue;
     if (dist(x, y, enemy.x, enemy.y) > blast.radius + enemy.radius) continue;
-    damageEnemy(world, enemy, blast.damage, enemy.x, enemy.y, true);
+    damageEnemy(
+      world,
+      enemy,
+      blast.damage,
+      enemy.x,
+      enemy.y,
+      true,
+      round,
+      plain,
+    );
     spawnBurst(world, enemy.x, enemy.y, color, 5, 130, 0.25);
   }
 }
@@ -533,6 +588,7 @@ function detonateShock(
   x: number,
   y: number,
   round?: Bullet['round'],
+  plain = false,
 ) {
   const shock = bullet.shock;
   if (!shock) return;
@@ -555,7 +611,16 @@ function detonateShock(
     if (outOfRoom(world, enemy.x, enemy.y, 0)) continue;
     const distance = dist(x, y, enemy.x, enemy.y);
     if (distance > shock.blastRadius + enemy.radius) continue;
-    damageEnemy(world, enemy, shock.damage, enemy.x, enemy.y, true, round);
+    damageEnemy(
+      world,
+      enemy,
+      shock.damage,
+      enemy.x,
+      enemy.y,
+      true,
+      round,
+      plain,
+    );
     const resistance = knockbackResistance(enemy);
     const falloff =
       1 - clamp(distance / (shock.blastRadius + enemy.radius), 0, 1) * 0.55;
@@ -594,6 +659,7 @@ function spawnSplitBullets(world: GameWorld, bullet: Bullet, ignoreEnemyId?: num
       hitIds: [],
       ignoreId: ignoreEnemyId,
       round: bullet.round,
+      plain: bullet.plain,
     });
   }
   spawnBurst(world, bullet.x, bullet.y, bullet.color, 8, 170, 0.3);

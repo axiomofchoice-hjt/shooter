@@ -1,7 +1,13 @@
 /** Damage application, deaths, pickups and player hits. */
 
 import { armorOf } from '../armors';
-import { critChanceWithPity, critStats, moduleExecute, moduleRate } from '../modules';
+import {
+  critChanceWithPity,
+  critStats,
+  moduleCoop,
+  moduleExecute,
+  moduleRate,
+} from '../modules';
 import { PLAYER_COLOR } from '../core/config';
 import type { Enemy, ShotRound, Turret } from '../core/entities';
 import { rand } from '../core/math';
@@ -9,6 +15,7 @@ import type { GameWorld } from '../core/world';
 import { bossDefeated } from './boss';
 import { spawnBurst } from './fx';
 import { clearFunnels } from './funnels';
+import { fireCoopShot } from './coopModule';
 import { emitHud } from './hud';
 import { resetInputState } from './input';
 import { dropRoomReward } from './pickups';
@@ -148,27 +155,38 @@ export function damageEnemy(
   hitY: number,
   quiet = false,
   round?: ShotRound,
+  plain = false,
 ) {
   // A corpse can be clipped by several effects in the same frame; only the
   // first hit that kills it may award the kill (and the room reward).
   if (enemy.dead) return;
   const critInfo = critStats(world.player.module);
-  const critChance = critChanceWithPity(
-    critInfo.chance,
-    world.player.critMisses,
-  );
-  const crit = Math.random() < critChance;
-  if (crit) world.player.critMisses = 0;
-  else world.player.critMisses += 1;
+  let crit = false;
+  if (!plain) {
+    const critChance = critChanceWithPity(
+      critInfo.chance,
+      world.player.critMisses,
+    );
+    crit = Math.random() < critChance;
+    if (crit) world.player.critMisses = 0;
+    else world.player.critMisses += 1;
+  }
   const dealt = crit ? damage * (1 + critInfo.bonus) : damage;
   if (enemy.dummy) {
     damageDummy(world, enemy, dealt, hitX, hitY, quiet, crit);
     return;
   }
+  const coop = moduleCoop(world.player.module);
+  if (!plain && coop && round && !round.coopFired) {
+    // One answer per trigger pull, not per pellet or per target.
+    round.coopFired = true;
+    fireCoopShot(world, enemy);
+  }
   const rate = moduleRate(world.player.module);
-  // Only projectiles fired by the player's weapon carry a round. Turret,
-  // funnel, partner, flame, beam and damage-over-time hits stay out of this.
-  if (rate && round) {
+  // Only player weapon attacks carry a round. Turret, funnel, partner and
+  // damage-over-time hits stay out; beam/ram/arc rounds are rate-ineligible
+  // but can still answer with the cooperative funnel module.
+  if (!plain && rate && round && round.rateEligible !== false) {
     // Any pellet from that round keeps the streak alive; only the first
     // pellet adds a stack, so a shotgun's five pellets count as one round.
     world.player.attackSpeedTimer = rate.resetTime;
@@ -209,6 +227,7 @@ export function damageEnemy(
   // The shared cooldown allows only one execution or boss chip per 1.5s.
   const execute = moduleExecute(world.player.module);
   if (
+    !plain &&
     execute &&
     enemy.hp > 0 &&
     world.player.executeCooldown <= 0 &&

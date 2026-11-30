@@ -7,7 +7,7 @@ import { WEAPONS } from '../weapons';
 export function drawFunnels(world: GameWorld) {
   const weapon = WEAPONS[world.player.weapon];
   if (
-    (!weapon.funnel && !weapon.coopFunnel) ||
+    !weapon.funnel ||
     world.player.dead ||
     world.funnels.length === 0
   ) {

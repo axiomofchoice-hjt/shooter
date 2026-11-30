@@ -169,6 +169,10 @@ export interface Enemy {
 export interface ShotRound {
   /** True once this round has granted an attack-speed stack. */
   credited: boolean;
+  /** True when this round is made of player-weapon bullets fit for rate. */
+  rateEligible?: boolean;
+  /** True once the cooperative funnel has answered this round. */
+  coopFired?: boolean;
 }
 
 export interface Bullet {
@@ -201,6 +205,8 @@ export interface Bullet {
   trail?: Array<{ x: number; y: number }>;
   /** Attack-speed round shared by every projectile from one trigger pull. */
   round?: ShotRound;
+  /** Cooperative-funnel shot: fixed damage, no crit, execute or other bonuses. */
+  plain?: boolean;
   /**
    * Salvage bolt: the gun cannot fire again until this shot is back at the
    * player. It flies out to its lock (or straight ahead), then turns around and
@@ -408,6 +414,18 @@ export interface Funnel {
   /** Seconds left in the brace or recover phase. */
   timer: number;
   seed: number;
+}
+
+// One cooperative-funnel drone: a single round escort that trails the player.
+export interface CoopDrone {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  seed: number;
+  /** Muzzle-flash timer, in seconds. */
+  muzzle: number;
 }
 
 // Small round blast left where a homing missile breaks.

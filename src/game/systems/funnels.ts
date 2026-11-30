@@ -5,15 +5,16 @@ import { TAU, angleDelta, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { WeaponSpec } from '../weapons';
 import { WEAPONS } from '../weapons';
-import { updateCoopFunnels } from './coopFunnels';
 import { spawnBurst } from './fx';
 import { roomBounds } from './world';
+import { updateCoopDrone } from './coopModule';
 
 type FunnelSpec = NonNullable<WeaponSpec['funnel']>;
 
 /** Drop every drone: weapon switch, room change, death or run reset. */
 export function clearFunnels(world: GameWorld) {
   if (world.funnels.length > 0) world.funnels.length = 0;
+  world.coopDrone = null;
   // The attackable partner shares the turret plumbing; clear it on the same
   // weapon switch / room change / death transitions.
   for (let i = world.turrets.length - 1; i >= 0; i--) {
@@ -23,16 +24,12 @@ export function clearFunnels(world: GameWorld) {
 }
 
 /**
- * Dispatch to the funnel mode of the equipped weapon. The original funnel is
- * fully autonomous; the cooperative one follows the player and focuses the
- * player's target only while the trigger is held.
+ * Weapon funnels are fully autonomous. The cooperative module drone is a
+ * separate single escort and is updated alongside them.
  */
 export function updateFunnels(world: GameWorld, dt: number) {
-  if (WEAPONS[world.player.weapon].coopFunnel) {
-    updateCoopFunnels(world, dt);
-    return;
-  }
   updateAutonomousFunnels(world, dt);
+  updateCoopDrone(world, dt);
 }
 
 /**

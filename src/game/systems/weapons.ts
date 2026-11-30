@@ -38,12 +38,17 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
   if (weapon.volley) world.volleyShots += 1;
 
   const offset = 26;
-  const round: ShotRound = { credited: false };
+  const round: ShotRound = {
+    credited: false,
+    rateEligible: !weapon.ram && !weapon.laser && !weapon.chain,
+  };
   const bulletStart = world.bullets.length;
   const stormStart = world.stormDarts.length;
-  fireWeapon(world, weapon, offset);
+  fireWeapon(world, weapon, offset, round);
   for (let i = bulletStart; i < world.bullets.length; i++) {
-    world.bullets[i].round = round;
+    // Direct attacks can spawn an answer bullet inside fireWeapon; it must
+    // not inherit the player's shot round.
+    if (!world.bullets[i].plain) world.bullets[i].round = round;
   }
   for (let i = stormStart; i < world.stormDarts.length; i++) {
     world.stormDarts[i].round = round;
@@ -70,17 +75,22 @@ function armDodgeDoubleShot(player: Player, weapon: WeaponSpec) {
 }
 
 /** Special weapons resolve immediately; everything else spawns bullets. */
-function fireWeapon(world: GameWorld, weapon: WeaponSpec, offset: number) {
+function fireWeapon(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  offset: number,
+  round: ShotRound,
+) {
   if (weapon.ram) {
-    fireRam(world, weapon);
+    fireRam(world, weapon, round);
   } else if (weapon.bomber) {
     launchBomber(world, weapon);
   } else if (weapon.laser) {
-    fireLaser(world, weapon);
+    fireLaser(world, weapon, round);
   } else if (weapon.storm) {
     spawnStormDart(world, weapon);
   } else if (weapon.chain) {
-    fireArc(world, weapon);
+    fireArc(world, weapon, round);
   } else if (weapon.dart) {
     // A dart is a plain straight shot: no lead, no lock, no fan.
     spawnDart(world, weapon, offset);
@@ -285,7 +295,7 @@ function shotSound(weapon: WeaponSpec) {
  * dodged by a moving enemy after the shot — and every enemy inside takes the
  * hit and a shove along the same heading.
  */
-function fireRam(world: GameWorld, weapon: WeaponSpec) {
+function fireRam(world: GameWorld, weapon: WeaponSpec, round: ShotRound) {
   const spec = weapon.ram;
   if (!spec) return;
   const player = world.player;
@@ -327,7 +337,7 @@ function fireRam(world: GameWorld, weapon: WeaponSpec) {
     if (Math.abs(-dx * sin + dy * cos) > spec.halfWidth + enemy.radius) continue;
 
     hits += 1;
-    damageEnemy(world, enemy, weapon.damage, enemy.x, enemy.y, true);
+    damageEnemy(world, enemy, weapon.damage, enemy.x, enemy.y, true, round);
     // The shove is strongest at the muzzle and tapers toward the far edge.
     const falloff = 1 - clamp(forward / reach, 0, 1) * 0.35;
     const push = spec.knockback * falloff * knockbackResistance(enemy);
@@ -347,7 +357,7 @@ function fireRam(world: GameWorld, weapon: WeaponSpec) {
  * thicker and stronger with idle charge, but firing at the 0.75s cadence
  * always beats waiting for a full charge in DPS.
  */
-function fireLaser(world: GameWorld, weapon: WeaponSpec) {
+function fireLaser(world: GameWorld, weapon: WeaponSpec, round: ShotRound) {
   const spec = weapon.laser;
   if (!spec) return;
   const player = world.player;
@@ -392,12 +402,14 @@ function fireLaser(world: GameWorld, weapon: WeaponSpec) {
     if (along < 0 || along > length + enemy.radius) continue;
     const perpendicular = Math.abs(relX * dy - relY * dx);
     if (perpendicular > width * 0.5 + enemy.radius) continue;
-    damageEnemy(world,
+    damageEnemy(
+      world,
       enemy,
       weapon.damage * multiplier,
       enemy.x,
       enemy.y,
       true,
+      round,
     );
     spawnBurst(world, enemy.x, enemy.y, weapon.color, 9, 180, 0.32);
   }
@@ -409,7 +421,7 @@ function fireLaser(world: GameWorld, weapon: WeaponSpec) {
  * within the (larger) jump radius. Walls do not stop a jump. Damage falls
  * off with every link.
  */
-function fireArc(world: GameWorld, weapon: WeaponSpec) {
+function fireArc(world: GameWorld, weapon: WeaponSpec, round: ShotRound) {
   const player = world.player;
   const chain = weapon.chain;
   if (!chain) return;
@@ -427,7 +439,7 @@ function fireArc(world: GameWorld, weapon: WeaponSpec) {
   for (let i = 0; i < chain.targets && target; i++) {
     hit.add(target.id);
     nodes.push({ x: target.x, y: target.y });
-    damageEnemy(world, target, damage, target.x, target.y, true);
+    damageEnemy(world, target, damage, target.x, target.y, true, round);
     spawnBurst(world, target.x, target.y, weapon.color, 10, 190, 0.3);
     spawnBurst(world, target.x, target.y, '#ffffff', 4, 120, 0.2);
     damage *= chain.falloff;

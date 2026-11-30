@@ -18,6 +18,18 @@ export interface ModuleSpec {
   critDamage: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
+  /** Cooperative funnel: one escort that answers player hits. */
+  coop?: {
+    /** Distance behind the player the drone settles at. */
+    followDistance: number;
+    /** Travel speed when catching up to its follow point. */
+    droneSpeed: number;
+    /** Straight bullet speed, damage, radius and lifetime. */
+    bulletSpeed: number;
+    damage: number;
+    radius: number;
+    life: number;
+  };
   /** Attack-speed stacks from bullet rounds that hit. */
   rate?: {
     /** Attack-speed fraction granted by one credited round. */
@@ -54,6 +66,14 @@ export const SCOPE_RANGE_BONUS = 80;
 export const EXECUTE_HP_THRESHOLD = 0.5;
 export const EXECUTE_COOLDOWN = 1.5;
 export const EXECUTE_BOSS_DAMAGE = 0.02;
+
+/** Cooperative funnel module: fixed, bonus-free escort shot. */
+export const COOP_FOLLOW_DISTANCE = 44;
+export const COOP_DRONE_SPEED = 340;
+export const COOP_BULLET_SPEED = 1000;
+export const COOP_BULLET_DAMAGE = 1;
+export const COOP_BULLET_RADIUS = 3;
+export const COOP_BULLET_LIFE = 1.4;
 
 /** Attack-speed module: per credited round, cap and decay time. */
 export const RATE_PER_ROUND = 0.001;
@@ -113,6 +133,24 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       resetTime: RATE_RESET_TIME,
     },
   },
+  coop: {
+    id: 'coop',
+    name: '协同浮游炮',
+    tag: 'COOP',
+    color: '#7ef0d0',
+    description:
+      '1 架圆形浮游炮跟随身后；玩家武器每轮子弹命中敌人时，向第一个命中的目标直线发射一颗无任何加成的子弹；每轮只发射一次',
+    critChance: 0,
+    critDamage: 0,
+    coop: {
+      followDistance: COOP_FOLLOW_DISTANCE,
+      droneSpeed: COOP_DRONE_SPEED,
+      bulletSpeed: COOP_BULLET_SPEED,
+      damage: COOP_BULLET_DAMAGE,
+      radius: COOP_BULLET_RADIUS,
+      life: COOP_BULLET_LIFE,
+    },
+  },
   execute: {
     id: 'execute',
     name: '处决模块',
@@ -129,7 +167,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
   },
 };
 
-export const ALL_MODULES: ModuleId[] = ['crit', 'scope', 'execute', 'dodge', 'rate'];
+export const ALL_MODULES: ModuleId[] = ['crit', 'scope', 'execute', 'dodge', 'rate', 'coop'];
 
 /** The dungeon and boss room start without a module; the test room picks one. */
 export const DUNGEON_MODULE: ModuleId | null = null;
@@ -172,9 +210,13 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
     !weapon.bomber &&
     !weapon.recycle &&
     !weapon.funnel &&
-    !weapon.coopFunnel &&
     !weapon.partner
   );
+}
+
+/** Cooperative-funnel rules for the equipped module, or null. */
+export function moduleCoop(module: ModuleId | null | undefined) {
+  return module ? MODULES[module].coop ?? null : null;
 }
 
 /** Attack-speed rules for the equipped module, or null. */

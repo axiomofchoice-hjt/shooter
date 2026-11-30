@@ -37,6 +37,7 @@ import type {
   FireRing,
   Floater,
   FloorMark,
+  CoopDrone,
   Funnel,
   InputState,
   LaserBeam,
@@ -98,6 +99,8 @@ export class GameWorld {
   turrets: Turret[] = [];
   nextTurretId = 1;
   funnels: Funnel[] = [];
+  /** The single cooperative-module drone, when equipped. */
+  coopDrone: CoopDrone | null = null;
   /** Seconds until the downed partner drone redeploys. */
   partnerRespawn = 0;
   particles: Particle[] = [];
