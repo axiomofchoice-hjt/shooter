@@ -109,7 +109,7 @@ export class GameWorld {
   testWave = 0;
   testWaveTimer = 0;
   testEnemies: TestEnemyKind[] = ['grunt'];
-  weaponPool: WeaponId[] = DUNGEON_LOADOUT;
+  weaponPool: WeaponId[] = [...DUNGEON_LOADOUT];
   /** The single armor slot; a run only ever wears one. */
   armor: ArmorId = DUNGEON_ARMOR;
 
@@ -138,6 +138,8 @@ export class GameWorld {
   killFlash = 0;
 
   score = 0;
+  /** Coins banked this run; room rewards are the only source for now. */
+  gold = 0;
   kills = 0;
   combo = 0;
   comboTimer = 0;

@@ -117,6 +117,8 @@ export interface HudSnapshot {
   combo: number;
   comboTime: number;
   kills: number;
+  /** Coins picked up from room rewards this run. */
+  gold: number;
   muted: boolean;
   dodgeCooldown: number;
   bossHp: number;
@@ -146,6 +148,8 @@ export interface GameStats {
   time: number;
   floor: number;
   roomsCleared: number;
+  /** Coins collected during the run. */
+  gold: number;
   /** Test-room wave reached (boss mode only). */
   wave: number;
 }
@@ -170,6 +174,7 @@ export const INITIAL_HUD: HudSnapshot = {
   combo: 0,
   comboTime: 0,
   kills: 0,
+  gold: 0,
   muted: false,
   dodgeCooldown: 0,
   bossHp: 0,

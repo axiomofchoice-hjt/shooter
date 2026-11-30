@@ -372,11 +372,17 @@ export const ALL_WEAPONS: WeaponId[] = [
  * property of the weapon: every gun in ALL_WEAPONS is finished and usable, and
  * the test room can pick any of them.
  *
- * It starts with just the pulse rifle. When a new gun lands, append it here so
- * it can be tried in the dungeon; when the player asks to carry only the first
- * gun again, trim the list back to ['pulse'].
+ * The dungeon starts with just the pulse rifle; new guns come from room
+ * rewards. When a new gun lands, it does not need to be appended here — only
+ * the starting loadout belongs in this list.
  */
-export const DUNGEON_LOADOUT: WeaponId[] = ['pulse', 'dart', 'minefield'];
+export const DUNGEON_LOADOUT: WeaponId[] = ['pulse'];
+
+/**
+ * How many guns a dungeon run can carry. A weapon reward beyond the cap takes
+ * the slot of the gun in hand, so the run never grows past this many guns.
+ */
+export const DUNGEON_WEAPON_CAP = 2;
 
 export const WEAPONS: Record<WeaponId, WeaponSpec> = {
   pulse: {

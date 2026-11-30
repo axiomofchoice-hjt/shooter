@@ -500,6 +500,9 @@ export function GameOverOverlay({
           <div className="stat-block stat-main">
             <span>最终得分</span>
             <strong>{String(stats.score).padStart(6, '0')}</strong>
+            {stats.gold > 0 && (
+              <span className="stat-sub">本局金币 {stats.gold}</span>
+            )}
           </div>
           <div className="stat-block">
             <span>{isTest ? '测试波次' : isBoss ? '挑战目标' : '抵达楼层'}</span>

@@ -3,8 +3,9 @@
 import { DUNGEON_ROOMS, PORTAL_RADIUS, PORTAL_X, PORTAL_Y } from '../core/config';
 import { ENEMY_DEFS } from '../core/enemyDefs';
 import { TAU, clamp, withAlpha } from '../core/math';
-import type { Mine } from '../core/entities';
+import type { Mine, Pickup } from '../core/entities';
 import type { GameWorld } from '../core/world';
+import { pickupColor } from '../systems/pickups';
 import { countCleared } from '../systems/world';
 import { WEAPONS } from '../weapons';
 
@@ -388,26 +389,104 @@ export function drawTelegraphs(world: GameWorld) {
 export function drawPickups(world: GameWorld) {
   const ctx = world.ctx;
   for (const pickup of world.pickups) {
+    const color = pickupColor(pickup);
     const bob = Math.sin(pickup.age * 3.2) * 4;
     const pulse = 0.7 + Math.sin(pickup.age * 5) * 0.2;
     ctx.save();
     ctx.translate(pickup.x, pickup.y + bob);
-    ctx.globalAlpha = pickup.life < 4 ? 0.45 + Math.sin(pickup.age * 12) * 0.35 : 1;
-    ctx.strokeStyle = 'rgba(125, 255, 155, 0.35)';
+    // Rewards wait 30s; start blinking in the last stretch so a missed drop is
+    // still visible before it fades.
+    ctx.globalAlpha =
+      pickup.life < 5 ? 0.45 + Math.sin(pickup.age * 12) * 0.35 : 1;
+    ctx.strokeStyle = withAlpha(color, 0.38);
     ctx.lineWidth = 2 / world.zoom;
     ctx.beginPath();
-    ctx.arc(0, 0, 24 * pulse, 0, TAU);
+    ctx.arc(0, 0, 25 * pulse, 0, TAU);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(8, 24, 18, 0.95)';
-    ctx.strokeStyle = '#7dff9b';
-    ctx.lineWidth = 2.5 / world.zoom;
-    ctx.beginPath();
-    ctx.roundRect(-12, -12, 24, 24, 5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#7dff9b';
-    ctx.fillRect(-2.5, -8, 5, 16);
-    ctx.fillRect(-8, -2.5, 16, 5);
+    if (pickup.kind === 'weapon') drawWeaponPickup(world, pickup, color);
+    else if (pickup.kind === 'gold') drawGoldPickup(world, pickup, color);
+    else drawMedkitPickup(world, color);
     ctx.restore();
   }
+}
+
+/** Medkit: the green cross box the dungeon has always used. */
+function drawMedkitPickup(world: GameWorld, color: string) {
+  const ctx = world.ctx;
+  ctx.fillStyle = 'rgba(8, 24, 18, 0.95)';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5 / world.zoom;
+  ctx.beginPath();
+  ctx.roundRect(-12, -12, 24, 24, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.fillRect(-2.5, -8, 5, 16);
+  ctx.fillRect(-8, -2.5, 16, 5);
+}
+
+/** Coins: a tilted disc with a ¥ mark and the amount under it. */
+function drawGoldPickup(world: GameWorld, pickup: Pickup, color: string) {
+  const ctx = world.ctx;
+  ctx.rotate(Math.sin(pickup.age * 2.4) * 0.14);
+  ctx.fillStyle = 'rgba(40, 28, 6, 0.95)';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5 / world.zoom;
+  ctx.beginPath();
+  ctx.arc(0, 0, 12, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = withAlpha(color, 0.45);
+  ctx.lineWidth = 1.4 / world.zoom;
+  ctx.beginPath();
+  ctx.arc(0, 0, 8.6, 0, TAU);
+  ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2 / world.zoom;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-4, -5.5);
+  ctx.lineTo(0, -0.8);
+  ctx.lineTo(4, -5.5);
+  ctx.moveTo(0, -0.8);
+  ctx.lineTo(0, 6);
+  ctx.moveTo(-3.6, 1.8);
+  ctx.lineTo(3.6, 1.8);
+  ctx.stroke();
+  ctx.rotate(-Math.sin(pickup.age * 2.4) * 0.14);
+  drawPickupLabel(world, `+${pickup.amount ?? 0}`, color);
+}
+
+/** New gun: a hexagon in the weapon's colour, its tag underneath. */
+function drawWeaponPickup(world: GameWorld, pickup: Pickup, color: string) {
+  if (!pickup.weapon) return;
+  const ctx = world.ctx;
+  ctx.fillStyle = 'rgba(8, 16, 24, 0.95)';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5 / world.zoom;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const angle = -Math.PI / 2 + (TAU * i) / 6;
+    const x = Math.cos(angle) * 15;
+    const y = Math.sin(angle) * 15;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // Minimal gun glyph: barrel, stock and grip.
+  ctx.fillStyle = color;
+  ctx.fillRect(-8, -3.2, 13, 4);
+  ctx.fillRect(-8, -3.2, 4.4, 7.4);
+  ctx.fillRect(1.6, 0.8, 4, 6.4);
+  drawPickupLabel(world, WEAPONS[pickup.weapon].tag, color);
+}
+
+function drawPickupLabel(world: GameWorld, text: string, color: string) {
+  const ctx = world.ctx;
+  ctx.fillStyle = withAlpha(color, 0.9);
+  ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(text, 0, 31);
 }

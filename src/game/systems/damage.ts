@@ -10,7 +10,7 @@ import { spawnBurst } from './fx';
 import { clearFunnels } from './funnels';
 import { emitHud } from './hud';
 import { resetInputState } from './input';
-import { maybeDropPickup } from './pickups';
+import { dropRoomReward } from './pickups';
 import { WEAPONS } from '../weapons';
 import { countCleared } from './world';
 
@@ -101,6 +101,7 @@ export function playerHit(world: GameWorld, damage: number) {
         time: world.elapsed,
         floor: world.floor,
         roomsCleared: countCleared(world),
+        gold: world.gold,
         wave: world.testWave,
       },
       false,
@@ -146,6 +147,9 @@ export function damageEnemy(
   hitY: number,
   quiet = false,
 ) {
+  // A corpse can be clipped by several effects in the same frame; only the
+  // first hit that kills it may award the kill (and the room reward).
+  if (enemy.dead) return;
   if (enemy.dummy) {
     damageDummy(world, enemy, damage, hitX, hitY, quiet);
     return;
@@ -199,10 +203,24 @@ export function damageEnemy(
     });
     if (enemy.kind === 'boss') {
       bossDefeated(world, enemy);
-    } else {
-      maybeDropPickup(world, enemy);
+    } else if (endsCombatRoom(world, enemy)) {
+      // The last enemy of a combat room drops the room reward where it fell.
+      dropRoomReward(world, enemy.x, enemy.y);
     }
   }
+}
+
+/**
+ * True when this kill finishes the encounter: no other enemy is still alive,
+ * nothing is waiting in the spawn queue and no telegraph is about to release.
+ * Only dungeon combat rooms hand out a room reward.
+ */
+function endsCombatRoom(world: GameWorld, enemy: Enemy) {
+  if (world.mode !== 'dungeon' || !world.encounterActive) return false;
+  if (world.spawnQueue.length > 0 || world.telegraphs.length > 0) return false;
+  return !world.enemies.some(
+    (other) => other !== enemy && !other.dead && !other.dummy,
+  );
 }
 
 /**

@@ -154,6 +154,7 @@ export function finishBossFight(world: GameWorld) {
       time: world.elapsed,
       floor: 1,
       roomsCleared: 0,
+      gold: world.gold,
       wave: world.testWave,
     },
     true,

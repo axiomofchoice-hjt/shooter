@@ -4,6 +4,7 @@ type SoundName =
   | 'kill'
   | 'hurt'
   | 'pickup'
+  | 'coin'
   | 'wave'
   | 'clear'
   | 'death'
@@ -102,6 +103,12 @@ export class SoundFX {
       case 'pickup':
         this.tone(620, 980, 0.11, 'sine', 0.14, 0);
         this.tone(980, 1420, 0.14, 'sine', 0.1, 0.08);
+        break;
+      case 'coin':
+        // Two bright chimes: the medkit uses the pickup sweep, coins get
+        // their own metallic ring so the two rewards read differently.
+        this.tone(1180, 1560, 0.08, 'triangle', 0.1, 0);
+        this.tone(1560, 1860, 0.1, 'triangle', 0.07, 0.06);
         break;
       case 'wave':
         this.tone(320, 420, 0.16, 'triangle', 0.1, 0);

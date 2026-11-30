@@ -137,6 +137,12 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
           <div className="score-row">
             <span className="hud-label">SCORE</span>
             <strong>{String(hud.score).padStart(6, '0')}</strong>
+            {hud.mode === 'dungeon' && (
+              <span className="gold-chip" title="本局金币">
+                <i className="gold-dot" />
+                {hud.gold}
+              </span>
+            )}
             {hud.combo >= 2 && (
               <span className="combo-tag" key={hud.combo}>
                 x{multiplier.toFixed(1)} <em>{hud.combo} 连杀</em>

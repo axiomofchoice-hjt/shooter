@@ -26,7 +26,9 @@ export function startRun(
   // carries the weapons picked on the start screen. Neither list makes a
   // weapon unavailable.
   world.weaponPool =
-    mode === 'test' ? pickTestWeapons(config?.weapons) : DUNGEON_LOADOUT;
+    mode === 'test'
+      ? pickTestWeapons(config?.weapons)
+      : [...DUNGEON_LOADOUT];
   world.testEnemies = mode === 'test' ? pickTestEnemies(config?.enemies) : ['grunt'];
   world.armor = mode === 'test' ? pickTestArmor(config?.armor) : DUNGEON_ARMOR;
   const arena = isArenaMode(mode);
@@ -53,7 +55,7 @@ export function resetToMenu(world: GameWorld) {
   world.phase = 'idle';
   world.paused = false;
   world.mode = 'dungeon';
-  world.weaponPool = DUNGEON_LOADOUT;
+  world.weaponPool = [...DUNGEON_LOADOUT];
   world.testEnemies = ['grunt'];
   world.armor = DUNGEON_ARMOR;
   world.worldW = DUNGEON_WIDTH;

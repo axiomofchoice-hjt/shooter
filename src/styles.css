@@ -414,6 +414,32 @@ svg {
   font-weight: 500;
 }
 
+/* Coins from room rewards: a compact chip next to the score so the dungeon
+   HUD does not grow another row. */
+.gold-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--amber);
+  border: 1px solid rgba(255, 200, 87, 0.3);
+  border-radius: 999px;
+  background: rgba(255, 200, 87, 0.08);
+  white-space: nowrap;
+}
+
+.gold-chip .gold-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 8px rgba(255, 200, 87, 0.8);
+}
+
 .wave-badge {
   justify-self: center;
   min-width: 92px;
@@ -1842,6 +1868,13 @@ kbd.accent,
   text-shadow: 0 0 22px rgba(95, 246, 255, 0.24);
 }
 
+.stat-main .stat-sub {
+  margin-top: 2px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--amber);
+}
+
 .row-actions {
   flex-direction: row;
   margin-top: 20px;
@@ -2366,6 +2399,12 @@ kbd.accent,
 
   .combo-tag em {
     display: none;
+  }
+
+  .gold-chip {
+    padding: 1px 5px;
+    font-size: 8px;
+    letter-spacing: 0.06em;
   }
 
   .wave-badge {

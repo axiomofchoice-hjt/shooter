@@ -25,14 +25,12 @@ import { spawnBurst } from './fx';
 import { clearFunnels } from './funnels';
 import { emitHud } from './hud';
 import { resetInputState } from './input';
-import { dropPickup } from './pickups';
 import { pickSpawnPoint, spawnDummy, spawnEnemy, updateDummy } from './spawn';
 import {
   buildDecorations,
   clampCamera,
   countCleared,
   resetCameraBias,
-  roomBounds,
 } from './world';
 
 export function resetWorld(world: GameWorld) {
@@ -137,6 +135,7 @@ function resetCombatState(world: GameWorld) {
 /** Reset score, floor progress and screen-effect timers for a new run. */
 function resetRunState(world: GameWorld) {
   world.score = 0;
+  world.gold = 0;
   world.kills = 0;
   world.combo = 0;
   world.comboTimer = 0;
@@ -405,13 +404,6 @@ function clearRoom(world: GameWorld) {
     duration: 2.7,
     color: '#7dff9b',
   };
-  if (world.player.hp < world.player.maxHp * 0.7 && world.pickups.length < 2) {
-    const bounds = roomBounds(world);
-    dropPickup(world,
-      clamp(world.player.x + rand(-110, 110), bounds.left + 40, bounds.right - 40),
-      clamp(world.player.y + rand(-110, 110), bounds.top + 40, bounds.bottom - 40),
-    );
-  }
   world.sfx.play('clear');
   emitHud(world, true);
 }

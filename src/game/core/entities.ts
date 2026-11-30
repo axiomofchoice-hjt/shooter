@@ -597,11 +597,19 @@ export interface Floater {
   size: number;
 }
 
+/** What a room-clear reward can be: a medkit, a new gun or a pile of coins. */
+export type PickupKind = 'medkit' | 'weapon' | 'gold';
+
 export interface Pickup {
+  kind: PickupKind;
   x: number;
   y: number;
   age: number;
   life: number;
+  /** Gun a weapon drop grants; only set when `kind` is 'weapon'. */
+  weapon?: WeaponId;
+  /** Coins a gold drop grants; only set when `kind` is 'gold'. */
+  amount?: number;
 }
 
 export interface Telegraph {

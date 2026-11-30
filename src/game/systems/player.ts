@@ -18,8 +18,14 @@ import type { Enemy, Player } from '../core/entities';
 import { angleDelta, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { isArenaMode } from '../types';
+import type { WeaponId } from '../types';
 import { armorOf } from '../armors';
-import { WEAPONS, nextWeapon, previousWeapon } from '../weapons';
+import {
+  DUNGEON_WEAPON_CAP,
+  WEAPONS,
+  nextWeapon,
+  previousWeapon,
+} from '../weapons';
 import { updateArmor } from './armor';
 import { updateFlamer } from './flamer';
 import { spawnBurst } from './fx';
@@ -445,13 +451,39 @@ export function switchWeapon(world: GameWorld, direction: 1 | -1 = 1) {
     direction > 0
       ? nextWeapon(world.player.weapon, world.weaponPool)
       : previousWeapon(world.player.weapon, world.weaponPool);
-  world.player.weapon = next;
+  equipWeapon(world, next);
+}
+
+/**
+ * Banks a newly found gun in the run loadout and equips it. A gun the run
+ * already carries is not filtered out: with room left it becomes a second copy
+ * of the same weapon. A full loadout swaps the gun in hand for the find, so the
+ * run never carries more than DUNGEON_WEAPON_CAP. The loadout array is
+ * replaced rather than mutated: the dungeon default is a shared constant, so a
+ * granted gun must not leak into the next run.
+ */
+export function grantWeapon(world: GameWorld, weapon: WeaponId) {
+  if (world.weaponPool.length < DUNGEON_WEAPON_CAP) {
+    world.weaponPool = [...world.weaponPool, weapon];
+  } else {
+    // Replace only the held slot, not every copy of that gun: the other slot
+    // may hold a duplicate of the same weapon.
+    const stale = Math.max(0, world.weaponPool.indexOf(world.player.weapon));
+    world.weaponPool = world.weaponPool.map((id, index) =>
+      index === stale ? weapon : id,
+    );
+  }
+  equipWeapon(world, weapon);
+}
+
+function equipWeapon(world: GameWorld, weapon: WeaponId) {
+  world.player.weapon = weapon;
   world.volleyShots = 0;
   world.volleyFiring = false;
   // Drones belong to the gun that launched them; the next frame spawns a
   // fresh pair if the new weapon is the funnel gun.
   clearFunnels(world);
-  const spec = WEAPONS[next];
+  const spec = WEAPONS[weapon];
   world.floaters.push({
     x: world.player.x,
     y: world.player.y - 44,
