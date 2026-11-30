@@ -66,6 +66,9 @@ export interface ModuleSpec {
   };
 }
 
+/** Flat attack speed granted by every module except the dedicated rate module. */
+export const MODULE_ATTACK_SPEED = 0.02;
+
 /** Fixed scope reach, shared by the spec and its description. */
 export const SCOPE_RANGE_BONUS = 80;
 
@@ -163,7 +166,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     tag: 'COOP',
     color: '#7ef0d0',
     description:
-      '1 架圆形浮游炮在玩家附近，近时悬停、远时靠近；每次开火第一颗命中敌人的子弹触发一次，向目标发射一颗无加成子弹；同一轮其他子弹不触发，仅限弹丸',
+      '1 架圆形浮游炮在附近，近停远追；每轮第一颗命中敌人的子弹触发一次，发射一颗无加成子弹；同轮后续不触发，仅限弹丸',
     critChance: 0,
     critDamage: 0,
     coop: {
@@ -244,6 +247,21 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
     !weapon.funnel &&
     !weapon.partner
   );
+}
+
+/** Flat attack speed for this module, excluding the stacking rate module. */
+export function moduleAttackSpeed(module: ModuleId | null | undefined) {
+  return module && module !== 'rate' ? MODULE_ATTACK_SPEED : 0;
+}
+
+/** Setup copy with the flat module attack-speed line appended where relevant. */
+export function moduleDescription(module: ModuleId | null | undefined) {
+  if (!module) return '';
+  const spec = MODULES[module];
+  const speed = moduleAttackSpeed(module);
+  return speed > 0
+    ? `${spec.description}；攻速 +${Math.round(speed * 100)}%`
+    : spec.description;
 }
 
 /** Circular-burst rules for the equipped module, or null. */

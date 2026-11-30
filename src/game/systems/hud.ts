@@ -6,7 +6,12 @@ import { clamp } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { EnemyKind, HudSnapshot, TestEnemyKind } from '../types';
 import { countCleared, portalUnlocked } from './world';
-import { critChanceWithPity, critStats, moduleRate } from '../modules';
+import {
+  critChanceWithPity,
+  critStats,
+  moduleAttackSpeed,
+  moduleRate,
+} from '../modules';
 
 // ------------------------------------------------------------------ helpers
 export function emitHud(world: GameWorld, force = false) {
@@ -42,9 +47,11 @@ export function emitHud(world: GameWorld, force = false) {
     critMult: 1 + crit.bonus,
     executeCooldown: world.player.executeCooldown,
     dodgeWindow: world.player.dodgeShotWindow,
-    attackSpeed: rate
-      ? Math.min(rate.max, world.player.attackSpeedStacks * rate.perRound)
-      : 0,
+    attackSpeed:
+      moduleAttackSpeed(world.player.module) +
+      (rate
+        ? Math.min(rate.max, world.player.attackSpeedStacks * rate.perRound)
+        : 0),
     guardUp: world.player.guardUp,
     slowCount: world.player.fieldCount,
     maxHpBonus: world.player.healBonus,

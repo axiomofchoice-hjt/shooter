@@ -9,7 +9,7 @@ import type {
 } from '../game/types';
 import { ENEMY_LABELS, TEST_ENEMY_KINDS } from '../game/types';
 import { ALL_ARMORS, ARMORS } from '../game/armors';
-import { ALL_MODULES, MODULES } from '../game/modules';
+import { ALL_MODULES, MODULES, moduleDescription } from '../game/modules';
 import { ALL_WEAPONS, WEAPONS } from '../game/weapons';
 import {
   ArrowIcon,
@@ -386,7 +386,7 @@ export function TestRoomSetup({
           </div>
           <p className="setup-note">
             {config.module
-              ? MODULES[config.module].description
+              ? moduleDescription(config.module)
               : '不带模块：基础暴击 25% / ×1.5'}
           </p>
         </div>

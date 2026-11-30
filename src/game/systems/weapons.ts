@@ -8,6 +8,7 @@ import type { WeaponSpec } from '../weapons';
 import { TURRET, WEAPONS } from '../weapons';
 import {
   canDoubleShot,
+  moduleAttackSpeed,
   moduleDoubleShot,
   moduleRangeBonus,
   moduleRate,
@@ -23,9 +24,9 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
   const weapon = WEAPONS[player.weapon];
   if (!bonus) armDodgeDoubleShot(player, weapon);
   const rate = moduleRate(player.module);
-  const attackSpeed = rate
-    ? Math.min(rate.max, player.attackSpeedStacks * rate.perRound)
-    : 0;
+  const attackSpeed =
+    moduleAttackSpeed(player.module) +
+    (rate ? Math.min(rate.max, player.attackSpeedStacks * rate.perRound) : 0);
   // The bomber's long recharge lives on its own timer so switching guns
   // after a call-in does not leave the player unable to shoot for 6.5s.
   player.fireCooldown = weapon.bomber ? 0.25 : weapon.cooldown / (1 + attackSpeed);
