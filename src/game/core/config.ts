@@ -148,7 +148,7 @@ export const SCORCH_BOLT_DAMAGE = 8;
 export const SCORCH_BOLT_LIFE = 6;
 
 // Lancer: a small beam emitter. The beam is a hostile line, not a projectile,
-// so the orbit balls and the deflector arc have nothing to erase.
+// so the orbit balls and the guard arc have nothing to erase.
 export const ENEMY_LASER_COLOR = '#ff6a3d';
 export const ENEMY_LASER_WIDTH = 5;
 export const ENEMY_LASER_LIFE = 0.36;

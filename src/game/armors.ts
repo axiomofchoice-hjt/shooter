@@ -12,25 +12,19 @@ export interface ArmorSpec {
   /** Shield points restored per second once the delay is over. */
   regenRate: number;
   /**
-   * Orbiting deflector arc. It turns to face the nearest hostile projectile —
-   * enemy bullet, homing missile or lobbed shell — and erases anything it
-   * touches. The first break freezes its steering for `lockTime` seconds;
-   * continued breaks while frozen do not extend that window. The arc still
-   * erases shots while frozen, it just cannot turn.
+   * Movement-direction guard. While the fire button is released, an arc sits
+   * on the leading side of the hull — along the last travel direction, not the
+   * aim direction — and erases hostile projectiles it touches. Standing still
+   * keeps the last direction; moving swings the arc to the new one. It has no
+   * steering or overheat.
    */
-  orb?: {
+  guard?: {
     /** Distance of the arc from the hull centre, in world px. */
-    orbitRadius: number;
+    radius: number;
     /** Half-angle of the arc, in radians. */
     halfAngle: number;
     /** Radial thickness used for hit tests and drawing. */
     width: number;
-    /** Steering rate, in rad/s. */
-    turnRate: number;
-    /** Seconds the arc cannot turn after it breaks a bullet. */
-    lockTime: number;
-    /** How far away the nearest bullet is still worth tracking. */
-    scanRadius: number;
   };
   /**
    * Slow-field aura. It never erases anything: every hostile projectile
@@ -70,24 +64,21 @@ export const ARMORS: Record<ArmorId, ArmorSpec> = {
     regenDelay: 2,
     regenRate: 7.5,
   },
-  // Orbiting deflector: no HP pool at all. It turns to face the nearest
-  // bullet, sweeps it away, then spends two seconds stuck in place (still a
-  // wall, just not a smart one).
-  deflector: {
-    id: 'deflector',
-    name: '偏转装甲',
-    tag: 'DEFLECT',
-    color: '#9df6ff',
+  // Travel guard: no HP pool. The arc is up whenever the player is not
+  // firing, holds the last movement direction when standing still, and swings
+  // to the new direction when the player moves.
+  guard: {
+    id: 'guard',
+    name: '行进装甲',
+    tag: 'VANGUARD',
+    color: '#ffb26b',
     shield: 0,
     regenDelay: 0,
     regenRate: 0,
-    orb: {
-      orbitRadius: 52,
+    guard: {
+      radius: 52,
       halfAngle: 0.55,
       width: 12,
-      turnRate: 12,
-      lockTime: 2,
-      scanRadius: 320,
     },
   },
   // No shield pool at all: the field only buys time. Melee enemies ignore it,
@@ -121,7 +112,7 @@ export const ARMORS: Record<ArmorId, ArmorSpec> = {
   },
 };
 
-export const ALL_ARMORS: ArmorId[] = ['shield', 'deflector', 'slowfield', 'overheal'];
+export const ALL_ARMORS: ArmorId[] = ['shield', 'guard', 'slowfield', 'overheal'];
 
 /** What a dungeon run wears. There is no armor cycle: one slot, one pick. */
 export const DUNGEON_ARMOR: ArmorId = 'shield';

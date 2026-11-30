@@ -34,7 +34,7 @@ export function emitHud(world: GameWorld, force = false) {
     shield: Math.ceil(world.player.shield),
     shieldMax: world.player.shieldMax,
     armor: world.player.armor,
-    armorLock: world.player.armorLock,
+    guardUp: world.player.guardUp,
     slowCount: world.player.fieldCount,
     maxHpBonus: world.player.healBonus,
     score: world.score,

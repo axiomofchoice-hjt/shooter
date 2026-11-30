@@ -46,7 +46,7 @@ export type WeaponId =
   | 'minefield';
 
 /** Armor slot. The player carries exactly one of these at a time. */
-export type ArmorId = 'shield' | 'deflector' | 'slowfield' | 'overheal';
+export type ArmorId = 'shield' | 'guard' | 'slowfield' | 'overheal';
 
 /** Everything the test room can spawn; the dungeon boss stays out of it. */
 export type TestEnemyKind = Exclude<EnemyKind, 'boss'>;
@@ -100,8 +100,8 @@ export interface HudSnapshot {
   shieldMax: number;
   /** Armor in the single slot, so the HUD can name it. */
   armor: ArmorId;
-  /** Seconds the deflector arc still cannot turn (0 when ready). */
-  armorLock: number;
+  /** Movement-direction guard is currently up (guard armor only). */
+  guardUp: boolean;
   /** Hostile projectiles currently crawling inside the slow field. */
   slowCount: number;
   /** Extra max HP the overflow armor has banked this run. */
@@ -164,7 +164,7 @@ export const INITIAL_HUD: HudSnapshot = {
   shield: 0,
   shieldMax: 0,
   armor: 'shield',
-  armorLock: 0,
+  guardUp: false,
   slowCount: 0,
   maxHpBonus: 0,
   score: 0,

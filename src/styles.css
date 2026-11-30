@@ -289,8 +289,8 @@ svg {
   white-space: nowrap;
 }
 
-.armor-row em.is-locked {
-  color: #ffb020;
+.armor-row em.is-guard {
+  color: #ffb26b;
 }
 
 .score-row strong {

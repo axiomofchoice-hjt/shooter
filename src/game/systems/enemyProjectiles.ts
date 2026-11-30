@@ -106,7 +106,7 @@ export function updateHomings(world: GameWorld, dt: number) {
 
 /**
  * Hostile laser lines. They are checked separately from every projectile
- * list on purpose: the orbit balls and the deflector arc can only erase
+ * list on purpose: the orbit balls and the guard arc can only erase
  * projectiles, so they have no way to touch a beam.
  */
 export function updateEnemyLasers(world: GameWorld, dt: number) {

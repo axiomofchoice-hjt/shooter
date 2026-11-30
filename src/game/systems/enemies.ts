@@ -639,7 +639,7 @@ function fireBounceVolley(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
 
 /**
  * Fires the scorcher bolt. It is a normal enemy projectile: it can hit the
- * player or a sentry, be erased by the deflector / orbit, and be slowed.
+ * player or a sentry, be erased by the guard / orbit, and be slowed.
  * While it flies it drops a fire ring every SCORCH_RING_SPACING px from the
  * caster; the third ring consumes the bolt.
  */

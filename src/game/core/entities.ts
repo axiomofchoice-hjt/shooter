@@ -23,10 +23,12 @@ export interface Player {
   shieldRegenTimer: number;
   /** Brief visual flash when the shield eats a hit. */
   shieldFlash: number;
-  /** Deflector arc: current facing, turn lock and break flash. */
-  armorAngle: number;
-  armorLock: number;
-  armorFlash: number;
+  /** Movement-direction guard arc: facing, up state and block flash. */
+  guardAngle: number;
+  guardFlash: number;
+  guardUp: boolean;
+  /** Throttles the block sound while bullets keep hitting the guard. */
+  guardSound: number;
   /** Slow field: how many hostile projectiles are inside it right now. */
   fieldCount: number;
   /** Extra max HP banked by the overflow armor (starts at 0 each run). */
@@ -546,7 +548,7 @@ export interface LaserBeam {
 
 /**
  * A hostile laser line. It is deliberately not an EnemyBullet: the orbit
- * balls, the deflector arc and the slow field only look at projectile lists,
+ * balls, the guard arc and the slow field only look at projectile lists,
  * so this beam cannot be erased or slowed by them.
  */
 export interface EnemyLaser {

@@ -19,15 +19,16 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
       : 0;
   const shieldUp = hud.shieldMax > 0 && hud.shield >= hud.shieldMax;
   const armor = ARMORS[hud.armor];
-  // Orbit, field and overflow armors have no shield bar; their HUD line
-  // reports what they are doing instead (turn lock, slowed shots, banked HP).
+  // Guard, field and overflow armors have no shield bar; their HUD line
+  // reports what they are doing instead (guard up, slowed shots, banked HP).
   const showArmorLine =
-    armor.orb !== undefined || armor.field !== undefined || armor.overheal !== undefined;
-  const armorLocked = hud.armorLock > 0;
-  const armorStatus = armor.orb
-    ? armorLocked
-      ? `过载 ${hud.armorLock.toFixed(1)}s`
-      : '就绪'
+    armor.guard !== undefined ||
+    armor.field !== undefined ||
+    armor.overheal !== undefined;
+  const armorStatus = armor.guard
+    ? hud.guardUp
+      ? '举盾'
+      : '收盾'
     : armor.field
       ? hud.slowCount > 0
         ? `${hud.slowCount} 发减速`
@@ -122,7 +123,7 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
             <div className="armor-row">
               <span className="hud-label">ARMOR</span>
               <strong style={{ color: armor.color }}>{armor.name}</strong>
-              <em className={armorLocked ? 'is-locked' : ''}>{armorStatus}</em>
+              <em className={hud.guardUp ? 'is-guard' : ''}>{armorStatus}</em>
             </div>
           )}
           {hud.shieldMax > 0 && (
