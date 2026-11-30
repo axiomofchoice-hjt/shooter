@@ -35,6 +35,7 @@ export function Minimap({ hud }: { hud: HudSnapshot }) {
           // One class per cell: a room never mixes two colours.
           let kind = '';
           if (room.id === hud.room) kind = ' is-current';
+          else if (room.id === hud.shopRoom) kind = ' is-shop';
           else if (room.kind === 'portal') {
             kind = hud.portalActive ? ' is-portal is-lit' : ' is-portal';
           } else if (room.kind === 'special') kind = ' is-special';

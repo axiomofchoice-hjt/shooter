@@ -29,6 +29,7 @@ import type { GameWorld } from '../core/world';
 import type { EnemyKind } from '../types';
 import { ENEMY_LABELS, isArenaMode } from '../types';
 import { spawnBurst } from './fx';
+import { refreshShop, updateShop } from './shop';
 import { clearFunnels } from './funnels';
 import { emitHud } from './hud';
 import { resetInputState } from './input';
@@ -149,6 +150,9 @@ function resetRunState(world: GameWorld) {
   world.floor = 1;
   world.roomIndex = 0;
   world.roomCleared = Array.from({ length: ROOM_COUNT }, () => false);
+  world.shopRoom = null;
+  world.shopStock = [];
+  world.shopDenyTimer = 0;
   world.encounterActive = false;
   world.spawnQueue = [];
   world.spawnTimer = 0;
@@ -257,6 +261,9 @@ export function beginRun(world: GameWorld) {
   world.floor = 1;
   world.roomIndex = 0;
   world.roomCleared = Array.from({ length: ROOM_COUNT }, () => false);
+  world.shopRoom = null;
+  world.shopStock = [];
+  world.shopDenyTimer = 0;
   world.encounterActive = false;
   world.spawnQueue = [];
   world.spawnTimer = 0;
@@ -270,10 +277,12 @@ export function beginRun(world: GameWorld) {
   };
   world.sfx.play('wave');
   spawnDummy(world);
+  refreshShop(world);
   emitHud(world, true);
 }
 
 export function updateDungeon(world: GameWorld, dt: number) {
+  updateShop(world, dt);
   if (world.roomIndex === START_ROOM) updateDummy(world, dt);
   if (world.encounterActive) {
     updateEncounter(world, dt);
@@ -476,6 +485,7 @@ function nextFloor(world: GameWorld) {
     color: '#c08bff',
   };
   buildDecorations(world);
+  refreshShop(world);
   world.sfx.play('clear');
   emitHud(world, true);
 }

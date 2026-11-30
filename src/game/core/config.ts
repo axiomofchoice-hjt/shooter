@@ -30,6 +30,16 @@ export const ROOM_REWARD = {
   radius: 40,
 } as const;
 
+export const SHOP = {
+  /** HP restored by the medkit on the shelf. */
+  medkitHeal: 25,
+  /** Prices are flat; the shop stocks one medkit and two random guns. */
+  medkitPrice: 10,
+  weaponPrice: 18,
+  /** How close the hull must be to a pedestal to buy it. */
+  radius: 42,
+} as const;
+
 export const AUTOAIM_RANGE = 1400;
 
 // Camera framing is the same on every device: the view keeps roughly one

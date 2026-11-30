@@ -217,7 +217,7 @@ function drawRoomNumber(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(
-    roomNumber(room.id),
+    world.shopRoom === room.id ? '¥' : roomNumber(room.id),
     (rect.left + rect.right) / 2,
     (rect.top + rect.bottom) / 2 + 8,
   );
@@ -231,6 +231,7 @@ function drawRoomLabel(
   accent: string,
 ) {
   if (isArenaMode(world.mode)) return;
+  const shop = world.shopRoom === room.id;
   const ctx = world.ctx;
   const x = (rect.left + rect.right) / 2;
   const y = rect.top + WALL_PAD + 34;
@@ -239,7 +240,11 @@ function drawRoomLabel(
   ctx.textBaseline = 'middle';
   ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillStyle = withAlpha(accent, 0.75);
-  ctx.fillText(`${room.code} · ${room.cn}`, x, y);
+  ctx.fillText(
+    shop ? 'SHOP · 商店' : `${room.code} · ${room.cn}`,
+    x,
+    y,
+  );
   ctx.strokeStyle = withAlpha(accent, 0.28);
   ctx.lineWidth = 1.2 / world.zoom;
   const line = 92;

@@ -636,6 +636,19 @@ export interface Decoration {
   phase: number;
 }
 
+/** One shelf slot in a special-room shop. */
+export interface ShopItem {
+  kind: 'medkit' | 'weapon';
+  /** Coins taken when the player steps up to the pedestal. */
+  price: number;
+  /** Pedestal position in world pixels. */
+  x: number;
+  y: number;
+  /** Gun on the shelf; absent for the medkit. */
+  weapon?: WeaponId;
+  sold: boolean;
+}
+
 export interface FloorMark {
   x: number;
   y: number;

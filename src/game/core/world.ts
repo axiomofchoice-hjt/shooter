@@ -1,6 +1,14 @@
 import { SoundFX } from '../audio';
-import type { ArmorId, EnemyKind, GameCallbacks, GameMode, TestEnemyKind, WeaponId } from '../types';
+import type {
+  ArmorId,
+  EnemyKind,
+  GameCallbacks,
+  GameMode,
+  TestEnemyKind,
+  WeaponId,
+} from '../types';
 import { DUNGEON_ARMOR } from '../armors';
+import type { ShopItem } from './entities';
 import { DUNGEON_LOADOUT } from '../weapons';
 import { PLAYER_START_ANGLE } from './config';
 import {
@@ -147,6 +155,11 @@ export class GameWorld {
   score = 0;
   /** Coins banked this run; room rewards are the only source for now. */
   gold = 0;
+  /** Special room turned into this floor's shop (null outside a dungeon). */
+  shopRoom: number | null = null;
+  shopStock: ShopItem[] = [];
+  /** Throttles the "not enough coins" / "HP full" floaters. */
+  shopDenyTimer = 0;
   kills = 0;
   combo = 0;
   comboTimer = 0;

@@ -765,6 +765,12 @@ svg {
   fill: rgba(255, 209, 102, 0.22);
 }
 
+/* The floor's shop gets a brighter gold cell so it stands out from the
+   empty special rooms. */
+.map-room.is-shop {
+  fill: rgba(255, 196, 77, 0.8);
+}
+
 .map-room.is-current {
   fill: rgba(95, 246, 255, 0.85);
 }

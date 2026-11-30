@@ -53,6 +53,8 @@ export function emitHud(world: GameWorld, force = false) {
     comboTime: world.comboTimer,
     kills: world.kills,
     gold: world.gold,
+    shopRoom: world.shopRoom,
+    shopRemaining: world.shopStock.filter((item) => !item.sold).length,
     muted: world.sfx.muted,
     dodgeCooldown: clamp(world.dodgeCooldown / DODGE_COOLDOWN, 0, 1),
     bossHp,

@@ -112,6 +112,10 @@ export interface HudSnapshot {
   kills: number;
   /** Coins picked up from room rewards this run. */
   gold: number;
+  /** Special room holding this floor's shop, or null outside the dungeon. */
+  shopRoom: number | null;
+  /** Shop slots not sold yet. */
+  shopRemaining: number;
   muted: boolean;
   dodgeCooldown: number;
   bossHp: number;
@@ -168,6 +172,8 @@ export const INITIAL_HUD: HudSnapshot = {
   comboTime: 0,
   kills: 0,
   gold: 0,
+  shopRoom: null,
+  shopRemaining: 0,
   muted: false,
   dodgeCooldown: 0,
   bossHp: 0,

@@ -411,8 +411,8 @@ export function drawPickups(world: GameWorld) {
   }
 }
 
-/** Medkit: the green cross box the dungeon has always used. */
-function drawMedkitPickup(world: GameWorld, color: string) {
+/** Medkit icon, centred on the current origin. */
+export function drawMedkitIcon(world: GameWorld, color: string) {
   const ctx = world.ctx;
   ctx.fillStyle = 'rgba(8, 24, 18, 0.95)';
   ctx.strokeStyle = color;
@@ -458,9 +458,11 @@ function drawGoldPickup(world: GameWorld, pickup: Pickup, color: string) {
   drawPickupLabel(world, `+${pickup.amount ?? 0}`, color);
 }
 
-/** New gun: a hexagon in the weapon's colour, its tag underneath. */
-function drawWeaponPickup(world: GameWorld, pickup: Pickup, color: string) {
-  if (!pickup.weapon) return;
+/**
+ * Gun icon, centred on the current origin. The shop and the dropped reward
+ * share the same hexagon so a gun reads the same wherever it appears.
+ */
+export function drawWeaponIcon(world: GameWorld, color: string) {
   const ctx = world.ctx;
   ctx.fillStyle = 'rgba(8, 16, 24, 0.95)';
   ctx.strokeStyle = color;
@@ -481,7 +483,16 @@ function drawWeaponPickup(world: GameWorld, pickup: Pickup, color: string) {
   ctx.fillRect(-8, -3.2, 13, 4);
   ctx.fillRect(-8, -3.2, 4.4, 7.4);
   ctx.fillRect(1.6, 0.8, 4, 6.4);
+}
+
+function drawWeaponPickup(world: GameWorld, pickup: Pickup, color: string) {
+  if (!pickup.weapon) return;
+  drawWeaponIcon(world, color);
   drawPickupLabel(world, WEAPONS[pickup.weapon].tag, color);
+}
+
+function drawMedkitPickup(world: GameWorld, color: string) {
+  drawMedkitIcon(world, color);
 }
 
 function drawPickupLabel(world: GameWorld, text: string, color: string) {

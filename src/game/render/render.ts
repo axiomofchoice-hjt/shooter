@@ -27,6 +27,7 @@ import {
   drawWeaponRange,
 } from './props';
 import { drawBackdrop, drawFloor } from './scene';
+import { drawShop } from './shop';
 import { drawOrbs, drawTurrets } from './turrets';
 import {
   drawArcs,
@@ -57,6 +58,7 @@ export function render(world: GameWorld) {
   ctx.translate(-world.camera.x, -world.camera.y);
 
   drawFloor(world);
+  drawShop(world);
   drawWeaponRange(world);
   drawBomberShadows(world);
   drawPortal(world);
