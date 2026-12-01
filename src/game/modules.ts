@@ -149,7 +149,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
   },
   dodge: {
     id: 'dodge',
-    name: '闪避模块',
+    name: '闪避双发模块',
     tag: 'DASH',
     color: '#c8a2ff',
     description: `暴击率 +25%，闪避动作结束后 ${DOUBLE_SHOT_WINDOW} 秒内首次开火追加一次攻击（间隔 ${DOUBLE_SHOT_INTERVAL} 秒；武器冷却低于 ${DOUBLE_SHOT_MIN_COOLDOWN} 秒时无效）`,
