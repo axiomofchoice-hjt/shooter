@@ -69,6 +69,7 @@ function createPlayer(world: GameWorld): Player {
     module: world.module,
     critMisses: 0,
     executeCooldown: 0,
+    emberCooldown: 0,
     dodgeShotWindow: 0,
     multiShotCount: 0,
     coopRounds: 0,

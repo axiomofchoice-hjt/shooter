@@ -7,6 +7,7 @@ import {
   MODULES,
   moduleAoe,
   moduleCoop,
+  moduleEmber,
   moduleExecute,
 } from '../modules';
 import { PLAYER_COLOR } from '../core/config';
@@ -20,6 +21,7 @@ import { fireCoopShot } from './coopModule';
 import { emitHud } from './hud';
 import { resetInputState } from './input';
 import { dropRoomReward } from './pickups';
+import { spawnEmberRing } from './hazards';
 import { WEAPONS } from '../weapons';
 import { countCleared } from './world';
 
@@ -237,6 +239,17 @@ export function damageEnemy(
     else world.player.critMisses += 1;
   }
   const dealt = crit ? damage * (1 + critInfo.bonus) : damage;
+  // Ember module: a crit leaves a burning ring where it landed. The ring is
+  // sized from this hit's damage (so heavier and doubled crits burn wider),
+  // and the shared cooldown keeps a fast gun from carpeting the floor.
+  // Module effects come in `plain`, so their own damage never drops a ring.
+  if (!plain && crit) {
+    const ember = moduleEmber(world.player.module);
+    if (ember && world.player.emberCooldown <= 0) {
+      world.player.emberCooldown = ember.cooldown;
+      spawnEmberRing(world, hitX, hitY, dealt, ember);
+    }
+  }
   if (enemy.dummy) {
     damageDummy(world, enemy, dealt, hitX, hitY, quiet, crit);
     return;

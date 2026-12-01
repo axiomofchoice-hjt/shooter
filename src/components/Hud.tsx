@@ -27,6 +27,10 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
   const executeText = execute
     ? ` · 处决 ${hud.executeCooldown > 0 ? `${Math.max(0.1, hud.executeCooldown).toFixed(1)}s` : '就绪'}`
     : '';
+  const ember = moduleSpec?.ember;
+  const emberText = ember
+    ? ` · 火圈 ${hud.emberCooldown > 0 ? `${Math.max(0.1, hud.emberCooldown).toFixed(1)}s` : '就绪'}`
+    : '';
   const doubleShot = moduleSpec?.doubleShot;
   const dodgeEligible =
     doubleShot !== undefined &&
@@ -168,7 +172,7 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
             >
               {moduleSpec?.name ?? '空'}
             </strong>
-            <em>{`暴击 ${Math.round(hud.critChance * 100)}% · x${hud.critMult.toFixed(1)}${showRange ? ` · 射程 +${moduleRange}` : ''}${executeText}${dodgeText}${speedText}`}</em>
+            <em>{`暴击 ${Math.round(hud.critChance * 100)}% · x${hud.critMult.toFixed(1)}${showRange ? ` · 射程 +${moduleRange}` : ''}${executeText}${emberText}${dodgeText}${speedText}`}</em>
           </div>
           <div className="score-row">
             <span className="hud-label">SCORE</span>

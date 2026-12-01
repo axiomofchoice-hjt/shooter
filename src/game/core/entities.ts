@@ -22,6 +22,8 @@ export interface Player {
   critMisses: number;
   /** Execute module cooldown, in seconds; 0 means ready. */
   executeCooldown: number;
+  /** Ember module cooldown, in seconds; 0 means the next crit leaves a ring. */
+  emberCooldown: number;
   /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
   dodgeShotWindow: number;
   /** Attacks since the multi-shot module last released its side arrows. */
@@ -574,6 +576,11 @@ export interface FireRing {
   color: string;
   /** True for enemy fire: ticks damage the player and sentries, not enemies. */
   hostile?: boolean;
+  /**
+   * True for the ember module's ring: its burn is fixed damage that never
+   * crits, executes or triggers other modules, so rings cannot chain.
+   */
+  plain?: boolean;
 }
 
 // One chain-lightning zap, kept briefly so the bolt can be drawn.

@@ -82,6 +82,23 @@ export interface ModuleSpec {
     /** Boss chip damage as a fraction of the boss's max HP. */
     bossDamage: number;
   };
+  /** Burning ring left where a crit landed; its size follows the hit. */
+  ember?: {
+    /** Seconds between rings. */
+    cooldown: number;
+    /** Smallest ring radius, in world px. */
+    radiusMin: number;
+    /** Radius added per point of damage dealt by the crit. */
+    radiusPerDamage: number;
+    /** Largest ring radius, in world px. */
+    radiusMax: number;
+    /** Seconds the ring keeps burning. */
+    life: number;
+    /** Seconds between burn ticks. */
+    tickInterval: number;
+    /** Fixed damage per tick, applied without any player bonus. */
+    tickDamage: number;
+  };
 }
 
 /** Flat attack speed shared by utility modules without a crit bonus. */
@@ -122,6 +139,18 @@ export const MULTI_SHOT_DAMAGE = 3;
 export const MULTI_SHOT_RADIUS = 3;
 export const MULTI_SHOT_LIFE = 0.9;
 
+/** Ember ring colour, shared by the module and its rings. */
+export const EMBER_RING_COLOR = '#ff7a3c';
+
+/** Ember module: ring size follows the damage of the crit that dropped it. */
+export const EMBER_COOLDOWN = 1;
+export const EMBER_RADIUS_MIN = 48;
+export const EMBER_RADIUS_PER_DAMAGE = 3;
+export const EMBER_RADIUS_MAX = 140;
+export const EMBER_LIFE = 2.2;
+export const EMBER_TICK_INTERVAL = 0.4;
+export const EMBER_TICK_DAMAGE = 2;
+
 /** Dodge module: window after the dash, burst gap, and the fast-gun cutoff. */
 export const DOUBLE_SHOT_WINDOW = 1;
 export const DOUBLE_SHOT_INTERVAL = 0.2;
@@ -159,6 +188,24 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       window: DOUBLE_SHOT_WINDOW,
       interval: DOUBLE_SHOT_INTERVAL,
       minCooldown: DOUBLE_SHOT_MIN_COOLDOWN,
+    },
+  },
+  ember: {
+    id: 'ember',
+    name: '火圈模块',
+    tag: 'EMBER',
+    color: EMBER_RING_COLOR,
+    description: `暴击率 +25%，暴击命中时在命中处留下火圈，半径随本次伤害提升（${EMBER_RADIUS_MIN}~${EMBER_RADIUS_MAX}px）；持续 ${EMBER_LIFE} 秒，每 ${EMBER_TICK_INTERVAL} 秒灼烧 ${EMBER_TICK_DAMAGE} 点（不吃任何加成），冷却 ${EMBER_COOLDOWN} 秒`,
+    critChance: 0.25,
+    critDamage: 0,
+    ember: {
+      cooldown: EMBER_COOLDOWN,
+      radiusMin: EMBER_RADIUS_MIN,
+      radiusPerDamage: EMBER_RADIUS_PER_DAMAGE,
+      radiusMax: EMBER_RADIUS_MAX,
+      life: EMBER_LIFE,
+      tickInterval: EMBER_TICK_INTERVAL,
+      tickDamage: EMBER_TICK_DAMAGE,
     },
   },
   shock: {
@@ -249,6 +296,7 @@ export const ALL_MODULES: ModuleId[] = [
   'scope',
   'execute',
   'dodge',
+  'ember',
   'shock',
   'multi',
   'coop',
@@ -344,6 +392,11 @@ export function moduleDoubleShot(module: ModuleId | null | undefined) {
 /** Execute rules for the equipped module, or null when it has none. */
 export function moduleExecute(module: ModuleId | null | undefined) {
   return module ? MODULES[module].execute ?? null : null;
+}
+
+/** Ember-ring rules for the equipped module, or null. */
+export function moduleEmber(module: ModuleId | null | undefined) {
+  return module ? MODULES[module].ember ?? null : null;
 }
 
 /**

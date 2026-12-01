@@ -53,6 +53,7 @@ export type ModuleId =
   | 'scope'
   | 'execute'
   | 'dodge'
+  | 'ember'
   | 'shock'
   | 'multi'
   | 'coop'
@@ -120,6 +121,8 @@ export interface HudSnapshot {
   critMult: number;
   /** Seconds until the execute module is ready again; 0 when ready. */
   executeCooldown: number;
+  /** Seconds until the ember module can drop its next crit ring; 0 when ready. */
+  emberCooldown: number;
   /** Remaining dodge double-shot window, in seconds. */
   dodgeWindow: number;
   /** Attack-speed bonus from the equipped module, as a 0..0.02 fraction. */
@@ -192,6 +195,7 @@ export const INITIAL_HUD: HudSnapshot = {
   critChance: 0.25,
   critMult: 1.5,
   executeCooldown: 0,
+  emberCooldown: 0,
   dodgeWindow: 0,
   attackSpeed: 0,
   guardUp: false,

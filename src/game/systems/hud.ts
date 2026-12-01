@@ -44,6 +44,7 @@ export function emitHud(world: GameWorld, force = false) {
     critChance: critChanceWithPity(crit.chance, world.player.critMisses),
     critMult: 1 + crit.bonus,
     executeCooldown: world.player.executeCooldown,
+    emberCooldown: world.player.emberCooldown,
     dodgeWindow: world.player.dodgeShotWindow,
     attackSpeed: moduleAttackSpeed(world.player.module),
     guardUp: world.player.guardUp,
