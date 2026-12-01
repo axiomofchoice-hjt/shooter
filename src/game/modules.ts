@@ -16,7 +16,7 @@ export interface ModuleSpec {
   critChance: number;
   /** Added crit damage bonus, as a 0..1 fraction (0.5 = +50%). */
   critDamage: number;
-  /** Flat attack speed, as a 0..1 fraction; utility modules use 2%. */
+  /** Flat attack speed, as a 0..1 fraction; the effect modules use 2%. */
   attackSpeed?: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
@@ -101,7 +101,7 @@ export interface ModuleSpec {
   };
 }
 
-/** Flat attack speed shared by utility modules without a crit bonus. */
+/** Flat attack speed shared by the effect modules (shock, multi, coop, aoe). */
 export const MODULE_ATTACK_SPEED = 0.02;
 
 /** Fixed scope reach, shared by the spec and its description. */
@@ -171,8 +171,8 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '望远镜模块',
     tag: 'LENS',
     color: '#8fe3ff',
-    description: `暴击率 +25%，有射程武器的攻击范围 +${SCOPE_RANGE_BONUS}px`,
-    critChance: 0.25,
+    description: `有射程武器的攻击范围 +${SCOPE_RANGE_BONUS}px`,
+    critChance: 0,
     critDamage: 0,
     rangeBonus: SCOPE_RANGE_BONUS,
   },
