@@ -169,8 +169,8 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '暴击模块',
     tag: 'CRIT',
     color: '#ffd166',
-    description: '暴击率 +25%，暴击伤害 +50%',
-    critChance: 0.25,
+    description: '暴击率 +10%，暴击伤害 +50%',
+    critChance: 0.1,
     critDamage: 0.5,
   },
   scope: {
@@ -188,8 +188,8 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '闪避双发模块',
     tag: 'DASH',
     color: '#c8a2ff',
-    description: `暴击率 +25%，闪避动作结束后 ${DOUBLE_SHOT_WINDOW} 秒内首次开火追加一次攻击（间隔 ${DOUBLE_SHOT_INTERVAL} 秒；武器冷却低于 ${DOUBLE_SHOT_MIN_COOLDOWN} 秒时无效）`,
-    critChance: 0.25,
+    description: `暴击率 +10%，闪避动作结束后 ${DOUBLE_SHOT_WINDOW} 秒内首次开火追加一次攻击（间隔 ${DOUBLE_SHOT_INTERVAL} 秒；武器冷却低于 ${DOUBLE_SHOT_MIN_COOLDOWN} 秒时无效）`,
+    critChance: 0.1,
     critDamage: 0,
     doubleShot: {
       window: DOUBLE_SHOT_WINDOW,
@@ -287,8 +287,8 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '处决模块',
     tag: 'EXEC',
     color: '#ff5d6c',
-    description: `暴击率 +25%，子弹命中后目标剩余血量低于该发伤害的 ${EXECUTE_HIT_MULTIPLIER} 倍就处决小怪（暴击后的伤害也算）；BOSS 放宽到 ${EXECUTE_BOSS_HIT_MULTIPLIER} 倍，但改为扣 ${Math.round(EXECUTE_BOSS_DAMAGE * 100)}% 最大生命（冷却 ${EXECUTE_COOLDOWN} 秒）`,
-    critChance: 0.25,
+    description: `暴击率 +10%，子弹命中后目标剩余血量低于该发伤害的 ${EXECUTE_HIT_MULTIPLIER} 倍就处决小怪（暴击后的伤害也算）；BOSS 放宽到 ${EXECUTE_BOSS_HIT_MULTIPLIER} 倍，但改为扣 ${Math.round(EXECUTE_BOSS_DAMAGE * 100)}% 最大生命（冷却 ${EXECUTE_COOLDOWN} 秒）`,
+    critChance: 0.1,
     critDamage: 0,
     execute: {
       hitMultiplier: EXECUTE_HIT_MULTIPLIER,
