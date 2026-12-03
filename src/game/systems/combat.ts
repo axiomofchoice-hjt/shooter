@@ -4,7 +4,7 @@ import type { Bullet, Enemy, EnemyBullet } from '../core/entities';
 import { SCORCH_RING_SPACING } from '../core/config';
 import { TAU, angleDelta, clamp, dist, segmentCircleHit } from '../core/math';
 import type { GameWorld } from '../core/world';
-import { moduleAoe } from '../modules';
+import { areaRadiusScale, moduleAoe } from '../modules';
 import { TURRET } from '../weapons';
 import {
   damageEnemy,
@@ -534,10 +534,11 @@ function detonateBlast(
   color: string,
   excludeId?: number,
 ) {
+  const radius = blast.radius * areaRadiusScale(world.player.module);
   world.shockwaves.push({
     x,
     y,
-    maxRadius: blast.radius * 1.2,
+    maxRadius: radius * 1.2,
     life: 0.3,
     maxLife: 0.3,
     color,
@@ -550,7 +551,7 @@ function detonateBlast(
   for (const enemy of world.enemies) {
     if (enemy.dead || enemy.id === excludeId) continue;
     if (outOfRoom(world, enemy.x, enemy.y, 0)) continue;
-    if (dist(x, y, enemy.x, enemy.y) > blast.radius + enemy.radius) continue;
+    if (dist(x, y, enemy.x, enemy.y) > radius + enemy.radius) continue;
     damageEnemy(world, enemy, blast.damage, enemy.x, enemy.y, true);
     spawnBurst(world, enemy.x, enemy.y, color, 5, 130, 0.25);
   }
@@ -571,10 +572,11 @@ function detonateShock(
 ) {
   const shock = bullet.shock;
   if (!shock) return;
+  const radius = shock.blastRadius * areaRadiusScale(world.player.module);
   world.shockwaves.push({
     x,
     y,
-    maxRadius: shock.blastRadius * 1.2,
+    maxRadius: radius * 1.2,
     life: 0.5,
     maxLife: 0.5,
     color: bullet.color,
@@ -589,7 +591,7 @@ function detonateShock(
     // Do not reach through a wall into the neighbouring room.
     if (outOfRoom(world, enemy.x, enemy.y, 0)) continue;
     const distance = dist(x, y, enemy.x, enemy.y);
-    if (distance > shock.blastRadius + enemy.radius) continue;
+    if (distance > radius + enemy.radius) continue;
     damageEnemy(
       world,
       enemy,
@@ -602,7 +604,7 @@ function detonateShock(
     );
     const resistance = knockbackResistance(enemy);
     const falloff =
-      1 - clamp(distance / (shock.blastRadius + enemy.radius), 0, 1) * 0.55;
+      1 - clamp(distance / (radius + enemy.radius), 0, 1) * 0.55;
     const angle =
       distance > 0.001 ? Math.atan2(enemy.y - y, enemy.x - x) : 0;
     const push = shock.knockback * falloff * resistance;

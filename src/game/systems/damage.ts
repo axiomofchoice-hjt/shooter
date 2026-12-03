@@ -3,6 +3,7 @@
 import { armorOf } from '../armors';
 import {
   advanceCritPity,
+  areaRadiusScale,
   critChanceWithPity,
   critStats,
   MODULES,
@@ -184,10 +185,11 @@ export function triggerAoe(world: GameWorld, enemy: Enemy) {
   const x = enemy.x;
   const y = enemy.y;
   const color = MODULES.aoe.color;
+  const radius = aoe.radius * areaRadiusScale(world.player.module);
   world.shockwaves.push({
     x,
     y,
-    maxRadius: aoe.radius * 1.12,
+    maxRadius: radius * 1.12,
     life: 0.36,
     maxLife: 0.36,
     color,
@@ -199,7 +201,7 @@ export function triggerAoe(world: GameWorld, enemy: Enemy) {
 
   for (const other of world.enemies) {
     if (other.dead) continue;
-    if (Math.hypot(other.x - x, other.y - y) > aoe.radius + other.radius) {
+    if (Math.hypot(other.x - x, other.y - y) > radius + other.radius) {
       continue;
     }
     damageEnemy(

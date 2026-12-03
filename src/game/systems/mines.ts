@@ -3,6 +3,7 @@
 import type { Bullet, Enemy, Mine } from '../core/entities';
 import { TAU, clamp, dist } from '../core/math';
 import type { GameWorld } from '../core/world';
+import { areaRadiusScale } from '../modules';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
 import { roomBounds } from './world';
@@ -109,10 +110,12 @@ function findTrigger(world: GameWorld, mine: Mine) {
  * falloff toward the edge so the trigger target always takes the full value.
  */
 function detonateMine(world: GameWorld, mine: Mine, trigger: Enemy) {
+  const blastRadius =
+    mine.blastRadius * areaRadiusScale(world.player.module);
   world.shockwaves.push({
     x: mine.x,
     y: mine.y,
-    maxRadius: mine.blastRadius * 1.25,
+    maxRadius: blastRadius * 1.25,
     life: 0.32,
     maxLife: 0.32,
     color: mine.color,
@@ -125,11 +128,11 @@ function detonateMine(world: GameWorld, mine: Mine, trigger: Enemy) {
   for (const enemy of world.enemies) {
     if (enemy.dead) continue;
     const distance = dist(mine.x, mine.y, enemy.x, enemy.y);
-    if (distance > mine.blastRadius + enemy.radius) continue;
+    if (distance > blastRadius + enemy.radius) continue;
     const falloff =
       enemy.id === trigger.id
         ? 1
-        : 1 - clamp(distance / (mine.blastRadius + enemy.radius), 0, 1) * 0.6;
+        : 1 - clamp(distance / (blastRadius + enemy.radius), 0, 1) * 0.6;
     damageEnemy(world, enemy, mine.blastDamage * falloff, enemy.x, enemy.y, true);
   }
 }

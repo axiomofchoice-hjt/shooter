@@ -7,6 +7,7 @@ import {
 import type { Bomb, Bomber, FireRing, StormDart } from '../core/entities';
 import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
+import { areaRadiusScale } from '../modules';
 import type { WeaponSpec } from '../weapons';
 import { TURRET } from '../weapons';
 import { damageEnemy, damageTurret, playerHit } from './damage';
@@ -310,10 +311,12 @@ function dropBomb(world: GameWorld, bomber: Bomber, x: number, y: number) {
 
 function explodeBomb(world: GameWorld, bomb: Bomb) {
   const spec = bomb.spec;
+  const scale = areaRadiusScale(world.player.module);
+  const blastRadius = spec.blastRadius * scale;
   world.shockwaves.push({
     x: bomb.x,
     y: bomb.y,
-    maxRadius: spec.blastRadius * 1.25,
+    maxRadius: blastRadius * 1.25,
     life: 0.42,
     maxLife: 0.42,
     color: '#ffb35c',
@@ -323,7 +326,7 @@ function explodeBomb(world: GameWorld, bomb: Bomb) {
 
   for (const enemy of world.enemies) {
     if (enemy.dead) continue;
-    if (dist(bomb.x, bomb.y, enemy.x, enemy.y) > spec.blastRadius + enemy.radius) {
+    if (dist(bomb.x, bomb.y, enemy.x, enemy.y) > blastRadius + enemy.radius) {
       continue;
     }
     damageEnemy(world, enemy, spec.blastDamage, enemy.x, enemy.y);
@@ -332,7 +335,7 @@ function explodeBomb(world: GameWorld, bomb: Bomb) {
   world.fireRings.push({
     x: bomb.x,
     y: bomb.y,
-    radius: spec.ringRadius,
+    radius: spec.ringRadius * scale,
     life: spec.ringLife,
     maxLife: spec.ringLife,
     // The blast already hit at t=0; the first burn tick comes one interval

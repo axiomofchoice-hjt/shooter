@@ -8,7 +8,7 @@ import {
 } from '../core/config';
 import { TAU, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
-import { EMBER_RING_COLOR } from '../modules';
+import { EMBER_RING_COLOR, areaRadiusScale } from '../modules';
 import type { ModuleSpec } from '../modules';
 import { spawnBurst } from './fx';
 
@@ -53,11 +53,12 @@ export function spawnEmberRing(
   damage: number,
   spec: NonNullable<ModuleSpec['ember']>,
 ) {
-  const radius = clamp(
-    spec.radiusMin + damage * spec.radiusPerDamage,
-    spec.radiusMin,
-    spec.radiusMax,
-  );
+  const radius =
+    clamp(
+      spec.radiusMin + damage * spec.radiusPerDamage,
+      spec.radiusMin,
+      spec.radiusMax,
+    ) * areaRadiusScale(world.player.module);
   world.fireRings.push({
     x,
     y,
