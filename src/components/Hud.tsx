@@ -39,10 +39,6 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
     doubleShot && dodgeEligible && hud.dodgeWindow > 0
       ? ` · 连击 ${hud.dodgeWindow.toFixed(1)}s`
       : '';
-  const speedText =
-    hud.attackSpeed > 0
-      ? ` · 攻速 +${(hud.attackSpeed * 100).toFixed(1)}%`
-      : '';
   // Guard, field and overflow armors have no shield bar; their HUD line
   // reports what they are doing instead (guard up, slowed shots, banked HP).
   const showArmorLine =
@@ -172,7 +168,7 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
             >
               {moduleSpec?.name ?? '空'}
             </strong>
-            <em>{`暴击 Lv${hud.critLevel} ${Math.round(hud.critChance * 100)}% · x${hud.critMult.toFixed(1)}${showRange ? ` · 射程 +${moduleRange}` : ''}${executeText}${emberText}${dodgeText}${speedText}`}</em>
+            <em>{`暴击 Lv${hud.critLevel} ${Math.round(hud.critChance * 100)}% · x${hud.critMult.toFixed(1)}${showRange ? ` · 射程 +${moduleRange}` : ''}${executeText}${emberText}${dodgeText}`}</em>
           </div>
           <div className="score-row">
             <span className="hud-label">SCORE</span>

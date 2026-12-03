@@ -1,7 +1,7 @@
-/** Per-firing module carriers: one bullet carries shock or circular burst. */
+/** Per-firing module carrier: one bullet carries the circular burst. */
 
 import type { GameWorld } from '../core/world';
-import { moduleAoe, moduleShock } from '../modules';
+import { moduleAoe } from '../modules';
 
 /**
  * Mark at most one bullet from the current firing as the carrier of each
@@ -15,12 +15,6 @@ export function markModuleCarriers(world: GameWorld, start: number) {
 
   const pick = () =>
     bullets[Math.floor(Math.random() * bullets.length)] ?? null;
-
-  const shock = moduleShock(world.player.module);
-  if (shock && Math.random() < shock.chance) {
-    const bullet = pick();
-    if (bullet) bullet.voltaic = true;
-  }
 
   const aoe = moduleAoe(world.player.module);
   if (aoe && Math.random() < aoe.chance) {

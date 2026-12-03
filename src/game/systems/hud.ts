@@ -6,11 +6,7 @@ import { clamp } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { EnemyKind, HudSnapshot, TestEnemyKind } from '../types';
 import { countCleared, portalUnlocked } from './world';
-import {
-  critChanceWithPity,
-  critStats,
-  moduleAttackSpeed,
-} from '../modules';
+import { critChanceWithPity, critStats } from '../modules';
 import { WEAPONS } from '../weapons';
 
 // ------------------------------------------------------------------ helpers
@@ -48,7 +44,6 @@ export function emitHud(world: GameWorld, force = false) {
     executeCooldown: world.player.executeCooldown,
     emberCooldown: world.player.emberCooldown,
     dodgeWindow: world.player.dodgeShotWindow,
-    attackSpeed: moduleAttackSpeed(world.player.module),
     guardUp: world.player.guardUp,
     slowCount: world.player.fieldCount,
     maxHpBonus: world.player.healBonus,

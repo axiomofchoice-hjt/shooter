@@ -8,7 +8,6 @@ import type { WeaponSpec } from '../weapons';
 import { TURRET, WEAPONS } from '../weapons';
 import {
   canDoubleShot,
-  moduleAttackSpeed,
   moduleDoubleShot,
   moduleRangeBonus,
 } from '../modules';
@@ -35,7 +34,6 @@ export function firePlayerBullet(
   const player = world.player;
   const weapon = WEAPONS[player.weapon];
   if (!bonus) armDodgeDoubleShot(player, weapon);
-  const attackSpeed = moduleAttackSpeed(player.module);
   // Each slot cools down on its own timer, so switching never inherits the
   // previous slot's remaining cooldown, even between two copies of one gun.
   // The bomber keeps its long recharge on a separate timer; this short
@@ -44,7 +42,7 @@ export function firePlayerBullet(
   if (spendCooldown) {
     player.weaponCooldowns[player.weaponSlot] = weapon.bomber
       ? 0.25
-      : weapon.cooldown / (1 + attackSpeed);
+      : weapon.cooldown;
   }
   if (spendCooldown && weapon.bomber) {
     world.bomberCooldown = weapon.cooldown;

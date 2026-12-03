@@ -26,7 +26,6 @@ export type WeaponId =
   | 'seeker'
   | 'flamer'
   | 'arc'
-  | 'shock'
   | 'storm'
   | 'laser'
   | 'carom'
@@ -35,6 +34,7 @@ export type WeaponId =
   | 'summoner'
   | 'recycler'
   | 'bomber'
+  | 'shock'
   | 'barrage'
   | 'volley'
   | 'funnel'
@@ -54,7 +54,6 @@ export type ModuleId =
   | 'execute'
   | 'dodge'
   | 'ember'
-  | 'shock'
   | 'multi'
   | 'heavy'
   | 'coop'
@@ -128,8 +127,6 @@ export interface HudSnapshot {
   emberCooldown: number;
   /** Remaining dodge double-shot window, in seconds. */
   dodgeWindow: number;
-  /** Attack-speed bonus from the equipped module, as a 0..0.02 fraction. */
-  attackSpeed: number;
   /** Movement-direction guard is currently up (guard armor only). */
   guardUp: boolean;
   /** Hostile projectiles currently crawling inside the slow field. */
@@ -201,7 +198,6 @@ export const INITIAL_HUD: HudSnapshot = {
   executeCooldown: 0,
   emberCooldown: 0,
   dodgeWindow: 0,
-  attackSpeed: 0,
   guardUp: false,
   slowCount: 0,
   maxHpBonus: 0,

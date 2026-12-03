@@ -216,8 +216,6 @@ export interface Bullet {
   round?: ShotRound;
   /** Cooperative-funnel shot: fixed damage, no crit, execute or other bonuses. */
   plain?: boolean;
-  /** Shock-module carrier: this player bullet zaps on its first hit. */
-  voltaic?: boolean;
   /** Circular-burst carrier: this player bullet bursts on its first hit. */
   aoeCarrier?: boolean;
   /** Heavy-round module: this bullet was upgraded to a fixed damage. */

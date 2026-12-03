@@ -85,18 +85,15 @@ function drawHeavyRound(world: GameWorld, bullet: Bullet) {
 }
 
 /**
- * Halo on the one bullet carrying a module effect this firing. Shock uses two
- * white spokes (crackle); the circular burst uses four ticks on an orange ring.
+ * Halo on the one bullet carrying the circular burst this firing: four ticks
+ * on an orange ring.
  */
 function drawModuleCarrier(world: GameWorld, bullet: Bullet) {
-  const shock = bullet.voltaic === true;
-  const aoe = bullet.aoeCarrier === true;
-  if (!shock && !aoe) return;
+  if (!bullet.aoeCarrier) return;
   const ctx = world.ctx;
-  const color = shock ? MODULES.shock.color : MODULES.aoe.color;
+  const color = MODULES.aoe.color;
   const radius = bullet.radius + 4;
-  const spin =
-    world.ambientTime * (shock ? 6 : 4) + bullet.x * 0.01 + bullet.y * 0.013;
+  const spin = world.ambientTime * 4 + bullet.x * 0.01 + bullet.y * 0.013;
   ctx.strokeStyle = withAlpha(color, 0.85);
   ctx.lineWidth = 1.2;
   ctx.beginPath();
@@ -106,7 +103,7 @@ function drawModuleCarrier(world: GameWorld, bullet: Bullet) {
   ctx.strokeStyle = withAlpha('#ffffff', 0.65);
   ctx.lineWidth = 1;
   ctx.beginPath();
-  const spokes = shock ? 2 : 4;
+  const spokes = 4;
   for (let i = 0; i < spokes; i++) {
     const angle = spin + (i / spokes) * TAU;
     const nx = Math.cos(angle);

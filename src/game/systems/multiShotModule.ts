@@ -1,7 +1,7 @@
 /** Multi-shot module: every Nth attack adds two straight side arrows. */
 
 import type { GameWorld } from '../core/world';
-import { MODULES, moduleMultiShot } from '../modules';
+import { MODULES, effectTriggerEvery, moduleMultiShot } from '../modules';
 import { spawnBurst } from './fx';
 
 /**
@@ -16,7 +16,9 @@ export function advanceMultiShot(world: GameWorld, offset: number) {
   if (!multi) return;
   const player = world.player;
   player.multiShotCount += 1;
-  if (player.multiShotCount < multi.every) return;
+  if (player.multiShotCount < effectTriggerEvery(multi.every, player.module)) {
+    return;
+  }
   player.multiShotCount = 0;
 
   const color = MODULES.multi.color;

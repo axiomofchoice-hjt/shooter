@@ -3,7 +3,7 @@
 import type { CoopDrone, Enemy } from '../core/entities';
 import { TAU, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
-import { MODULES, moduleCoop } from '../modules';
+import { MODULES, effectTriggerEvery, moduleCoop } from '../modules';
 import { spawnBurst } from './fx';
 import { roomBounds } from './world';
 
@@ -83,7 +83,9 @@ export function advanceCoopModule(world: GameWorld, firedProjectile: boolean) {
   if (!spec || !firedProjectile) return;
   const player = world.player;
   player.coopRounds += 1;
-  if (player.coopRounds < spec.every) return;
+  if (player.coopRounds < effectTriggerEvery(spec.every, player.module)) {
+    return;
+  }
   player.coopRounds = 0;
   player.coopCharged = true;
 }

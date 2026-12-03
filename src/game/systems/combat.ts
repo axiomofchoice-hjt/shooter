@@ -16,7 +16,6 @@ import { spawnBurst } from './fx';
 import { spawnHostileFireRing } from './hazards';
 import { plantMineRing } from './mines';
 import { registerSummonHit } from './turrets';
-import { triggerShockModule } from './shockModule';
 import { outOfRoom, roomBounds } from './world';
 
 // ------------------------------------------------------------------ bullets
@@ -348,11 +347,6 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
     if (bullet.hitIds.includes(enemy.id)) continue;
     if (enemy.id === bullet.ignoreId) continue;
 
-    // A charged bullet spends its charge on the first target it reaches, so
-    // piercing shots cannot zap the same crowd several times.
-    const zap = bullet.voltaic === true;
-    if (zap) bullet.voltaic = false;
-
     if (bullet.shock) {
       triggerCoopAnswer(world, enemy, bullet.round, bullet.plain);
       detonateShock(
@@ -363,7 +357,6 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
         bullet.round,
         bullet.plain,
       );
-      if (zap) triggerShockModule(world, enemy);
       if (bullet.aoeCarrier) {
         bullet.aoeCarrier = false;
         triggerAoe(world, enemy);
@@ -381,7 +374,6 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
       bullet.round,
       bullet.plain,
     );
-    if (zap) triggerShockModule(world, enemy);
     if (bullet.aoeCarrier) {
       bullet.aoeCarrier = false;
       triggerAoe(world, enemy);

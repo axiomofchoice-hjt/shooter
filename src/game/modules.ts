@@ -16,8 +16,8 @@ export interface ModuleSpec {
   critLevel?: number;
   /** Added crit damage bonus, as a 0..1 fraction (0.5 = +50%). */
   critDamage: number;
-  /** Flat attack speed, as a 0..1 fraction; the effect modules use 2%. */
-  attackSpeed?: number;
+  /** Adds one effect level; effect trigger cadence improves by one step. */
+  effectLevel?: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
   /** Circular burst carried by one bullet of a firing. */
@@ -52,18 +52,9 @@ export interface ModuleSpec {
     /** Weapons with a shorter cooldown do not get the second shot. */
     minCooldown: number;
   };
-  /** Electric shock on charged bullets: struck target plus its neighbour. */
-  shock?: {
-    /** Chance per firing that one bullet carries the charge. */
-    chance: number;
-    /** Radius around the struck target in which a neighbour is found. */
-    radius: number;
-    /** Fixed damage dealt to each target. */
-    damage: number;
-  };
   /** Extra straight arrows every Nth attack, angled off the aim line. */
   multiShot?: {
-    /** Attacks between volleys (the module's 2% attack speed is separate). */
+    /** Base attacks between volleys; the effect level shortens it. */
     every: number;
     /** Angle of each arrow to the left and right of the aim direction. */
     spread: number;
@@ -110,9 +101,6 @@ export interface ModuleSpec {
   };
 }
 
-/** Flat attack speed shared by the effect modules (shock, multi, coop, aoe). */
-export const MODULE_ATTACK_SPEED = 0.02;
-
 /** Fixed scope reach, shared by the spec and its description. */
 export const SCOPE_RANGE_BONUS = 80;
 
@@ -139,11 +127,6 @@ export const COOP_BULLET_LIFE = 1.4;
 export const AOE_CHANCE = 0.2;
 export const AOE_RADIUS = 80;
 export const AOE_DAMAGE = 4;
-
-/** Shock module: charge chance, chain radius and fixed damage. */
-export const SHOCK_CHANCE = 0.2;
-export const SHOCK_RADIUS = 220;
-export const SHOCK_DAMAGE = 3;
 
 /** Multi-shot module: volley cadence, spread and the fixed arrow profile. */
 export const MULTI_SHOT_EVERY = 5;
@@ -225,28 +208,14 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       tickDamage: EMBER_TICK_DAMAGE,
     },
   },
-  shock: {
-    id: 'shock',
-    name: '感电模块',
-    tag: 'ZAP',
-    color: '#7ddcff',
-    description: `每次开火 ${Math.round(SHOCK_CHANCE * 100)}% 概率让一颗子弹带电；命中后目标与 ${SHOCK_RADIUS}px 内最近的敌人同时受到 ${SHOCK_DAMAGE} 点感电伤害并连起电流，没有邻近敌人时只电击命中的目标`,
-    critDamage: 0,
-    attackSpeed: MODULE_ATTACK_SPEED,
-    shock: {
-      chance: SHOCK_CHANCE,
-      radius: SHOCK_RADIUS,
-      damage: SHOCK_DAMAGE,
-    },
-  },
   multi: {
     id: 'multi',
     name: '多重箭',
     tag: 'MULTI',
     color: '#a3ff5c',
-    description: `每 ${MULTI_SHOT_EVERY} 次开火，朝攻击方向左右各约 ${Math.round((MULTI_SHOT_SPREAD * 180) / Math.PI)}° 追加一支直线箭（固定 ${MULTI_SHOT_DAMAGE} 点伤害，箭矢不吃任何加成）`,
+    description: `特效等级 +1：每 ${MULTI_SHOT_EVERY - 1} 次开火，朝攻击方向左右各约 ${Math.round((MULTI_SHOT_SPREAD * 180) / Math.PI)}° 追加一支直线箭（固定 ${MULTI_SHOT_DAMAGE} 点伤害，箭矢不吃任何加成）`,
     critDamage: 0,
-    attackSpeed: MODULE_ATTACK_SPEED,
+    effectLevel: 1,
     multiShot: {
       every: MULTI_SHOT_EVERY,
       spread: MULTI_SHOT_SPREAD,
@@ -261,9 +230,9 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '重弹模块',
     tag: 'SLUG',
     color: HEAVY_COLOR,
-    description: `每 ${HEAVY_SHOT_EVERY} 次开火，随机让这一轮的一颗子弹伤害提升到 ${HEAVY_SHOT_DAMAGE} 点（子弹伤害已不低于 ${HEAVY_SHOT_DAMAGE} 时不生效；多弹丸武器随机挑一颗），重弹变大并带粉色光环`,
+    description: `特效等级 +1：每 ${HEAVY_SHOT_EVERY - 1} 次开火，随机让这一轮的一颗子弹伤害提升到 ${HEAVY_SHOT_DAMAGE} 点（子弹伤害已不低于 ${HEAVY_SHOT_DAMAGE} 时不生效；多弹丸武器随机挑一颗），重弹变大并带粉色光环`,
     critDamage: 0,
-    attackSpeed: MODULE_ATTACK_SPEED,
+    effectLevel: 1,
     heavyShot: {
       every: HEAVY_SHOT_EVERY,
       damage: HEAVY_SHOT_DAMAGE,
@@ -276,7 +245,6 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     color: '#ffb454',
     description: `每次开火 ${Math.round(AOE_CHANCE * 100)}% 概率让一颗子弹携带爆裂；该子弹命中时在命中位置触发半径 ${AOE_RADIUS} 的圆形范围伤害；固定 ${AOE_DAMAGE} 点，不吃任何加成`,
     critDamage: 0,
-    attackSpeed: MODULE_ATTACK_SPEED,
     aoe: {
       chance: AOE_CHANCE,
       radius: AOE_RADIUS,
@@ -288,9 +256,9 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '协同浮游炮',
     tag: 'COOP',
     color: '#7ef0d0',
-    description: `1 架圆形浮游炮在附近，近停远追；每 ${COOP_EVERY} 轮攻击后的第一次子弹命中触发一次，发射一颗无加成子弹；仅限弹丸`,
+    description: `1 架圆形浮游炮在附近，近停远追；特效等级 +1：每 ${COOP_EVERY - 1} 轮攻击后的第一次子弹命中触发一次，发射一颗无加成子弹；仅限弹丸`,
     critDamage: 0,
-    attackSpeed: MODULE_ATTACK_SPEED,
+    effectLevel: 1,
     coop: {
       every: COOP_EVERY,
       keepDistance: COOP_KEEP_DISTANCE,
@@ -324,7 +292,6 @@ export const ALL_MODULES: ModuleId[] = [
   'execute',
   'dodge',
   'ember',
-  'shock',
   'multi',
   'heavy',
   'coop',
@@ -395,19 +362,25 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
   );
 }
 
-/** Flat attack speed declared by this module, or 0 when it has none. */
-export function moduleAttackSpeed(module: ModuleId | null | undefined) {
-  return module ? (MODULES[module].attackSpeed ?? 0) : 0;
+/** Effect level: 1 base, +1 per effect module (multi, heavy, coop). */
+export function moduleEffectLevel(module: ModuleId | null | undefined) {
+  return module ? 1 + (MODULES[module].effectLevel ?? 0) : 1;
 }
 
-/** Setup copy with the flat module attack-speed line appended where relevant. */
+/**
+ * Trigger cadence after the effect-level step. Level 2 shortens a five-shot
+ * cadence to four; each further level shortens it by one more shot.
+ */
+export function effectTriggerEvery(
+  every: number,
+  module: ModuleId | null | undefined,
+) {
+  return Math.max(1, every - (moduleEffectLevel(module) - 1));
+}
+
+/** Setup copy of a module's description (no extra stat suffix). */
 export function moduleDescription(module: ModuleId | null | undefined) {
-  if (!module) return '';
-  const spec = MODULES[module];
-  const speed = moduleAttackSpeed(module);
-  return speed > 0
-    ? `${spec.description}；攻速 +${Math.round(speed * 100)}%`
-    : spec.description;
+  return module ? MODULES[module].description : '';
 }
 
 /** Circular-burst rules for the equipped module, or null. */
@@ -419,11 +392,6 @@ export function moduleAoe(module: ModuleId | null | undefined) {
 /** Cooperative-funnel rules for the equipped module, or null. */
 export function moduleCoop(module: ModuleId | null | undefined) {
   return module ? MODULES[module].coop ?? null : null;
-}
-
-/** Shock rules for the equipped module, or null. */
-export function moduleShock(module: ModuleId | null | undefined) {
-  return module ? MODULES[module].shock ?? null : null;
 }
 
 /** Multi-shot rules for the equipped module, or null. */
