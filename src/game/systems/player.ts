@@ -2,7 +2,6 @@
 
 import {
   AUTOAIM_RANGE,
-  CARDINAL_DIRS,
   DASH_SPEED,
   DASH_TIME,
   DODGE_COOLDOWN,
@@ -17,8 +16,8 @@ import {
   roomRect,
   type Direction,
 } from '../core/dungeon';
-import type { Enemy, Player } from '../core/entities';
-import { angleDelta, clamp, rand } from '../core/math';
+import type { Player } from '../core/entities';
+import { clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { isArenaMode } from '../types';
 import type { WeaponId } from '../types';
@@ -34,7 +33,14 @@ import { readMoveInput } from './input';
 import { updateOrbit } from './orbit';
 import { updatePartner } from './partner';
 import { removeDummy } from './spawn';
-import { firePlayerBullet, fireVolleyMissiles, weaponCooldown } from './weapons';
+import {
+  cancelBarrage,
+  firePlayerBullet,
+  fireVolleyMissiles,
+  startBarrage,
+  updateBarrage,
+  weaponCooldown,
+} from './weapons';
 import {
   clampCamera,
   findNearestEnemy,
@@ -356,7 +362,7 @@ function updateWalk(
   player.vy = moveY * speed;
 }
 
-/** Auto-aim, cardinal snapping and laser charge. */
+/** Auto-aim, suppression-burst heading lock and laser charge. */
 function updateAim(
   world: GameWorld,
   player: Player,
@@ -376,12 +382,14 @@ function updateAim(
       : equipped.recycle
         ? Infinity
         : AUTOAIM_RANGE;
-  world.autoTarget = findNearestEnemy(world, player.x, player.y, aimRange, true);
-  if (equipped.cardinal) {
-    // The orthogonal cannon snaps the hull itself to one of the four screen
-    // axes, so the ship and its muzzle agree.
-    world.cardinalAim = pickCardinalAngle(world, move);
-    player.angle = world.cardinalAim;
+  // A suppression burst holds the heading it opened on: no reticle, no turn,
+  // until the last bullet is out. Looking around resumes the moment it ends.
+  const barraging = world.barrageTime > 0;
+  world.autoTarget = barraging
+    ? null
+    : findNearestEnemy(world, player.x, player.y, aimRange, true);
+  if (barraging) {
+    player.angle = world.barrageAngle;
   } else if (world.autoTarget) {
     player.angle = Math.atan2(world.autoTarget.y - player.y, world.autoTarget.x - player.x);
   } else if (move.magnitude > 0.12) {
@@ -435,6 +443,14 @@ function updateTrigger(world: GameWorld, player: Player, dt: number) {
   // Leaving the orbit weapon drops whatever spin-up was left.
   world.orbitActive = 0;
   world.orbitExpand = Math.max(0, world.orbitExpand - dt * 4);
+  if (activeWeapon.barrage) {
+    // The burst runs to its end, trigger or not; a fresh pull only starts once
+    // it is over and the 2s cooldown has come back.
+    if (updateBarrage(world, dt)) return;
+    if (!firing || weaponCooldown(player) > 0) return;
+    startBarrage(world, activeWeapon);
+    return;
+  }
   if (activeWeapon.funnel || activeWeapon.partner) {
     // These weapons fight through their drones; the hull itself has no gun.
     world.flameTick = 0;
@@ -456,70 +472,6 @@ function updateTrigger(world: GameWorld, player: Player, dt: number) {
   const waitingForBolt = activeWeapon.recycle && recycleBoltInFlight(world);
   const waitingForBomber = activeWeapon.bomber && world.bomberCooldown > 0;
   if (!waitingForBolt && !waitingForBomber) firePlayerBullet(world);
-}
-
-/**
- * Orthogonal cannon aim, in three passes:
- * 1. the axis holding the nearest enemy the shot can actually reach;
- * 2. otherwise the axis closest to the nearest enemy's angle;
- * 3. otherwise the axis closest to the movement direction.
- * The corridor test in pass 1 uses the bullet and enemy radii, so "an enemy
- * in that direction" means "this bullet would hit it", not a loose quadrant.
- */
-function pickCardinalAngle(
-  world: GameWorld,
-  move: { x: number; y: number; magnitude: number },
-): number {
-  const player = world.player;
-  const shotRadius = WEAPONS[player.weapon].radius + 2;
-  let bestAxis: number | null = null;
-  let bestAlong = Infinity;
-  let nearest: Enemy | null = null;
-  let nearestDist = Infinity;
-
-  for (const enemy of world.enemies) {
-    if (enemy.dead) continue;
-    const ex = enemy.x - player.x;
-    const ey = enemy.y - player.y;
-    const distance = ex * ex + ey * ey;
-    if (distance < nearestDist) {
-      nearestDist = distance;
-      nearest = enemy;
-    }
-    for (const dir of CARDINAL_DIRS) {
-      const along = ex * dir.x + ey * dir.y;
-      if (along <= 0) continue;
-      if (Math.abs(ex * dir.y - ey * dir.x) > enemy.radius + shotRadius) continue;
-      if (along < bestAlong) {
-        bestAlong = along;
-        bestAxis = dir.angle;
-      }
-    }
-  }
-
-  if (bestAxis !== null) return bestAxis;
-  if (nearest) {
-    return snapToCardinal(
-      Math.atan2(nearest.y - player.y, nearest.x - player.x),
-    );
-  }
-  if (move.magnitude > 0.12) {
-    return snapToCardinal(Math.atan2(move.y, move.x));
-  }
-  return snapToCardinal(player.angle);
-}
-
-function snapToCardinal(angle: number): number {
-  let best = CARDINAL_DIRS[0].angle;
-  let bestDelta = Math.PI;
-  for (const dir of CARDINAL_DIRS) {
-    const delta = Math.abs(angleDelta(angle, dir.angle));
-    if (delta < bestDelta) {
-      bestDelta = delta;
-      best = dir.angle;
-    }
-  }
-  return best;
 }
 
 export function switchWeapon(world: GameWorld, direction: 1 | -1 = 1) {
@@ -590,6 +542,8 @@ function equipWeapon(world: GameWorld, weapon: WeaponId, slot: number) {
   player.weaponSlot = slot;
   world.volleyShots = 0;
   world.volleyFiring = false;
+  // A half-finished suppression burst belongs to the gun that opened it.
+  cancelBarrage(world);
   // Drones belong to the gun that launched them; the next frame spawns a
   // fresh pair if the new weapon is the funnel gun.
   clearFunnels(world);

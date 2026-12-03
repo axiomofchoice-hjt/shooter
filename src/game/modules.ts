@@ -335,8 +335,8 @@ export function critChanceWithPity(
 
 /**
  * Whether this weapon can use the dodge burst. Fast guns are explicitly
- * excluded, and call-ins / single-bolt / drone weapons have their own state
- * that a second immediate shot would break.
+ * excluded, and call-ins / single-bolt / drone / sustained-burst weapons have
+ * their own state that a second immediate shot would break.
  */
 export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean {
   return (
@@ -344,7 +344,9 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
     !weapon.bomber &&
     !weapon.recycle &&
     !weapon.funnel &&
-    !weapon.partner
+    !weapon.partner &&
+    // A second pull would restart a burst that is already paid for.
+    !weapon.barrage
   );
 }
 

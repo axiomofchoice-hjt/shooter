@@ -136,6 +136,8 @@ function resetCombatState(world: GameWorld) {
   world.orbitRadius = 0;
   world.orbitExpand = 0;
   world.orbitActive = 0;
+  world.barrageTime = 0;
+  world.barrageTick = 0;
   world.particles = [];
   world.ghosts = [];
   world.dashGhostTimer = 0;

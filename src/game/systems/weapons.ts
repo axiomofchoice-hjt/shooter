@@ -26,7 +26,11 @@ export function weaponCooldown(player: Player): number {
   return player.weaponCooldowns[player.weaponSlot] ?? 0;
 }
 
-export function firePlayerBullet(world: GameWorld, bonus = false) {
+export function firePlayerBullet(
+  world: GameWorld,
+  bonus = false,
+  spendCooldown = true,
+) {
   const player = world.player;
   const weapon = WEAPONS[player.weapon];
   if (!bonus) armDodgeDoubleShot(player, weapon);
@@ -34,11 +38,16 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
   // Each slot cools down on its own timer, so switching never inherits the
   // previous slot's remaining cooldown, even between two copies of one gun.
   // The bomber keeps its long recharge on a separate timer; this short
-  // interval only gates the trigger.
-  player.weaponCooldowns[player.weaponSlot] = weapon.bomber
-    ? 0.25
-    : weapon.cooldown / (1 + attackSpeed);
-  if (weapon.bomber) world.bomberCooldown = weapon.cooldown;
+  // interval only gates the trigger. The extra bullets of a suppression burst
+  // were paid for by the pull that started it, so they skip this entirely.
+  if (spendCooldown) {
+    player.weaponCooldowns[player.weaponSlot] = weapon.bomber
+      ? 0.25
+      : weapon.cooldown / (1 + attackSpeed);
+  }
+  if (spendCooldown && weapon.bomber) {
+    world.bomberCooldown = weapon.cooldown;
+  }
   player.muzzle =
     weapon.pellets > 1 || weapon.id === 'rail' || weapon.laser || weapon.ram
       ? 0.12
@@ -70,6 +79,41 @@ export function firePlayerBullet(world: GameWorld, bonus = false) {
   advanceMultiShot(world, offset);
   world.shake = Math.max(world.shake, shotShake(weapon));
   world.sfx.play(shotSound(weapon));
+}
+
+/**
+ * Suppression cannon: the pull is the whole decision. It locks the heading the
+ * hull faces right now, spends the entire cooldown, and fires the first bullet;
+ * `updateBarrage` delivers the rest of the burst even if the trigger is already
+ * back up. Locked heading plus paid cooldown make the burst a committed line,
+ * with movement the only thing still under player control.
+ */
+export function startBarrage(world: GameWorld, weapon: WeaponSpec) {
+  const spec = weapon.barrage;
+  if (!spec) return;
+  world.barrageTime = spec.duration;
+  world.barrageAngle = world.player.angle;
+  world.barrageTick = spec.interval;
+  firePlayerBullet(world);
+}
+
+/** Advance a committed burst; true while the gun is still bursting. */
+export function updateBarrage(world: GameWorld, dt: number) {
+  const spec = WEAPONS[world.player.weapon].barrage;
+  if (!spec || world.barrageTime <= 0) return false;
+  world.barrageTime = Math.max(0, world.barrageTime - dt);
+  world.barrageTick -= dt;
+  while (world.barrageTick <= 0 && world.barrageTime > 0) {
+    world.barrageTick += spec.interval;
+    firePlayerBullet(world, false, false);
+  }
+  return true;
+}
+
+/** Drop the rest of a burst; the gun left the hand or the room changed. */
+export function cancelBarrage(world: GameWorld) {
+  world.barrageTime = 0;
+  world.barrageTick = 0;
 }
 
 /**

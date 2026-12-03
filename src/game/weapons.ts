@@ -197,12 +197,18 @@ export interface WeaponSpec {
    */
   ring?: boolean;
   /**
-   * Fires only along one of the four cardinal axes. The aim picks an axis with
-   * a hittable enemy first, then the axis closest to the nearest enemy, then
-   * the axis closest to the movement direction. The shot itself is an ordinary
-   * bullet, so `speed`, `radius` and `life` apply as usual.
+   * Sustained burst: one trigger pull locks the heading the hull is facing,
+   * pays the whole `cooldown` up front, and fires a shot every `interval`
+   * seconds for `duration` seconds along that heading. The player keeps full
+   * movement during the burst; the aim simply cannot follow a new target until
+   * it ends.
    */
-  cardinal?: boolean;
+  barrage?: {
+    /** Seconds the burst keeps firing after the pull. */
+    duration: number;
+    /** Seconds between two shots inside the burst. */
+    interval: number;
+  };
   /**
    * Release volley: count shots while the trigger is held, then launch
    * `missiles` homing missiles when it is released after at least `shots`
@@ -334,7 +340,7 @@ export const ALL_WEAPONS: WeaponId[] = [
   'flamer',
   'arc',
   'shock',
-  'ortho',
+  'barrage',
   'volley',
   'funnel',
   'partner',
@@ -677,24 +683,25 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pierce: 0,
     shock: { blastRadius: 150, knockback: 430 },
   },
-  // Orthogonal cannon: an SMG-paced gun whose hull locks to the four cardinal
-  // axes. The aim prefers an axis with a hittable enemy, then snaps the nearest
-  // enemy's angle to the closest axis, then snaps the movement direction when
-  // nothing is in sight.
-  ortho: {
-    id: 'ortho',
-    name: '正交炮',
-    tag: 'ORTHO',
-    color: '#e6f6ff',
-    damage: 1.3,
-    cooldown: 0.06,
-    speed: 1200,
-    radius: 3,
-    life: 0.95,
+  // Suppression cannon: one pull commits a 1.7s burst down whichever heading
+  // the hull faces at that moment. The aim cannot follow a new target until
+  // the burst ends, but movement stays free, so the gun carves a lane rather
+  // than tracking one enemy. Its 2s cooldown runs while the burst is still
+  // firing, leaving a short idle beat before the next pull.
+  barrage: {
+    id: 'barrage',
+    name: '压制炮',
+    tag: 'SUPPRESS',
+    color: '#4d7cff',
+    damage: 2.2,
+    cooldown: 2,
+    speed: 1150,
+    radius: 3.2,
+    life: 1,
     pellets: 1,
     spread: 0,
     pierce: 0,
-    cardinal: true,
+    barrage: { duration: 1.7, interval: 0.1 },
   },
   // Volley gun: a slow SMG whose release after a held burst launches three
   // homing missiles. Each missile locks the nearest enemy and pops a small

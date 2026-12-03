@@ -35,7 +35,7 @@ export type WeaponId =
   | 'summoner'
   | 'recycler'
   | 'bomber'
-  | 'ortho'
+  | 'barrage'
   | 'volley'
   | 'funnel'
   | 'partner'

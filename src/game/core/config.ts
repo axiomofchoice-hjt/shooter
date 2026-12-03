@@ -81,14 +81,6 @@ export const PLAYER_SPEED = 270;
 export const TRAVEL_SPEED_SCALE = 1.5;
 export const PLAYER_START_ANGLE = -Math.PI / 2;
 
-// The orthogonal cannon may only leave along these four screen directions.
-export const CARDINAL_DIRS = [
-  { angle: 0, x: 1, y: 0 },
-  { angle: Math.PI / 2, x: 0, y: 1 },
-  { angle: Math.PI, x: -1, y: 0 },
-  { angle: -Math.PI / 2, x: 0, y: -1 },
-];
-
 // Splitter: lobs one shell at where the player stood when it fired. The shell
 // bursts into a ring of faster, long-range bullets where it lands, or early if
 // it touches anything of the player's.

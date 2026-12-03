@@ -184,8 +184,11 @@ export class GameWorld {
   bomberCooldown = 0;
   flameTick = 0;
   laserCharge = 0;
-  // Orthogonal cannon: the cardinal direction the next shot will leave along.
-  cardinalAim = PLAYER_START_ANGLE;
+  // Suppression cannon: seconds left in the committed burst, the heading it
+  // locked at the pull, and seconds until the next bullet inside that burst.
+  barrageTime = 0;
+  barrageAngle = PLAYER_START_ANGLE;
+  barrageTick = 0;
   // Volley gun: shots landed during the current trigger hold, and whether the
   // trigger was held last frame so a release can be detected.
   volleyShots = 0;
