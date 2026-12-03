@@ -202,8 +202,8 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '火圈模块',
     tag: 'EMBER',
     color: EMBER_RING_COLOR,
-    description: `暴击率 +25%，暴击命中时在命中处留下火圈，半径随本次伤害提升（${EMBER_RADIUS_MIN}~${EMBER_RADIUS_MAX}px）；持续 ${EMBER_LIFE} 秒，每 ${EMBER_TICK_INTERVAL} 秒灼烧 ${EMBER_TICK_DAMAGE} 点（不吃任何加成），冷却 ${EMBER_COOLDOWN} 秒`,
-    critChance: 0.25,
+    description: `暴击命中时在命中处留下火圈，半径随本次伤害提升（${EMBER_RADIUS_MIN}~${EMBER_RADIUS_MAX}px）；持续 ${EMBER_LIFE} 秒，每 ${EMBER_TICK_INTERVAL} 秒灼烧 ${EMBER_TICK_DAMAGE} 点（不吃任何加成），冷却 ${EMBER_COOLDOWN} 秒`,
+    critChance: 0,
     critDamage: 0,
     ember: {
       cooldown: EMBER_COOLDOWN,
