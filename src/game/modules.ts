@@ -20,10 +20,10 @@ export interface ModuleSpec {
   effectLevel?: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
-  /** Circular burst carried by one bullet of a firing. */
+  /** Circular burst armed by a cooldown and spent on the next bullet hit. */
   aoe?: {
-    /** Chance per firing that one bullet carries the burst. */
-    chance: number;
+    /** Seconds before the next burst can be armed. */
+    cooldown: number;
     /** Damage radius in world px. */
     radius: number;
     /** Fixed damage; the burst never uses player bonuses. */
@@ -123,8 +123,8 @@ export const COOP_BULLET_DAMAGE = 1;
 export const COOP_BULLET_RADIUS = 3;
 export const COOP_BULLET_LIFE = 1.4;
 
-/** Circular-burst module: per-firing carrier chance and fixed damage. */
-export const AOE_CHANCE = 0.2;
+/** Circular-burst module: cooldown, damage radius and fixed damage. */
+export const AOE_COOLDOWN = 1.5;
 export const AOE_RADIUS = 80;
 export const AOE_DAMAGE = 4;
 
@@ -243,10 +243,10 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '爆裂模块',
     tag: 'AOE',
     color: '#ffb454',
-    description: `每次开火 ${Math.round(AOE_CHANCE * 100)}% 概率让一颗子弹携带爆裂；该子弹命中时在命中位置触发半径 ${AOE_RADIUS} 的圆形范围伤害；固定 ${AOE_DAMAGE} 点，不吃任何加成`,
+    description: `冷却 ${AOE_COOLDOWN} 秒；转好后下一颗命中敌人的子弹在命中处触发半径 ${AOE_RADIUS} 的圆形范围伤害，固定 ${AOE_DAMAGE} 点，不吃任何加成`,
     critDamage: 0,
     aoe: {
-      chance: AOE_CHANCE,
+      cooldown: AOE_COOLDOWN,
       radius: AOE_RADIUS,
       damage: AOE_DAMAGE,
     },

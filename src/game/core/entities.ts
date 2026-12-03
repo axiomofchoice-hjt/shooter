@@ -20,6 +20,8 @@ export interface Player {
   module: ModuleId | null;
   /** Execute module cooldown, in seconds; 0 means ready. */
   executeCooldown: number;
+  /** Circular-burst module cooldown, in seconds; 0 means armed. */
+  aoeCooldown: number;
   /** Ember module cooldown, in seconds; 0 means the next crit leaves a ring. */
   emberCooldown: number;
   /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
@@ -216,8 +218,6 @@ export interface Bullet {
   round?: ShotRound;
   /** Cooperative-funnel shot: fixed damage, no crit, execute or other bonuses. */
   plain?: boolean;
-  /** Circular-burst carrier: this player bullet bursts on its first hit. */
-  aoeCarrier?: boolean;
   /** Heavy-round module: this bullet was upgraded to a fixed damage. */
   heavy?: boolean;
   /**

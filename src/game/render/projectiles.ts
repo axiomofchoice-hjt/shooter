@@ -11,7 +11,6 @@ export function drawBullets(world: GameWorld) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const bullet of world.bullets) {
-    drawModuleCarrier(world, bullet);
     drawHeavyRound(world, bullet);
     if (bullet.dart) {
       drawDart(world, bullet);
@@ -81,36 +80,6 @@ function drawHeavyRound(world: GameWorld, bullet: Bullet) {
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.arc(bullet.x, bullet.y, 6.5 + pulse * 1.5, 0, TAU);
-  ctx.stroke();
-}
-
-/**
- * Halo on the one bullet carrying the circular burst this firing: four ticks
- * on an orange ring.
- */
-function drawModuleCarrier(world: GameWorld, bullet: Bullet) {
-  if (!bullet.aoeCarrier) return;
-  const ctx = world.ctx;
-  const color = MODULES.aoe.color;
-  const radius = bullet.radius + 4;
-  const spin = world.ambientTime * 4 + bullet.x * 0.01 + bullet.y * 0.013;
-  ctx.strokeStyle = withAlpha(color, 0.85);
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.arc(bullet.x, bullet.y, radius, 0, TAU);
-  ctx.stroke();
-  // Short spokes make the ring read as a charged round, not a shield.
-  ctx.strokeStyle = withAlpha('#ffffff', 0.65);
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  const spokes = 4;
-  for (let i = 0; i < spokes; i++) {
-    const angle = spin + (i / spokes) * TAU;
-    const nx = Math.cos(angle);
-    const ny = Math.sin(angle);
-    ctx.moveTo(bullet.x + nx * (radius + 1), bullet.y + ny * (radius + 1));
-    ctx.lineTo(bullet.x + nx * (radius + 4), bullet.y + ny * (radius + 4));
-  }
   ctx.stroke();
 }
 
