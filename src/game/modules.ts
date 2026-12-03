@@ -213,7 +213,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '多重箭',
     tag: 'MULTI',
     color: '#a3ff5c',
-    description: `特效等级 +1：每 ${MULTI_SHOT_EVERY - 1} 次开火，朝攻击方向左右各约 ${Math.round((MULTI_SHOT_SPREAD * 180) / Math.PI)}° 追加一支直线箭（固定 ${MULTI_SHOT_DAMAGE} 点伤害，箭矢不吃任何加成）`,
+    description: `特效等级 +1：每 ${MULTI_SHOT_EVERY} 次开火，朝攻击方向左右各约 ${Math.round((MULTI_SHOT_SPREAD * 180) / Math.PI)}° 追加一支直线箭（固定 ${MULTI_SHOT_DAMAGE} 点伤害，箭矢不吃任何加成）`,
     critDamage: 0,
     effectLevel: 1,
     multiShot: {
@@ -230,7 +230,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '重弹模块',
     tag: 'SLUG',
     color: HEAVY_COLOR,
-    description: `特效等级 +1：每 ${HEAVY_SHOT_EVERY - 1} 次开火，随机让这一轮的一颗子弹伤害提升到 ${HEAVY_SHOT_DAMAGE} 点（子弹伤害已不低于 ${HEAVY_SHOT_DAMAGE} 时不生效；多弹丸武器随机挑一颗），重弹变大并带粉色光环`,
+    description: `特效等级 +1：每 ${HEAVY_SHOT_EVERY} 次开火，随机让这一轮的一颗子弹伤害提升到 ${HEAVY_SHOT_DAMAGE} 点（子弹伤害已不低于 ${HEAVY_SHOT_DAMAGE} 时不生效；多弹丸武器随机挑一颗），重弹变大并带粉色光环`,
     critDamage: 0,
     effectLevel: 1,
     heavyShot: {
@@ -256,7 +256,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '协同浮游炮',
     tag: 'COOP',
     color: '#7ef0d0',
-    description: `1 架圆形浮游炮在附近，近停远追；特效等级 +1：每 ${COOP_EVERY - 1} 轮攻击后的第一次子弹命中触发一次，发射一颗无加成子弹；仅限弹丸`,
+    description: `1 架圆形浮游炮在附近，近停远追；特效等级 +1：每 ${COOP_EVERY} 轮攻击后的第一次子弹命中触发一次，发射一颗无加成子弹；仅限弹丸`,
     critDamage: 0,
     effectLevel: 1,
     coop: {
@@ -362,20 +362,23 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
   );
 }
 
-/** Effect level: 1 base, +1 per effect module (multi, heavy, coop). */
+/** Effect levels the equipped module adds (one effect module = one level). */
 export function moduleEffectLevel(module: ModuleId | null | undefined) {
-  return module ? 1 + (MODULES[module].effectLevel ?? 0) : 1;
+  return module ? (MODULES[module].effectLevel ?? 0) : 0;
 }
 
 /**
- * Trigger cadence after the effect-level step. Level 2 shortens a five-shot
- * cadence to four; each further level shortens it by one more shot.
+ * Trigger cadence after the effect-level step. One effect module is level 1
+ * and leaves the base cadence alone; a second level turns 5 into 4, a third
+ * turns 4 into 3, and so on.
  */
 export function effectTriggerEvery(
   every: number,
   module: ModuleId | null | undefined,
 ) {
-  return Math.max(1, every - (moduleEffectLevel(module) - 1));
+  const level = moduleEffectLevel(module);
+  if (level <= 0) return every;
+  return Math.max(1, every - (level - 1));
 }
 
 /** Setup copy of a module's description (no extra stat suffix). */
