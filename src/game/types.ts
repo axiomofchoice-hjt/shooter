@@ -116,8 +116,10 @@ export interface HudSnapshot {
   armor: ArmorId;
   /** Passive module in its single slot, if any. */
   module: ModuleId | null;
-  /** Current crit chance as a 0..1 fraction, including the pity bonus. */
+  /** Current crit chance as a 0..1 fraction (weapon rate x crit level). */
   critChance: number;
+  /** Crit level: 1 by default, +1 per crit-type module. */
+  critLevel: number;
   /** Crit damage multiplier (1.5 means a crit deals 150%). */
   critMult: number;
   /** Seconds until the execute module is ready again; 0 when ready. */
@@ -193,7 +195,8 @@ export const INITIAL_HUD: HudSnapshot = {
   shieldMax: 0,
   armor: 'shield',
   module: null,
-  critChance: 0.25,
+  critChance: 0.09,
+  critLevel: 1,
   critMult: 1.5,
   executeCooldown: 0,
   emberCooldown: 0,

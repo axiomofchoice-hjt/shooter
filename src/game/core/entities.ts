@@ -18,8 +18,6 @@ export interface Player {
   armor: ArmorId;
   /** Passive module in its single slot, if any. */
   module: ModuleId | null;
-  /** Consecutive non-crit hits; feeds the crit pity bonus. */
-  critMisses: number;
   /** Execute module cooldown, in seconds; 0 means ready. */
   executeCooldown: number;
   /** Ember module cooldown, in seconds; 0 means the next crit leaves a ring. */

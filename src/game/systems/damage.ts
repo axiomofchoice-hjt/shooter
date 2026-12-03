@@ -2,7 +2,6 @@
 
 import { armorOf } from '../armors';
 import {
-  critChanceWithPity,
   critStats,
   MODULES,
   moduleAoe,
@@ -227,16 +226,10 @@ export function damageEnemy(
   // A corpse can be clipped by several effects in the same frame; only the
   // first hit that kills it may award the kill (and the room reward).
   if (enemy.dead) return;
-  const critInfo = critStats(world.player.module);
+  const critInfo = critStats(WEAPONS[world.player.weapon], world.player.module);
   let crit = false;
   if (!plain) {
-    const critChance = critChanceWithPity(
-      critInfo.chance,
-      world.player.critMisses,
-    );
-    crit = Math.random() < critChance;
-    if (crit) world.player.critMisses = 0;
-    else world.player.critMisses += 1;
+    crit = Math.random() < critInfo.chance;
   }
   const dealt = crit ? damage * (1 + critInfo.bonus) : damage;
   // Ember module: a crit leaves a burning ring where it landed. The ring is

@@ -67,7 +67,6 @@ function createPlayer(world: GameWorld): Player {
     maxHp: 100,
     armor: armor.id,
     module: world.module,
-    critMisses: 0,
     executeCooldown: 0,
     emberCooldown: 0,
     dodgeShotWindow: 0,

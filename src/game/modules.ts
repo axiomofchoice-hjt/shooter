@@ -12,8 +12,8 @@ export interface ModuleSpec {
   tag: string;
   color: string;
   description: string;
-  /** Added crit chance, as a 0..1 fraction. */
-  critChance: number;
+  /** Adds one crit level; a weapon's crit chance is its rate times the level. */
+  critLevel?: number;
   /** Added crit damage bonus, as a 0..1 fraction (0.5 = +50%). */
   critDamage: number;
   /** Flat attack speed, as a 0..1 fraction; the effect modules use 2%. */
@@ -181,8 +181,8 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '暴击模块',
     tag: 'CRIT',
     color: '#ffd166',
-    description: '暴击率 +10%，暴击伤害 +50%',
-    critChance: 0.1,
+    description: '暴击等级 +1（暴击率 = 武器暴击率 × 等级），暴击伤害 +50%',
+    critLevel: 1,
     critDamage: 0.5,
   },
   scope: {
@@ -191,7 +191,6 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     tag: 'LENS',
     color: '#8fe3ff',
     description: `有射程武器的攻击范围 +${SCOPE_RANGE_BONUS}px`,
-    critChance: 0,
     critDamage: 0,
     rangeBonus: SCOPE_RANGE_BONUS,
   },
@@ -200,8 +199,8 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '闪避双发模块',
     tag: 'DASH',
     color: '#c8a2ff',
-    description: `暴击率 +10%，闪避动作结束后 ${DOUBLE_SHOT_WINDOW} 秒内首次开火追加一次攻击（间隔 ${DOUBLE_SHOT_INTERVAL} 秒；武器冷却低于 ${DOUBLE_SHOT_MIN_COOLDOWN} 秒时无效）`,
-    critChance: 0.1,
+    description: `暴击等级 +1，闪避动作结束后 ${DOUBLE_SHOT_WINDOW} 秒内首次开火追加一次攻击（间隔 ${DOUBLE_SHOT_INTERVAL} 秒；武器冷却低于 ${DOUBLE_SHOT_MIN_COOLDOWN} 秒时无效）`,
+    critLevel: 1,
     critDamage: 0,
     doubleShot: {
       window: DOUBLE_SHOT_WINDOW,
@@ -215,7 +214,6 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     tag: 'EMBER',
     color: EMBER_RING_COLOR,
     description: `暴击命中时在命中处留下火圈，半径随本次伤害提升（${EMBER_RADIUS_MIN}~${EMBER_RADIUS_MAX}px）；持续 ${EMBER_LIFE} 秒，每 ${EMBER_TICK_INTERVAL} 秒灼烧 ${EMBER_TICK_DAMAGE} 点（不吃任何加成），冷却 ${EMBER_COOLDOWN} 秒`,
-    critChance: 0,
     critDamage: 0,
     ember: {
       cooldown: EMBER_COOLDOWN,
@@ -233,7 +231,6 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     tag: 'ZAP',
     color: '#7ddcff',
     description: `每次开火 ${Math.round(SHOCK_CHANCE * 100)}% 概率让一颗子弹带电；命中后目标与 ${SHOCK_RADIUS}px 内最近的敌人同时受到 ${SHOCK_DAMAGE} 点感电伤害并连起电流，没有邻近敌人时只电击命中的目标`,
-    critChance: 0,
     critDamage: 0,
     attackSpeed: MODULE_ATTACK_SPEED,
     shock: {
@@ -248,7 +245,6 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     tag: 'MULTI',
     color: '#a3ff5c',
     description: `每 ${MULTI_SHOT_EVERY} 次开火，朝攻击方向左右各约 ${Math.round((MULTI_SHOT_SPREAD * 180) / Math.PI)}° 追加一支直线箭（固定 ${MULTI_SHOT_DAMAGE} 点伤害，箭矢不吃任何加成）`,
-    critChance: 0,
     critDamage: 0,
     attackSpeed: MODULE_ATTACK_SPEED,
     multiShot: {
@@ -266,7 +262,6 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     tag: 'SLUG',
     color: HEAVY_COLOR,
     description: `每 ${HEAVY_SHOT_EVERY} 次开火，随机让这一轮的一颗子弹伤害提升到 ${HEAVY_SHOT_DAMAGE} 点（子弹伤害已不低于 ${HEAVY_SHOT_DAMAGE} 时不生效；多弹丸武器随机挑一颗），重弹变大并带粉色光环`,
-    critChance: 0,
     critDamage: 0,
     attackSpeed: MODULE_ATTACK_SPEED,
     heavyShot: {
@@ -280,7 +275,6 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     tag: 'AOE',
     color: '#ffb454',
     description: `每次开火 ${Math.round(AOE_CHANCE * 100)}% 概率让一颗子弹携带爆裂；该子弹命中时在命中位置触发半径 ${AOE_RADIUS} 的圆形范围伤害；固定 ${AOE_DAMAGE} 点，不吃任何加成`,
-    critChance: 0,
     critDamage: 0,
     attackSpeed: MODULE_ATTACK_SPEED,
     aoe: {
@@ -295,7 +289,6 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     tag: 'COOP',
     color: '#7ef0d0',
     description: `1 架圆形浮游炮在附近，近停远追；每 ${COOP_EVERY} 轮攻击后的第一次子弹命中触发一次，发射一颗无加成子弹；仅限弹丸`,
-    critChance: 0,
     critDamage: 0,
     attackSpeed: MODULE_ATTACK_SPEED,
     coop: {
@@ -313,8 +306,8 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '处决模块',
     tag: 'EXEC',
     color: '#ff5d6c',
-    description: `暴击率 +10%，子弹命中后目标剩余血量低于该发伤害的 ${EXECUTE_HIT_MULTIPLIER} 倍就处决小怪（暴击后的伤害也算）；BOSS 放宽到 ${EXECUTE_BOSS_HIT_MULTIPLIER} 倍，但改为扣 ${Math.round(EXECUTE_BOSS_DAMAGE * 100)}% 最大生命（冷却 ${EXECUTE_COOLDOWN} 秒）`,
-    critChance: 0.1,
+    description: `暴击等级 +1，子弹命中后目标剩余血量低于该发伤害的 ${EXECUTE_HIT_MULTIPLIER} 倍就处决小怪（暴击后的伤害也算）；BOSS 放宽到 ${EXECUTE_BOSS_HIT_MULTIPLIER} 倍，但改为扣 ${Math.round(EXECUTE_BOSS_DAMAGE * 100)}% 最大生命（冷却 ${EXECUTE_COOLDOWN} 秒）`,
+    critLevel: 1,
     critDamage: 0,
     execute: {
       hitMultiplier: EXECUTE_HIT_MULTIPLIER,
@@ -341,31 +334,25 @@ export const ALL_MODULES: ModuleId[] = [
 /** The dungeon and boss room start without a module; the test room picks one. */
 export const DUNGEON_MODULE: ModuleId | null = null;
 
-export const BASE_CRIT_CHANCE = 0.25;
 export const BASE_CRIT_DAMAGE = 0.5;
 
-/** Each consecutive non-crit adds this much crit chance (5 percentage points). */
-export const CRIT_PITY_STEP = 0.05;
-
-/** Crit chance and damage bonus for a module slot, including the base layer. */
-export function critStats(module: ModuleId | null | undefined) {
+/**
+ * Crit chance comes from the weapon, not from a flat global rate: every gun
+ * has its own level-1 rate (fast guns roll lower), the player starts at level
+ * 1, and each crit-type module adds a level. Chance is rate times level,
+ * capped at 100%, so a crit build pays off most on slow, heavy guns.
+ */
+export function critStats(
+  weapon: WeaponSpec,
+  module: ModuleId | null | undefined,
+) {
   const spec = module ? MODULES[module] : null;
+  const level = 1 + (spec?.critLevel ?? 0);
   return {
-    chance: Math.min(1, BASE_CRIT_CHANCE + (spec?.critChance ?? 0)),
+    level,
+    chance: Math.min(1, weapon.critRate * level),
     bonus: BASE_CRIT_DAMAGE + (spec?.critDamage ?? 0),
   };
-}
-
-/**
- * Crit is not a flat independent roll: every miss raises the next chance, and
- * a crit clears the streak. That keeps a 25% gun from going ten hits dry while
- * still averaging close to its advertised rate.
- */
-export function critChanceWithPity(
-  baseChance: number,
-  misses: number,
-): number {
-  return Math.min(1, baseChance + Math.max(0, misses) * CRIT_PITY_STEP);
 }
 
 /**
