@@ -267,30 +267,27 @@ export function damageEnemy(
   // Execute: the window is measured in hits, not in the target's max HP. A
   // hit that leaves a minion below `3x` its own damage finishes it, so heavy
   // single shots can close out bigger targets while a stream of small ones
-  // only finishes what it almost killed anyway. A boss is never instant-killed;
-  // its window is twice as wide (6x) and the trigger chips a small percentage
-  // of its max HP instead. One execution or boss chip per 1.5s, shared.
+  // only finishes what it almost killed anyway. A boss is not exempt: its
+  // window is twice as wide (6x) and a qualifying hit finishes it too. Every
+  // qualifying hit triggers.
   const execute = moduleExecute(world.player.module);
-  if (!plain && execute && enemy.hp > 0 && world.player.executeCooldown <= 0) {
+  if (!plain && execute && enemy.hp > 0) {
     const boss = enemy.kind === 'boss';
     const window =
       dealt * (boss ? execute.bossHitMultiplier : execute.hitMultiplier);
     if (enemy.hp < window) {
-      const chip = boss ? enemy.maxHp * execute.bossDamage : 0;
-      if (boss) enemy.hp -= chip;
-      else enemy.hp = 0;
-      world.player.executeCooldown = execute.cooldown;
+      enemy.hp = 0;
       world.floaters.push({
         x: enemy.x,
         y: enemy.y - enemy.radius - 10,
-        text: boss ? `处决 -${Math.round(chip)}` : '处决',
+        text: '处决',
         color: '#ff5d6c',
         life: 0.8,
         maxLife: 0.8,
         size: 18,
       });
       spawnBurst(world, enemy.x, enemy.y, '#ff5d6c', 18, 220, 0.5);
-      world.shake = Math.max(world.shake, boss ? 4 : 6);
+      world.shake = Math.max(world.shake, boss ? 8 : 6);
     }
   }
 

@@ -70,10 +70,6 @@ export interface ModuleSpec {
     hitMultiplier: number;
     /** The boss cannot be finished, so its window is this much wider. */
     bossHitMultiplier: number;
-    /** Seconds between executions. */
-    cooldown: number;
-    /** Boss chip damage as a fraction of the boss's max HP. */
-    bossDamage: number;
   };
   /** Heavy round: every Nth firing upgrades one of its bullets to a fixed damage. */
   heavyShot?: {
@@ -111,8 +107,6 @@ export const SCOPE_RANGE_BONUS = 80;
  */
 export const EXECUTE_HIT_MULTIPLIER = 3;
 export const EXECUTE_BOSS_HIT_MULTIPLIER = 6;
-export const EXECUTE_COOLDOWN = 1.5;
-export const EXECUTE_BOSS_DAMAGE = 0.02;
 
 /** Cooperative funnel module: fixed, bonus-free escort shot. */
 export const COOP_EVERY = 5;
@@ -275,14 +269,12 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '处决模块',
     tag: 'EXEC',
     color: '#ff5d6c',
-    description: `暴击等级 +1，子弹命中后目标剩余血量低于该发伤害的 ${EXECUTE_HIT_MULTIPLIER} 倍就处决小怪（暴击后的伤害也算）；BOSS 放宽到 ${EXECUTE_BOSS_HIT_MULTIPLIER} 倍，但改为扣 ${Math.round(EXECUTE_BOSS_DAMAGE * 100)}% 最大生命（冷却 ${EXECUTE_COOLDOWN} 秒）`,
+    description: `暴击等级 +1，子弹命中后目标剩余血量低于该发伤害的 ${EXECUTE_HIT_MULTIPLIER} 倍就处决小怪（暴击后的伤害也算）；BOSS 放宽到 ${EXECUTE_BOSS_HIT_MULTIPLIER} 倍，同样直接处决`,
     critLevel: 1,
     critDamage: 0,
     execute: {
       hitMultiplier: EXECUTE_HIT_MULTIPLIER,
       bossHitMultiplier: EXECUTE_BOSS_HIT_MULTIPLIER,
-      cooldown: EXECUTE_COOLDOWN,
-      bossDamage: EXECUTE_BOSS_DAMAGE,
     },
   },
 };

@@ -18,8 +18,6 @@ export interface Player {
   armor: ArmorId;
   /** Passive module in its single slot, if any. */
   module: ModuleId | null;
-  /** Execute module cooldown, in seconds; 0 means ready. */
-  executeCooldown: number;
   /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
   dodgeShotWindow: number;
   /** Attacks since the multi-shot module last released its side arrows. */

@@ -121,8 +121,6 @@ export interface HudSnapshot {
   critLevel: number;
   /** Crit damage multiplier (1.5 means a crit deals 150%). */
   critMult: number;
-  /** Seconds until the execute module is ready again; 0 when ready. */
-  executeCooldown: number;
   /** Remaining dodge double-shot window, in seconds. */
   dodgeWindow: number;
   /** Movement-direction guard is currently up (guard armor only). */
@@ -193,7 +191,6 @@ export const INITIAL_HUD: HudSnapshot = {
   critChance: 0.09,
   critLevel: 1,
   critMult: 1.5,
-  executeCooldown: 0,
   dodgeWindow: 0,
   guardUp: false,
   slowCount: 0,
