@@ -18,6 +18,7 @@ import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
 import { markModuleCarriers } from './moduleCarriers';
 import { advanceMultiShot } from './multiShotModule';
+import { advanceHeavyShot } from './heavyShotModule';
 import { launchBomber, spawnStormDart } from './weaponItems';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
@@ -71,6 +72,7 @@ export function firePlayerBullet(
   // Carriers are chosen from this firing's bullets before the multi-shot
   // arrows are appended; those arrows are fixed and never carry an effect.
   markModuleCarriers(world, bulletStart);
+  advanceHeavyShot(world, bulletStart);
   const firedProjectile =
     world.bullets.length > bulletStart ||
     world.stormDarts.length > stormStart;

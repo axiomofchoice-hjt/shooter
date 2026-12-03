@@ -12,6 +12,7 @@ export function drawBullets(world: GameWorld) {
   ctx.globalCompositeOperation = 'lighter';
   for (const bullet of world.bullets) {
     drawModuleCarrier(world, bullet);
+    drawHeavyRound(world, bullet);
     if (bullet.dart) {
       drawDart(world, bullet);
       continue;
@@ -61,6 +62,26 @@ export function drawBullets(world: GameWorld) {
     }
   }
   ctx.restore();
+}
+
+/**
+ * Heavy-round module: a fat pink halo around the one upgraded bullet, so it
+ * reads as a bigger round without changing the hit radius.
+ */
+function drawHeavyRound(world: GameWorld, bullet: Bullet) {
+  if (!bullet.heavy) return;
+  const ctx = world.ctx;
+  const color = MODULES.heavy.color;
+  const pulse = 0.5 + Math.sin(world.ambientTime * 26 + bullet.x * 0.03) * 0.5;
+  ctx.fillStyle = withAlpha(color, 0.18 + pulse * 0.14);
+  ctx.beginPath();
+  ctx.arc(bullet.x, bullet.y, 10 + pulse * 3, 0, TAU);
+  ctx.fill();
+  ctx.strokeStyle = withAlpha(color, 0.9);
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(bullet.x, bullet.y, 6.5 + pulse * 1.5, 0, TAU);
+  ctx.stroke();
 }
 
 /**

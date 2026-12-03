@@ -84,6 +84,13 @@ export interface ModuleSpec {
     /** Boss chip damage as a fraction of the boss's max HP. */
     bossDamage: number;
   };
+  /** Heavy round: every Nth firing upgrades one of its bullets to a fixed damage. */
+  heavyShot?: {
+    /** Firings between heavy rounds. */
+    every: number;
+    /** Damage the chosen bullet is raised to; tougher bullets are left alone. */
+    damage: number;
+  };
   /** Burning ring left where a crit landed; its size follows the hit. */
   ember?: {
     /** Seconds between rings. */
@@ -145,6 +152,11 @@ export const MULTI_SHOT_SPEED = 950;
 export const MULTI_SHOT_DAMAGE = 3;
 export const MULTI_SHOT_RADIUS = 3;
 export const MULTI_SHOT_LIFE = 0.9;
+
+/** Heavy-round module: cadence, fixed damage and the round's colour. */
+export const HEAVY_SHOT_EVERY = 5;
+export const HEAVY_SHOT_DAMAGE = 8;
+export const HEAVY_COLOR = '#ff6ad5';
 
 /** Ember ring colour, shared by the module and its rings. */
 export const EMBER_RING_COLOR = '#ff7a3c';
@@ -248,6 +260,20 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       life: MULTI_SHOT_LIFE,
     },
   },
+  heavy: {
+    id: 'heavy',
+    name: '重弹模块',
+    tag: 'SLUG',
+    color: HEAVY_COLOR,
+    description: `每 ${HEAVY_SHOT_EVERY} 次开火，随机让这一轮的一颗子弹伤害提升到 ${HEAVY_SHOT_DAMAGE} 点（子弹伤害已不低于 ${HEAVY_SHOT_DAMAGE} 时不生效；多弹丸武器随机挑一颗），重弹变大并带粉色光环`,
+    critChance: 0,
+    critDamage: 0,
+    attackSpeed: MODULE_ATTACK_SPEED,
+    heavyShot: {
+      every: HEAVY_SHOT_EVERY,
+      damage: HEAVY_SHOT_DAMAGE,
+    },
+  },
   aoe: {
     id: 'aoe',
     name: '爆裂模块',
@@ -307,6 +333,7 @@ export const ALL_MODULES: ModuleId[] = [
   'ember',
   'shock',
   'multi',
+  'heavy',
   'coop',
   'aoe',
 ];
@@ -402,6 +429,11 @@ export function moduleDoubleShot(module: ModuleId | null | undefined) {
 /** Execute rules for the equipped module, or null when it has none. */
 export function moduleExecute(module: ModuleId | null | undefined) {
   return module ? MODULES[module].execute ?? null : null;
+}
+
+/** Heavy-round rules for the equipped module, or null. */
+export function moduleHeavyShot(module: ModuleId | null | undefined) {
+  return module ? MODULES[module].heavyShot ?? null : null;
 }
 
 /** Ember-ring rules for the equipped module, or null. */

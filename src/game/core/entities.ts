@@ -28,6 +28,8 @@ export interface Player {
   dodgeShotWindow: number;
   /** Attacks since the multi-shot module last released its side arrows. */
   multiShotCount: number;
+  /** Firings since the heavy-round module last upgraded a bullet. */
+  heavyShotCount: number;
   /** Projectile-firing attacks since the coop module last armed its drone. */
   coopRounds: number;
   /** Coop module is ready to answer the next bullet hit. */
@@ -218,6 +220,8 @@ export interface Bullet {
   voltaic?: boolean;
   /** Circular-burst carrier: this player bullet bursts on its first hit. */
   aoeCarrier?: boolean;
+  /** Heavy-round module: this bullet was upgraded to a fixed damage. */
+  heavy?: boolean;
   /**
    * Salvage bolt: the gun cannot fire again until this shot is back at the
    * player. It flies out to its lock (or straight ahead), then turns around and

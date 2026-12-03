@@ -56,6 +56,7 @@ export type ModuleId =
   | 'ember'
   | 'shock'
   | 'multi'
+  | 'heavy'
   | 'coop'
   | 'aoe';
 
