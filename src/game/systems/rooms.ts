@@ -72,6 +72,7 @@ function createPlayer(world: GameWorld): Player {
     dodgeShotWindow: 0,
     multiShotCount: 0,
     heavyShotCount: 0,
+    critBank: 0,
     coopRounds: 0,
     coopCharged: false,
     pendingDoubleShot: 0,

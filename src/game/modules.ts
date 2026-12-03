@@ -335,6 +335,10 @@ export const ALL_MODULES: ModuleId[] = [
 export const DUNGEON_MODULE: ModuleId | null = null;
 
 export const BASE_CRIT_DAMAGE = 0.5;
+/** Each consecutive non-crit adds this much crit chance (5 percentage points). */
+export const CRIT_PITY_STEP = 0.05;
+/** Pity only applies once the weapon's own chance reaches this floor. */
+export const CRIT_PITY_MIN_CHANCE = 0.1;
 
 /**
  * Crit chance comes from the weapon, not from a flat global rate: every gun
@@ -342,6 +346,25 @@ export const BASE_CRIT_DAMAGE = 0.5;
  * 1, and each crit-type module adds a level. Chance is rate times level,
  * capped at 100%, so a crit build pays off most on slow, heavy guns.
  */
+/** Effective chance after the pity bank; low-rate guns skip pity entirely. */
+export function critChanceWithPity(base: number, bank: number) {
+  if (base < CRIT_PITY_MIN_CHANCE) return base;
+  return Math.min(1, Math.max(0, base + bank));
+}
+
+/**
+ * Move the pity bank by one roll. A miss adds one step; a crit pays back the
+ * misses that would normally earn it (step x (1-base)/base), so the long-run
+ * rate stays near the weapon's advertised chance instead of drifting up.
+ * Low-rate guns carry no bank at all.
+ */
+export function advanceCritPity(base: number, bank: number, crit: boolean) {
+  if (base < CRIT_PITY_MIN_CHANCE) return 0;
+  if (crit) return bank - (CRIT_PITY_STEP * (1 - base)) / base;
+  return bank + CRIT_PITY_STEP;
+}
+
+/** Crit chance and damage bonus for one weapon and module slot. */
 export function critStats(
   weapon: WeaponSpec,
   module: ModuleId | null | undefined,

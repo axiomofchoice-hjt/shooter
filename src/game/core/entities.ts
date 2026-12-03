@@ -28,6 +28,8 @@ export interface Player {
   multiShotCount: number;
   /** Firings since the heavy-round module last upgraded a bullet. */
   heavyShotCount: number;
+  /** Crit pity bank, in chance points; positive after misses, negative after a crit. */
+  critBank: number;
   /** Projectile-firing attacks since the coop module last armed its drone. */
   coopRounds: number;
   /** Coop module is ready to answer the next bullet hit. */

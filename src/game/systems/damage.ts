@@ -2,6 +2,8 @@
 
 import { armorOf } from '../armors';
 import {
+  advanceCritPity,
+  critChanceWithPity,
   critStats,
   MODULES,
   moduleAoe,
@@ -229,7 +231,10 @@ export function damageEnemy(
   const critInfo = critStats(WEAPONS[world.player.weapon], world.player.module);
   let crit = false;
   if (!plain) {
-    crit = Math.random() < critInfo.chance;
+    const player = world.player;
+    const chance = critChanceWithPity(critInfo.chance, player.critBank);
+    crit = Math.random() < chance;
+    player.critBank = advanceCritPity(critInfo.chance, player.critBank, crit);
   }
   const dealt = crit ? damage * (1 + critInfo.bonus) : damage;
   // Ember module: a crit leaves a burning ring where it landed. The ring is
