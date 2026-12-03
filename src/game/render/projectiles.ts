@@ -12,6 +12,7 @@ export function drawBullets(world: GameWorld) {
   ctx.globalCompositeOperation = 'lighter';
   for (const bullet of world.bullets) {
     drawHeavyRound(world, bullet);
+    drawEmberRound(world, bullet);
     if (bullet.dart) {
       drawDart(world, bullet);
       continue;
@@ -80,6 +81,22 @@ function drawHeavyRound(world: GameWorld, bullet: Bullet) {
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.arc(bullet.x, bullet.y, 6.5 + pulse * 1.5, 0, TAU);
+  ctx.stroke();
+}
+
+/**
+ * Ember module: a small pulsing orange ring marks the one fire-ring bullet of
+ * the firing.
+ */
+function drawEmberRound(world: GameWorld, bullet: Bullet) {
+  if (!bullet.ember) return;
+  const ctx = world.ctx;
+  const color = MODULES.ember.color;
+  const pulse = 0.5 + Math.sin(world.ambientTime * 20 + bullet.y * 0.03) * 0.5;
+  ctx.strokeStyle = withAlpha(color, 0.55 + pulse * 0.35);
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.arc(bullet.x, bullet.y, bullet.radius + 3 + pulse * 1.5, 0, TAU);
   ctx.stroke();
 }
 

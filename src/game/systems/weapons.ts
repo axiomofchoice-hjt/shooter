@@ -16,6 +16,7 @@ import { advanceCoopModule } from './coopModule';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
 import { advanceMultiShot } from './multiShotModule';
+import { advanceEmberShot } from './emberModule';
 import { advanceHeavyShot } from './heavyShotModule';
 import { launchBomber, spawnStormDart } from './weaponItems';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
@@ -67,6 +68,7 @@ export function firePlayerBullet(
     world.stormDarts[i].round = round;
   }
   advanceHeavyShot(world, bulletStart);
+  advanceEmberShot(world, bulletStart);
   const firedProjectile =
     world.bullets.length > bulletStart ||
     world.stormDarts.length > stormStart;

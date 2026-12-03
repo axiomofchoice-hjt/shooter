@@ -9,7 +9,6 @@ import {
   MODULES,
   moduleAoe,
   moduleCoop,
-  moduleEmber,
   moduleExecute,
 } from '../modules';
 import { PLAYER_COLOR } from '../core/config';
@@ -23,7 +22,6 @@ import { fireCoopShot } from './coopModule';
 import { emitHud } from './hud';
 import { resetInputState } from './input';
 import { dropRoomReward } from './pickups';
-import { spawnEmberRing } from './hazards';
 import { WEAPONS } from '../weapons';
 import { countCleared } from './world';
 
@@ -239,17 +237,6 @@ export function damageEnemy(
     player.critBank = advanceCritPity(critInfo.chance, player.critBank, crit);
   }
   const dealt = crit ? damage * (1 + critInfo.bonus) : damage;
-  // Ember module: a crit leaves a burning ring where it landed. The ring is
-  // sized from this hit's damage (so heavier and doubled crits burn wider),
-  // and the shared cooldown keeps a fast gun from carpeting the floor.
-  // Module effects come in `plain`, so their own damage never drops a ring.
-  if (!plain && crit) {
-    const ember = moduleEmber(world.player.module);
-    if (ember && world.player.emberCooldown <= 0) {
-      world.player.emberCooldown = ember.cooldown;
-      spawnEmberRing(world, hitX, hitY, dealt, ember);
-    }
-  }
   if (enemy.dummy) {
     damageDummy(world, enemy, dealt, hitX, hitY, quiet, crit);
     return;
@@ -353,6 +340,13 @@ export function damageEnemy(
       // The last enemy of a combat room drops the room reward where it fell.
       dropRoomReward(world, enemy.x, enemy.y);
     }
+  }
+
+  // Circular-burst module: every crit explodes where it lands. The burst is
+  // plain damage, so it never rolls its own crit and cannot chain.
+  if (crit && !plain) {
+    const aoe = moduleAoe(world.player.module);
+    if (aoe) triggerAoe(world, enemy);
   }
 }
 

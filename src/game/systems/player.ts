@@ -196,8 +196,6 @@ export function updatePlayer(world: GameWorld, dt: number) {
   const player = world.player;
   if (player.dead) return;
   player.executeCooldown = Math.max(0, player.executeCooldown - dt);
-  player.emberCooldown = Math.max(0, player.emberCooldown - dt);
-  player.aoeCooldown = Math.max(0, player.aoeCooldown - dt);
   const move = readMoveInput(world);
 
   world.dodgeCooldown = Math.max(0, world.dodgeCooldown - dt);

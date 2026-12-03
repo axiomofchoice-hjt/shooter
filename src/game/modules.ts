@@ -22,10 +22,8 @@ export interface ModuleSpec {
   rangeLevel?: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
-  /** Circular burst armed by a cooldown and spent on the next bullet hit. */
+  /** Circular burst triggered by every crit that lands. */
   aoe?: {
-    /** Seconds before the next burst can be armed. */
-    cooldown: number;
     /** Damage radius in world px. */
     radius: number;
     /** Fixed damage; the burst never uses player bonuses. */
@@ -84,13 +82,13 @@ export interface ModuleSpec {
     /** Damage the chosen bullet is raised to; tougher bullets are left alone. */
     damage: number;
   };
-  /** Burning ring left where a crit landed; its size follows the hit. */
+  /** Every Nth firing carries one fire-ring bullet. */
   ember?: {
-    /** Seconds between rings. */
-    cooldown: number;
+    /** Firings between fire-ring bullets. */
+    every: number;
     /** Smallest ring radius, in world px. */
     radiusMin: number;
-    /** Radius added per point of damage dealt by the crit. */
+    /** Radius added per point of damage dealt by the carrier bullet. */
     radiusPerDamage: number;
     /** Largest ring radius, in world px. */
     radiusMax: number;
@@ -125,8 +123,7 @@ export const COOP_BULLET_DAMAGE = 1;
 export const COOP_BULLET_RADIUS = 3;
 export const COOP_BULLET_LIFE = 1.4;
 
-/** Circular-burst module: cooldown, damage radius and fixed damage. */
-export const AOE_COOLDOWN = 1.5;
+/** Circular-burst module: damage radius and fixed damage. */
 export const AOE_RADIUS = 80;
 export const AOE_DAMAGE = 4;
 
@@ -147,7 +144,8 @@ export const HEAVY_COLOR = '#ff6ad5';
 export const EMBER_RING_COLOR = '#ff7a3c';
 
 /** Ember module: ring size follows the damage of the crit that dropped it. */
-export const EMBER_COOLDOWN = 1;
+/** Firings between fire-ring bullets. */
+export const EMBER_EVERY = 5;
 export const EMBER_RADIUS_MIN = 48;
 export const EMBER_RADIUS_PER_DAMAGE = 3;
 export const EMBER_RADIUS_MAX = 140;
@@ -198,11 +196,11 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '火圈模块',
     tag: 'EMBER',
     color: EMBER_RING_COLOR,
-    description: `暴击命中时在命中处留下火圈，半径随本次伤害提升（${EMBER_RADIUS_MIN}~${EMBER_RADIUS_MAX}px）；持续 ${EMBER_LIFE} 秒，每 ${EMBER_TICK_INTERVAL} 秒灼烧 ${EMBER_TICK_DAMAGE} 点（不吃任何加成），冷却 ${EMBER_COOLDOWN} 秒；范围等级 +1（所有玩家爆炸和火圈半径 +20%）`,
+    description: `每 ${EMBER_EVERY} 次开火，随机让一颗子弹成为火圈子弹；命中时在命中处留下火圈，半径随该子弹伤害提升（${EMBER_RADIUS_MIN}~${EMBER_RADIUS_MAX}px）；持续 ${EMBER_LIFE} 秒，每 ${EMBER_TICK_INTERVAL} 秒灼烧 ${EMBER_TICK_DAMAGE} 点（不吃任何加成）；范围等级 +1（所有玩家爆炸和火圈半径 +20%）`,
     critDamage: 0,
     rangeLevel: 1,
     ember: {
-      cooldown: EMBER_COOLDOWN,
+      every: EMBER_EVERY,
       radiusMin: EMBER_RADIUS_MIN,
       radiusPerDamage: EMBER_RADIUS_PER_DAMAGE,
       radiusMax: EMBER_RADIUS_MAX,
@@ -246,11 +244,10 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '爆裂模块',
     tag: 'AOE',
     color: '#ffb454',
-    description: `冷却 ${AOE_COOLDOWN} 秒；转好后下一颗命中敌人的子弹在命中处触发半径 ${AOE_RADIUS} 的圆形范围伤害，固定 ${AOE_DAMAGE} 点，不吃任何加成；范围等级 +1（所有玩家爆炸和火圈半径 +20%）`,
+    description: `暴击命中时在命中处触发半径 ${AOE_RADIUS} 的圆形范围伤害，固定 ${AOE_DAMAGE} 点，不吃任何加成；范围等级 +1（所有玩家爆炸和火圈半径 +20%）`,
     critDamage: 0,
     rangeLevel: 1,
     aoe: {
-      cooldown: AOE_COOLDOWN,
       radius: AOE_RADIUS,
       damage: AOE_DAMAGE,
     },

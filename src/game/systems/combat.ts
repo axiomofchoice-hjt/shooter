@@ -4,17 +4,16 @@ import type { Bullet, Enemy, EnemyBullet } from '../core/entities';
 import { SCORCH_RING_SPACING } from '../core/config';
 import { TAU, angleDelta, clamp, dist, segmentCircleHit } from '../core/math';
 import type { GameWorld } from '../core/world';
-import { areaRadiusScale, moduleAoe } from '../modules';
+import { areaRadiusScale, moduleEmber } from '../modules';
 import { TURRET } from '../weapons';
 import {
   damageEnemy,
   damageTurret,
   playerHit,
-  triggerAoe,
   triggerCoopAnswer,
 } from './damage';
 import { spawnBurst } from './fx';
-import { spawnHostileFireRing } from './hazards';
+import { spawnEmberRing, spawnHostileFireRing } from './hazards';
 import { plantMineRing } from './mines';
 import { registerSummonHit } from './turrets';
 import { outOfRoom, roomBounds } from './world';
@@ -358,7 +357,7 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
         bullet.round,
         bullet.plain,
       );
-      maybeTriggerAoe(world, bullet, enemy);
+      maybeSpawnEmberRing(world, bullet, enemy);
       return true;
     }
 
@@ -372,7 +371,7 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
       bullet.round,
       bullet.plain,
     );
-    maybeTriggerAoe(world, bullet, enemy);
+    maybeSpawnEmberRing(world, bullet, enemy);
     if (bullet.minefield) {
       // The ring goes down at the impact point, not on the enemy's centre,
       // so a shot that clips an edge still leaves the mines where it landed.
@@ -783,14 +782,14 @@ function resolveRicochetWall(world: GameWorld, bullet: EnemyBullet): boolean {
 }
 
 /**
- * Circular-burst module: while off cooldown, the next real weapon bullet to
- * hit an enemy bursts. Multi-shot arrows, coop shots and other plain module
- * bullets do not carry it, and neither do drone bullets (they carry no round).
+ * Ember module: the fire-ring bullet of every fifth firing drops its ring on
+ * its first hit, sized from that bullet's damage. Only one bullet per firing
+ * carries it, and a miss simply wastes the cycle.
  */
-function maybeTriggerAoe(world: GameWorld, bullet: Bullet, enemy: Enemy) {
-  const aoe = moduleAoe(world.player.module);
-  if (!aoe || world.player.aoeCooldown > 0) return;
-  if (bullet.plain || !bullet.round) return;
-  world.player.aoeCooldown = aoe.cooldown;
-  triggerAoe(world, enemy);
+function maybeSpawnEmberRing(world: GameWorld, bullet: Bullet, enemy: Enemy) {
+  if (!bullet.ember) return;
+  bullet.ember = false;
+  const ember = moduleEmber(world.player.module);
+  if (!ember) return;
+  spawnEmberRing(world, enemy.x, enemy.y, bullet.damage, ember);
 }

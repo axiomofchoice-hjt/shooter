@@ -42,7 +42,6 @@ export function emitHud(world: GameWorld, force = false) {
     critLevel: crit.level,
     critMult: 1 + crit.bonus,
     executeCooldown: world.player.executeCooldown,
-    emberCooldown: world.player.emberCooldown,
     dodgeWindow: world.player.dodgeShotWindow,
     guardUp: world.player.guardUp,
     slowCount: world.player.fieldCount,

@@ -20,16 +20,14 @@ export interface Player {
   module: ModuleId | null;
   /** Execute module cooldown, in seconds; 0 means ready. */
   executeCooldown: number;
-  /** Circular-burst module cooldown, in seconds; 0 means armed. */
-  aoeCooldown: number;
-  /** Ember module cooldown, in seconds; 0 means the next crit leaves a ring. */
-  emberCooldown: number;
   /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
   dodgeShotWindow: number;
   /** Attacks since the multi-shot module last released its side arrows. */
   multiShotCount: number;
   /** Firings since the heavy-round module last upgraded a bullet. */
   heavyShotCount: number;
+  /** Firings since the ember module last marked a fire-ring bullet. */
+  emberShotCount: number;
   /** Crit pity bank, in chance points; positive after misses, negative after a crit. */
   critBank: number;
   /** Projectile-firing attacks since the coop module last armed its drone. */
@@ -220,6 +218,8 @@ export interface Bullet {
   plain?: boolean;
   /** Heavy-round module: this bullet was upgraded to a fixed damage. */
   heavy?: boolean;
+  /** Ember module: this bullet drops a burning ring on its first hit. */
+  ember?: boolean;
   /**
    * Salvage bolt: the gun cannot fire again until this shot is back at the
    * player. It flies out to its lock (or straight ahead), then turns around and
