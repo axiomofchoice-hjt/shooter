@@ -64,6 +64,7 @@ export function ensureCoopDrone(world: GameWorld): CoopDrone | null {
     barrageAngle: 0,
     volleyShots: 0,
     laserCharge: 0,
+    returning: false,
   };
   world.coopDrone = drone;
   return drone;
@@ -128,17 +129,23 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
   world.droneCycle = drone.cycle;
 
   const bounds = roomBounds(world);
-  if (
+  const outside =
     drone.x < bounds.left ||
     drone.x > bounds.right ||
     drone.y < bounds.top ||
-    drone.y > bounds.bottom
-  ) {
-    // Left behind in the previous room: fly straight through the walls to the
-    // player, without shooting, and resume the fight once back inside.
-    if (burnEnded) drone.volleyShots = 0;
-    escortPlayer(world, drone, dt, 0);
-    return;
+    drone.y > bounds.bottom;
+  if (!drone.returning && outside) drone.returning = true;
+  if (drone.returning) {
+    // Left behind in another room: keep flying straight through walls to the
+    // player without shooting. The flag only clears once the drone is close to
+    // the player, so the room wall cannot stop it at the boundary.
+    if (Math.hypot(player.x - drone.x, player.y - drone.y) <= KEEP_DISTANCE) {
+      drone.returning = false;
+    } else {
+      if (burnEnded) drone.volleyShots = 0;
+      escortPlayer(world, drone, dt, 0);
+      return;
+    }
   }
 
   // The volley gun's attack window ends where the player would release the

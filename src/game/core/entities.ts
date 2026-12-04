@@ -432,6 +432,11 @@ export interface CoopDrone {
   volleyShots: number;
   /** Charge built up since the off-hand laser last fired (0..1). */
   laserCharge: number;
+  /**
+   * Left behind in another room: fly straight through walls to the player
+   * until close, then resume fighting (rather than stopping at the wall).
+   */
+  returning: boolean;
 }
 
 // Small round blast left where a homing missile breaks.
