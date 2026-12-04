@@ -38,6 +38,7 @@ export function emitHud(world: GameWorld, force = false) {
     shieldMax: world.player.shieldMax,
     armor: world.player.armor,
     module: world.player.module,
+    secondary: world.player.secondary,
     critChance: critChanceWithPity(crit.chance, world.player.critBank),
     critLevel: crit.level,
     critMult: 1 + crit.bonus,

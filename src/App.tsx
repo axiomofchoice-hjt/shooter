@@ -12,6 +12,7 @@ import {
   type ArmorId,
   type GameStats,
   type ModuleId,
+  type SecondaryId,
   type HudSnapshot,
   type TestEnemyKind,
   type TestRoomConfig,
@@ -59,6 +60,7 @@ export default function App() {
     enemies: ['grunt'],
     armor: 'shield',
     module: null,
+    secondary: null,
   }));
   const [testSetupOpen, setTestSetupOpen] = useState(false);
   const [fullscreenSupported] = useState(() => {
@@ -156,6 +158,11 @@ export default function App() {
   const selectTestModule = useCallback((id: ModuleId | null) => {
     // One slot; null is a valid "no module" choice for the test room.
     setTestConfig((prev) => ({ ...prev, module: id }));
+  }, []);
+
+  const selectTestSecondary = useCallback((id: SecondaryId | null) => {
+    // One slot; null means the secondary slot stays empty.
+    setTestConfig((prev) => ({ ...prev, secondary: id }));
   }, []);
 
   const toggleTestEnemy = useCallback((kind: TestEnemyKind) => {
@@ -541,6 +548,7 @@ export default function App() {
           onToggleEnemy={toggleTestEnemy}
           onSelectArmor={selectTestArmor}
           onSelectModule={selectTestModule}
+          onSelectSecondary={selectTestSecondary}
           onStart={startTestGame}
           onClose={closeTestSetup}
         />

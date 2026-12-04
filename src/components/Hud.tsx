@@ -1,5 +1,6 @@
 import { ARMORS } from '../game/armors';
 import { MODULES, canDoubleShot } from '../game/modules';
+import { SECONDARIES } from '../game/secondaries';
 import { ENEMY_LABELS, type HudSnapshot } from '../game/types';
 import { WEAPONS } from '../game/weapons';
 import { PauseIcon, SoundOffIcon, SoundOnIcon } from './Icons';
@@ -180,7 +181,12 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
           <div className="weapon-row">
             <span className="hud-label">WEAPON</span>
             <strong style={{ color: weapon.color }}>{weapon.name}</strong>
-            <em>{weapon.tag}</em>
+            <em>
+              {weapon.tag}
+              {hud.secondary
+                ? ` · 副 ${SECONDARIES[hud.secondary].name}`
+                : ''}
+            </em>
           </div>
         </div>
 

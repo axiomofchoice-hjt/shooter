@@ -12,10 +12,8 @@ import {
   moduleRangeBonus,
 } from '../modules';
 import { knockbackResistance } from './combat';
-import { advanceCoopModule } from './coopModule';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
-import { advanceMultiShot } from './multiShotModule';
 import { advanceEmberShot } from './emberModule';
 import { advanceHeavyShot } from './heavyShotModule';
 import { launchBomber, spawnStormDart } from './weaponItems';
@@ -69,12 +67,7 @@ export function firePlayerBullet(
   }
   advanceHeavyShot(world, bulletStart);
   advanceEmberShot(world, bulletStart);
-  const firedProjectile =
-    world.bullets.length > bulletStart ||
-    world.stormDarts.length > stormStart;
-  advanceCoopModule(world, firedProjectile);
   spawnMuzzleParticles(world, weapon, offset);
-  advanceMultiShot(world, offset);
   world.shake = Math.max(world.shake, shotShake(weapon));
   world.sfx.play(shotSound(weapon));
 }

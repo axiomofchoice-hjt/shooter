@@ -47,6 +47,9 @@ export type WeaponId =
 /** Armor slot. The player carries exactly one of these at a time. */
 export type ArmorId = 'shield' | 'guard' | 'slowfield' | 'overheal';
 
+/** Secondary gun slot: fires alongside the main weapon on the same trigger. */
+export type SecondaryId = 'multi' | 'coop';
+
 /** Passive module slot: one pick, like armor. */
 export type ModuleId =
   | 'crit'
@@ -54,9 +57,7 @@ export type ModuleId =
   | 'execute'
   | 'dodge'
   | 'ember'
-  | 'multi'
   | 'heavy'
-  | 'coop'
   | 'aoe';
 
 /** Everything the test room can spawn; the dungeon boss stays out of it. */
@@ -98,6 +99,8 @@ export interface TestRoomConfig {
   armor?: ArmorId;
   /** One module slot; omitted means no module. */
   module?: ModuleId | null;
+  /** One secondary slot; omitted means no secondary. */
+  secondary?: SecondaryId | null;
 }
 
 /** The main line is start ↔ combat ↔ portal; special rooms hang off it. */
@@ -115,6 +118,8 @@ export interface HudSnapshot {
   armor: ArmorId;
   /** Passive module in its single slot, if any. */
   module: ModuleId | null;
+  /** Secondary weapon in its single slot, if any. */
+  secondary: SecondaryId | null;
   /** Current crit chance as a 0..1 fraction (weapon rate x crit level). */
   critChance: number;
   /** Crit level: 1 by default, +1 per crit-type module. */
@@ -188,6 +193,7 @@ export const INITIAL_HUD: HudSnapshot = {
   shieldMax: 0,
   armor: 'shield',
   module: null,
+  secondary: null,
   critChance: 0.09,
   critLevel: 1,
   critMult: 1.5,

@@ -32,6 +32,7 @@ import { emitHud } from './hud';
 import { readMoveInput } from './input';
 import { updateOrbit } from './orbit';
 import { updatePartner } from './partner';
+import { fireSecondary, tickSecondary } from './secondary';
 import { removeDummy } from './spawn';
 import {
   cancelBarrage,
@@ -226,6 +227,7 @@ export function updatePlayer(world: GameWorld, dt: number) {
     );
   }
   player.dodgeShotWindow = Math.max(0, player.dodgeShotWindow - dt);
+  tickSecondary(world, dt);
   updatePendingDoubleShot(world, player, dt);
   world.bomberCooldown = Math.max(0, world.bomberCooldown - dt);
   player.invuln = Math.max(0, player.invuln - dt);
@@ -416,6 +418,9 @@ function updateAim(
 function updateTrigger(world: GameWorld, player: Player, dt: number) {
   const firing = world.input.fireKey || world.input.touchFire || world.input.padFire;
   const activeWeapon = WEAPONS[player.weapon];
+  // The secondary runs on its own cadence: it fires while the trigger is held,
+  // even when the main gun is a drone weapon or is still cooling down.
+  if (firing) fireSecondary(world, 26);
   if (activeWeapon.volley) {
     // A release volley only happens once the hold has actually put the
     // required number of shots downrange; a short tap just resets the count.

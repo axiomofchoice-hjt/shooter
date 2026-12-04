@@ -2,7 +2,7 @@
 
 import { rand } from '../core/math';
 import type { GameWorld } from '../core/world';
-import { MODULES, effectTriggerEvery, moduleHeavyShot } from '../modules';
+import { MODULES, moduleHeavyShot } from '../modules';
 import { spawnBurst } from './fx';
 
 /**
@@ -18,9 +18,7 @@ export function advanceHeavyShot(world: GameWorld, bulletStart: number) {
   if (count <= 0) return;
   const player = world.player;
   player.heavyShotCount += 1;
-  if (player.heavyShotCount < effectTriggerEvery(heavy.every, player.module)) {
-    return;
-  }
+  if (player.heavyShotCount < heavy.every) return;
   player.heavyShotCount = 0;
   const bullet = world.bullets[bulletStart + Math.floor(rand(0, count))];
   if (!bullet || bullet.damage >= heavy.damage) return;

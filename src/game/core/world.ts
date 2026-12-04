@@ -5,6 +5,7 @@ import type {
   EnemyKind,
   GameCallbacks,
   GameMode,
+  SecondaryId,
   TestEnemyKind,
   WeaponId,
 } from '../types';
@@ -99,7 +100,7 @@ export class GameWorld {
   turrets: Turret[] = [];
   nextTurretId = 1;
   funnels: Funnel[] = [];
-  /** The single cooperative-module drone, when equipped. */
+  /** The single coop-secondary drone, when equipped. */
   coopDrone: CoopDrone | null = null;
   /** Seconds until the downed partner drone redeploys. */
   partnerRespawn = 0;
@@ -132,6 +133,7 @@ export class GameWorld {
   /** The single armor slot; a run only ever wears one. */
   armor: ArmorId = DUNGEON_ARMOR;
   module: ModuleId | null = null;
+  secondary: SecondaryId | null = null;
 
   readonly input: InputState = {
     keys: new Set(),

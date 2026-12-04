@@ -10,7 +10,6 @@ import {
   damageEnemy,
   damageTurret,
   playerHit,
-  triggerCoopAnswer,
 } from './damage';
 import { spawnBurst } from './fx';
 import { spawnEmberRing, spawnHostileFireRing } from './hazards';
@@ -348,7 +347,6 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
     if (enemy.id === bullet.ignoreId) continue;
 
     if (bullet.shock) {
-      triggerCoopAnswer(world, enemy, bullet.round, bullet.plain);
       detonateShock(
         world,
         bullet,

@@ -29,20 +29,6 @@ export interface ModuleSpec {
     /** Fixed damage; the burst never uses player bonuses. */
     damage: number;
   };
-  /** Cooperative funnel: one escort that answers player hits. */
-  coop?: {
-    /** Projectile-firing attacks between drone answers. */
-    every: number;
-    /** Distance from the player at which the drone stops moving. */
-    keepDistance: number;
-    /** Travel speed when closing the distance to the player. */
-    droneSpeed: number;
-    /** Straight bullet speed, damage, radius and lifetime. */
-    bulletSpeed: number;
-    damage: number;
-    radius: number;
-    life: number;
-  };
   /** Dodge double-shot window, armed on the next shot after a dodge. */
   doubleShot?: {
     /** Seconds after the dodge during which the first shot doubles. */
@@ -51,18 +37,6 @@ export interface ModuleSpec {
     interval: number;
     /** Weapons with a shorter cooldown do not get the second shot. */
     minCooldown: number;
-  };
-  /** Extra straight arrows every Nth attack, angled off the aim line. */
-  multiShot?: {
-    /** Base attacks between volleys; the effect level shortens it. */
-    every: number;
-    /** Angle of each arrow to the left and right of the aim direction. */
-    spread: number;
-    /** Arrow speed, damage, radius and lifetime. */
-    speed: number;
-    damage: number;
-    radius: number;
-    life: number;
   };
   /** Execute low-health minions on hit, with a shared cooldown. */
   execute?: {
@@ -108,26 +82,12 @@ export const SCOPE_RANGE_BONUS = 80;
 export const EXECUTE_HIT_MULTIPLIER = 3;
 export const EXECUTE_BOSS_HIT_MULTIPLIER = 6;
 
-/** Cooperative funnel module: fixed, bonus-free escort shot. */
-export const COOP_EVERY = 5;
-export const COOP_KEEP_DISTANCE = 64;
-export const COOP_DRONE_SPEED = 340;
-export const COOP_BULLET_SPEED = 1000;
-export const COOP_BULLET_DAMAGE = 1;
-export const COOP_BULLET_RADIUS = 3;
-export const COOP_BULLET_LIFE = 1.4;
-
 /** Circular-burst module: damage radius and fixed damage. */
 export const AOE_RADIUS = 80;
 export const AOE_DAMAGE = 4;
 
-/** Multi-shot module: volley cadence, spread and the fixed arrow profile. */
-export const MULTI_SHOT_EVERY = 5;
-export const MULTI_SHOT_SPREAD = 0.18;
-export const MULTI_SHOT_SPEED = 950;
-export const MULTI_SHOT_DAMAGE = 3;
-export const MULTI_SHOT_RADIUS = 3;
-export const MULTI_SHOT_LIFE = 0.9;
+/** Each effect level adds this much attack speed to the secondary gun. */
+export const EFFECT_SECONDARY_SPEED = 0.2;
 
 /** Heavy-round module: cadence, fixed damage and the round's colour. */
 export const HEAVY_SHOT_EVERY = 5;
@@ -203,29 +163,12 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       tickDamage: EMBER_TICK_DAMAGE,
     },
   },
-  multi: {
-    id: 'multi',
-    name: '多重箭',
-    tag: 'MULTI',
-    color: '#a3ff5c',
-    description: `特效等级 +1：每 ${MULTI_SHOT_EVERY} 次开火，朝攻击方向左右各约 ${Math.round((MULTI_SHOT_SPREAD * 180) / Math.PI)}° 追加一支直线箭（固定 ${MULTI_SHOT_DAMAGE} 点伤害，箭矢不吃任何加成）`,
-    critDamage: 0,
-    effectLevel: 1,
-    multiShot: {
-      every: MULTI_SHOT_EVERY,
-      spread: MULTI_SHOT_SPREAD,
-      speed: MULTI_SHOT_SPEED,
-      damage: MULTI_SHOT_DAMAGE,
-      radius: MULTI_SHOT_RADIUS,
-      life: MULTI_SHOT_LIFE,
-    },
-  },
   heavy: {
     id: 'heavy',
     name: '重弹模块',
     tag: 'SLUG',
     color: HEAVY_COLOR,
-    description: `特效等级 +1：每 ${HEAVY_SHOT_EVERY} 次开火，随机让这一轮的一颗子弹伤害提升到 ${HEAVY_SHOT_DAMAGE} 点（子弹伤害已不低于 ${HEAVY_SHOT_DAMAGE} 时不生效；多弹丸武器随机挑一颗），重弹变大并带粉色光环`,
+    description: `每 ${HEAVY_SHOT_EVERY} 次开火，随机让这一轮的一颗子弹伤害提升到 ${HEAVY_SHOT_DAMAGE} 点（子弹伤害已不低于 ${HEAVY_SHOT_DAMAGE} 时不生效；多弹丸武器随机挑一颗），重弹变大并带粉色光环；特效等级 +1（副武器攻速 +${Math.round(EFFECT_SECONDARY_SPEED * 100)}%）`,
     critDamage: 0,
     effectLevel: 1,
     heavyShot: {
@@ -244,24 +187,6 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     aoe: {
       radius: AOE_RADIUS,
       damage: AOE_DAMAGE,
-    },
-  },
-  coop: {
-    id: 'coop',
-    name: '协同浮游炮',
-    tag: 'COOP',
-    color: '#7ef0d0',
-    description: `1 架圆形浮游炮在附近，近停远追；特效等级 +1：每 ${COOP_EVERY} 轮攻击后的第一次子弹命中触发一次，发射一颗无加成子弹；仅限弹丸`,
-    critDamage: 0,
-    effectLevel: 1,
-    coop: {
-      every: COOP_EVERY,
-      keepDistance: COOP_KEEP_DISTANCE,
-      droneSpeed: COOP_DRONE_SPEED,
-      bulletSpeed: COOP_BULLET_SPEED,
-      damage: COOP_BULLET_DAMAGE,
-      radius: COOP_BULLET_RADIUS,
-      life: COOP_BULLET_LIFE,
     },
   },
   execute: {
@@ -285,9 +210,7 @@ export const ALL_MODULES: ModuleId[] = [
   'execute',
   'dodge',
   'ember',
-  'multi',
   'heavy',
-  'coop',
   'aoe',
 ];
 
@@ -355,23 +278,9 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
   );
 }
 
-/** Effect levels the equipped module adds (one effect module = one level). */
+/** Effect levels the equipped module adds (the heavy module adds one). */
 export function moduleEffectLevel(module: ModuleId | null | undefined) {
   return module ? (MODULES[module].effectLevel ?? 0) : 0;
-}
-
-/**
- * Trigger cadence after the effect-level step. One effect module is level 1
- * and leaves the base cadence alone; a second level turns 5 into 4, a third
- * turns 4 into 3, and so on.
- */
-export function effectTriggerEvery(
-  every: number,
-  module: ModuleId | null | undefined,
-) {
-  const level = moduleEffectLevel(module);
-  if (level <= 0) return every;
-  return Math.max(1, every - (level - 1));
 }
 
 /** Each range level widens every player explosion and fire ring by 20%. */
@@ -396,16 +305,6 @@ export function moduleDescription(module: ModuleId | null | undefined) {
 export function moduleAoe(module: ModuleId | null | undefined) {
   const spec = module ? MODULES[module] : null;
   return spec?.aoe ?? null;
-}
-
-/** Cooperative-funnel rules for the equipped module, or null. */
-export function moduleCoop(module: ModuleId | null | undefined) {
-  return module ? MODULES[module].coop ?? null : null;
-}
-
-/** Multi-shot rules for the equipped module, or null. */
-export function moduleMultiShot(module: ModuleId | null | undefined) {
-  return module ? MODULES[module].multiShot ?? null : null;
 }
 
 /** Dodge double-shot rules for the equipped module, or null. */

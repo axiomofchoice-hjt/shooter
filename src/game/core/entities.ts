@@ -1,6 +1,6 @@
 /** Data shapes for the entities, projectiles and effects in GameWorld. */
 
-import type { ArmorId, EnemyKind, ModuleId, WeaponId } from '../types';
+import type { ArmorId, EnemyKind, ModuleId, SecondaryId, WeaponId } from '../types';
 import type { WeaponSpec } from '../weapons';
 import type { AttackPhase, EnemyAction } from './enemyDefs';
 
@@ -18,20 +18,18 @@ export interface Player {
   armor: ArmorId;
   /** Passive module in its single slot, if any. */
   module: ModuleId | null;
+  /** Secondary weapon in its single slot, if any. */
+  secondary: SecondaryId | null;
+  /** Seconds until the secondary can fire again; 0 means ready. */
+  secondaryCooldown: number;
   /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
   dodgeShotWindow: number;
-  /** Attacks since the multi-shot module last released its side arrows. */
-  multiShotCount: number;
   /** Firings since the heavy-round module last upgraded a bullet. */
   heavyShotCount: number;
   /** Firings since the ember module last marked a fire-ring bullet. */
   emberShotCount: number;
   /** Crit pity bank, in chance points; positive after misses, negative after a crit. */
   critBank: number;
-  /** Projectile-firing attacks since the coop module last armed its drone. */
-  coopRounds: number;
-  /** Coop module is ready to answer the next bullet hit. */
-  coopCharged: boolean;
   /** Seconds until the queued second shot; 0 means no queued shot. */
   pendingDoubleShot: number;
   /** Weapon captured when the queued second shot was armed. */

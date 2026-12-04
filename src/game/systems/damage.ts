@@ -8,7 +8,6 @@ import {
   critStats,
   MODULES,
   moduleAoe,
-  moduleCoop,
   moduleExecute,
 } from '../modules';
 import { PLAYER_COLOR } from '../core/config';
@@ -18,7 +17,6 @@ import type { GameWorld } from '../core/world';
 import { bossDefeated } from './boss';
 import { spawnBurst } from './fx';
 import { clearFunnels } from './funnels';
-import { fireCoopShot } from './coopModule';
 import { emitHud } from './hud';
 import { resetInputState } from './input';
 import { dropRoomReward } from './pickups';
@@ -151,26 +149,6 @@ function killBurstCount(enemy: Enemy) {
 }
 
 /**
- * The cooperative funnel answers the armed hit: every Nth projectile-firing
- * attack charges it, and the first real projectile hit after that calls the
- * drone.
- * Later pellets in the same hit are already past the cleared charge, and
- * blast-only damage does not call this.
- */
-export function triggerCoopAnswer(
-  world: GameWorld,
-  enemy: Enemy,
-  round?: ShotRound,
-  plain = false,
-) {
-  if (plain || enemy.dummy || !round || round.bulletRound === false) return;
-  if (!world.player.coopCharged) return;
-  if (!moduleCoop(world.player.module)) return;
-  world.player.coopCharged = false;
-  fireCoopShot(world, enemy);
-}
-
-/**
  * The circular burst carried by one bullet of a firing. The damage is fixed
  * and applied through `plain`, so crit, execute, range and every other player
  * bonus stay out of it. It also cannot retrigger itself.
@@ -222,7 +200,7 @@ export function damageEnemy(
   hitX: number,
   hitY: number,
   quiet = false,
-  round?: ShotRound,
+  _round?: ShotRound,
   plain = false,
 ) {
   // A corpse can be clipped by several effects in the same frame; only the
@@ -241,7 +219,6 @@ export function damageEnemy(
     damageDummy(world, enemy, dealt, hitX, hitY, quiet, crit);
     return;
   }
-  triggerCoopAnswer(world, enemy, round, plain);
   enemy.hp -= dealt;
   enemy.hitFlash = 0.09;
   if (!quiet) {
