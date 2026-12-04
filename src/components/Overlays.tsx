@@ -191,6 +191,11 @@ export function StartScreen({
                 <kbd className="key-wide">TAB</kbd>
                 <em>Shift 反向</em>
               </div>
+              <div className="control-row">
+                <span>清空房间</span>
+                <kbd className="key-wide">F1</kbd>
+                <em>击杀当前房间敌人</em>
+              </div>
             </article>
 
             <article className={`control-card mobile-card ${isTouch ? 'is-current' : ''}`}>
@@ -241,7 +246,7 @@ export function StartScreen({
 
         <footer className="menu-footer">
           <span>SECTOR 07 · SIGNAL LOST</span>
-          <span>WASD 移动 &nbsp;·&nbsp; J 开火 &nbsp;·&nbsp; L 闪避 &nbsp;·&nbsp; TAB 换武器 &nbsp;·&nbsp; T 测试房 &nbsp;·&nbsp; B BOSS 房</span>
+          <span>WASD 移动 &nbsp;·&nbsp; J 开火 &nbsp;·&nbsp; L 闪避 &nbsp;·&nbsp; TAB 换武器 &nbsp;·&nbsp; F1 清空 &nbsp;·&nbsp; T 测试房 &nbsp;·&nbsp; B BOSS 房</span>
         </footer>
       </main>
     </div>

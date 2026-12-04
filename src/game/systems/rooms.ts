@@ -28,6 +28,7 @@ import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { EnemyKind } from '../types';
 import { ENEMY_LABELS, isArenaMode } from '../types';
+import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
 import { refreshShop, updateShop } from './shop';
 import { clearFunnels } from './funnels';
@@ -435,6 +436,34 @@ function clearRoom(world: GameWorld) {
   };
   world.sfx.play('clear');
   emitHud(world, true);
+}
+
+/**
+ * Clear the current room on demand: drop this encounter's pending spawns, then
+ * finish every live enemy. Kills still run through `damageEnemy`, so score,
+ * combo, room rewards and the boss victory flow behave exactly as if the
+ * player had killed them. The training dummy is indestructible and stays.
+ */
+export function clearCurrentRoom(world: GameWorld) {
+  if (world.phase !== 'playing') return;
+  // Empty the queue first: otherwise the last kill would not count as a room
+  // clear and the reward drop (and gate opening) would have to wait for the
+  // rest of the encounter to spawn.
+  world.spawnQueue = [];
+  world.telegraphs = [];
+  for (const enemy of world.enemies) {
+    if (enemy.dead || enemy.dummy) continue;
+    damageEnemy(
+      world,
+      enemy,
+      Math.max(1, enemy.hp + 1),
+      enemy.x,
+      enemy.y,
+      true,
+      undefined,
+      true,
+    );
+  }
 }
 
 function updatePortal(world: GameWorld) {

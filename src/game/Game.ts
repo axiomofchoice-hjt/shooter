@@ -4,7 +4,7 @@ import { emitHud } from './systems/hud';
 import { resetInputState } from './systems/input';
 import { sampleFps, update, updateAmbient } from './systems/loop';
 import { beginDodge, switchWeapon } from './systems/player';
-import { resetWorld } from './systems/rooms';
+import { clearCurrentRoom as clearRoomEnemies, resetWorld } from './systems/rooms';
 import { resetToMenu, startRun } from './systems/session';
 import { buildDecorations, resize } from './systems/world';
 import type { GameCallbacks, GameMode, TestRoomConfig } from './types';
@@ -99,6 +99,11 @@ export class ShooterGame {
 
   cycleWeapon(direction: 1 | -1 = 1) {
     switchWeapon(this.world, direction);
+  }
+
+  /** Clear the current room: kill every enemy and cancel queued spawns. */
+  clearCurrentRoom() {
+    clearRoomEnemies(this.world);
   }
 
   clearInput() {

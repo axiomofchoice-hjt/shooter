@@ -330,11 +330,13 @@ export default function App() {
 
       if (phaseRef.current === 'playing') {
         // Tab is a game control while a run is live, so it must never move
-        // focus to the HUD buttons.
-        if (event.code === 'Tab') event.preventDefault();
+        // focus to the HUD buttons. F1 would otherwise open browser help.
+        if (event.code === 'Tab' || event.code === 'F1') event.preventDefault();
         game.setKey(event.code, true);
         if (!event.repeat) {
-          if (event.code === 'KeyL') {
+          if (event.code === 'F1') {
+            game.clearCurrentRoom();
+          } else if (event.code === 'KeyL') {
             event.preventDefault();
             game.triggerDodge();
           } else if (event.code === 'Tab') {
