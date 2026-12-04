@@ -45,6 +45,7 @@ import {
   clamp,
   dist,
   rand,
+  segmentCircleHit,
   turnTowards,
 } from '../core/math';
 import type { GameWorld } from '../core/world';
@@ -536,9 +537,12 @@ function enemySweepHit(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   const brain = enemy.brain;
   if (brain.sweepHit) return;
   const player = world.player;
+  const tipX = enemy.x + Math.cos(brain.sweepAngle) * atk.reach;
+  const tipY = enemy.y + Math.sin(brain.sweepAngle) * atk.reach;
   let contact: { x: number; y: number } | null = null;
   if (!player.dead && player.invuln <= 0) {
-    contact = sweepContact(
+    // The strike covers the radial segment (blade path) and the rim arc.
+    const arc = sweepContact(
       enemy,
       atk.reach,
       brain.sweepAngle,
@@ -546,12 +550,24 @@ function enemySweepHit(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
       player.y,
       player.radius + 9,
     );
-    if (contact) playerHit(world, atk.damage);
+    const onBlade = segmentCircleHit(
+      enemy.x,
+      enemy.y,
+      tipX,
+      tipY,
+      player.x,
+      player.y,
+      player.radius + 9,
+    );
+    if (arc || onBlade) {
+      playerHit(world, atk.damage);
+      contact = arc ?? { x: tipX, y: tipY };
+    }
   }
   // A taunted sweep bites the turret instead of reaching for the player.
   const turret = turretById(world, brain.turretId);
   if (turret) {
-    const turretContact = sweepContact(
+    const turretArc = sweepContact(
       enemy,
       atk.reach,
       brain.sweepAngle,
@@ -559,9 +575,18 @@ function enemySweepHit(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
       turret.y,
       TURRET.radius + 9,
     );
-    if (turretContact) {
+    const turretOnBlade = segmentCircleHit(
+      enemy.x,
+      enemy.y,
+      tipX,
+      tipY,
+      turret.x,
+      turret.y,
+      TURRET.radius + 9,
+    );
+    if (turretArc || turretOnBlade) {
       damageTurret(world, turret, atk.damage);
-      contact ??= turretContact;
+      contact ??= turretArc ?? { x: tipX, y: tipY };
     }
   }
   if (!contact) return;
