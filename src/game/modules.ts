@@ -262,7 +262,6 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
     !weapon.bomber &&
     !weapon.recycle &&
     !weapon.funnel &&
-    !weapon.partner &&
     // A second pull would restart a burst that is already paid for.
     !weapon.barrage
   );

@@ -137,7 +137,7 @@ export function updateEnemyLasers(world: GameWorld, dt: number) {
       playerHit(world, beam.damage);
     }
 
-    // A beam burns each turret or partner once, however long it stays on.
+    // A beam burns each turret once, however long it stays on.
     for (let j = world.turrets.length - 1; j >= 0; j--) {
       const turret = world.turrets[j];
       if (beam.hitIds.includes(turret.id)) continue;

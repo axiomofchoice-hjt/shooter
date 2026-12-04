@@ -106,8 +106,6 @@ export class GameWorld {
   interactDown = false;
   /** The off-hand weapon's escort drone, when two weapons are carried. */
   coopDrone: CoopDrone | null = null;
-  /** Seconds until the downed partner drone redeploys. */
-  partnerRespawn = 0;
   particles: Particle[] = [];
   ghosts: DashGhost[] = [];
   dashGhostTimer = 0;

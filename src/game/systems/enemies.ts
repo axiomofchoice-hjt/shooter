@@ -293,7 +293,7 @@ function beginEnemyAction(world: GameWorld, enemy: Enemy, action: EnemyAction) {
     return;
   }
   if (action === 'attack') {
-    // Pick the nearest target among the player, partner and sentry turrets.
+    // Pick the nearest target among the player and sentry turrets.
     const turret = findNearestTurret(world, enemy);
     const player = world.player;
     const playerDist = player.dead

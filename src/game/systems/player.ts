@@ -31,7 +31,6 @@ import { clearFunnels, updateFunnels } from './funnels';
 import { emitHud } from './hud';
 import { readMoveInput } from './input';
 import { updateOrbit } from './orbit';
-import { updatePartner } from './partner';
 import { removeDummy } from './spawn';
 import {
   cancelBarrage,
@@ -234,7 +233,6 @@ export function updatePlayer(world: GameWorld, dt: number) {
   updateAim(world, player, move, dt);
   // Escorts are autonomous: they update even when the trigger is released.
   updateFunnels(world, dt);
-  updatePartner(world, dt);
   updateTrigger(world, player, dt);
 }
 
@@ -450,7 +448,7 @@ function updateTrigger(world: GameWorld, player: Player, dt: number) {
     startBarrage(world, activeWeapon);
     return;
   }
-  if (activeWeapon.funnel || activeWeapon.partner) {
+  if (activeWeapon.funnel) {
     // These weapons fight through their drones; the hull itself has no gun.
     world.flameTick = 0;
     return;

@@ -325,16 +325,6 @@ export interface WeaponSpec {
    * no range cap and only stop on a hit or at the room wall.
    */
   funnel?: FunnelSpec;
-  /**
-   * A single partner drone using the same autonomous flight and firing as the
-   * funnel. It has HP and is a valid enemy target, and redeploys after death.
-   */
-  partner?: FunnelSpec & {
-    /** Partner hull points. */
-    hp: number;
-    /** Seconds after destruction before it redeploys beside the player. */
-    respawnTime: number;
-  };
 }
 
 export const ALL_WEAPONS: WeaponId[] = [
@@ -356,7 +346,6 @@ export const ALL_WEAPONS: WeaponId[] = [
   'shock',
   'barrage',
   'volley',
-  'partner',
   'ram',
   'bubble',
   'dart',
@@ -803,41 +792,6 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
       missileRadius: 4,
       blastRadius: 48,
       blastDamage: 5,
-    },
-  },
-  // Partner drone: one autonomous escort, attackable and redeployed after
-  // death. It uses the same flight/fire tuning as the funnel, but only one.
-  partner: {
-    id: 'partner',
-    name: '浮游伙伴',
-    tag: 'PARTNER',
-    color: '#ff9f6b',
-    damage: 4,
-    critRate: 0.15,
-    effectChance: 0.05,
-    cooldown: 0.55,
-    speed: 1000,
-    radius: 3,
-    life: 1.4,
-    pellets: 1,
-    spread: 0,
-    pierce: 0,
-    droneStandoff: 280,
-    partner: {
-      count: 1,
-      escortRadius: 58,
-      escortSpread: 0,
-      standoff: 210,
-      minStandoff: 120,
-      maxStandoff: 260,
-      braceTime: 0.2,
-      recoverTime: 0.28,
-      droneSpeed: 380,
-      turnRate: 11,
-      leadTime: 0.18,
-      slotArc: 0.9,
-      hp: 70,
-      respawnTime: 6,
     },
   },
   // Impact cannon: a short, instant rectangle of force in front of the ship.

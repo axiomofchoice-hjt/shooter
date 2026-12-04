@@ -4,7 +4,7 @@ import { rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { drawEnemies } from './enemies';
 import { drawAutoTarget, drawFloaters, drawOverlayEffects, drawParticles } from './fx';
-import { drawFunnels, drawPartner } from './funnels';
+import { drawFunnels } from './funnels';
 import { drawCoopDrone } from './coopDrone';
 import { drawBanner, drawMenuAtmosphere } from './overlay';
 import { drawDashGhosts, drawPlayer } from './player';
@@ -78,7 +78,6 @@ export function render(world: GameWorld) {
   drawPlayer(world);
   drawFunnels(world);
   drawCoopDrone(world);
-  drawPartner(world);
   drawRecycleStatus(world);
   drawBomberStatus(world);
   drawOrbs(world);

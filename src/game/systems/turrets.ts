@@ -66,11 +66,8 @@ function summonTurret(
     ty = clamp(y + Math.sin(start) * gap, bounds.top + margin, bounds.bottom - margin);
   }
 
-  // The partner drone shares this array but does not count toward the hive
-  // turret cap; drop the oldest hive turret instead.
-  const hive = world.turrets.filter((turret) => !turret.partner);
-  if (hive.length >= TURRET.maxCount) {
-    const oldest = hive[0];
+  if (world.turrets.length >= TURRET.maxCount) {
+    const oldest = world.turrets[0];
     const index = world.turrets.indexOf(oldest);
     if (index >= 0) world.turrets.splice(index, 1);
   }
@@ -99,7 +96,7 @@ export function turretById(world: GameWorld, id: number | undefined): Turret | n
   return world.turrets.find((turret) => turret.id === id) ?? null;
 }
 
-/** Nearest live turret or partner drone, regardless of range. */
+/** Nearest live sentry turret, regardless of range. */
 export function findNearestTurret(world: GameWorld, enemy: Enemy): Turret | null {
   let best: Turret | null = null;
   let bestDist = Infinity;
@@ -127,8 +124,6 @@ export function enemyAttackPoint(world: GameWorld, enemy: Enemy): { x: number; y
 export function updateTurrets(world: GameWorld, dt: number) {
   for (let i = world.turrets.length - 1; i >= 0; i--) {
     const turret = world.turrets[i];
-    // The partner drone has its own movement/fire system.
-    if (turret.partner) continue;
     turret.life -= dt;
     turret.hitFlash = Math.max(0, turret.hitFlash - dt);
     turret.muzzle = Math.max(0, turret.muzzle - dt);
