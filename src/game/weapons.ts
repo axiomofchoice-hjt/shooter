@@ -349,7 +349,6 @@ export const ALL_WEAPONS: WeaponId[] = [
   'shock',
   'barrage',
   'volley',
-  'funnel',
   'partner',
   'ram',
   'bubble',
@@ -779,40 +778,6 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
       missileRadius: 4,
       blastRadius: 48,
       blastDamage: 5,
-    },
-  },
-  // Escort funnels: two drones trail the player, fly out to a clear firing
-  // spot near an enemy, and keep shooting on their own. The trigger is not
-  // used; the drones are invulnerable and enemy fire ignores them. Their
-  // shots never expire by range, so a long sight line is a valid firing line.
-  funnel: {
-    id: 'funnel',
-    name: '浮游炮',
-    tag: 'FUNNEL',
-    color: '#c7b3ff',
-    damage: 4,
-    critRate: 0.15,
-    effectChance: 0.05,
-    cooldown: 0.55,
-    speed: 1000,
-    radius: 3,
-    life: 1.4,
-    pellets: 1,
-    spread: 0,
-    pierce: 0,
-    funnel: {
-      count: 2,
-      escortRadius: 58,
-      escortSpread: 0.6,
-      standoff: 210,
-      minStandoff: 120,
-      maxStandoff: 260,
-      braceTime: 0.2,
-      recoverTime: 0.28,
-      droneSpeed: 380,
-      turnRate: 11,
-      leadTime: 0.18,
-      slotArc: 0.9,
     },
   },
   // Partner drone: one autonomous escort, attackable and redeployed after

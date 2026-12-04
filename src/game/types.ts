@@ -37,7 +37,6 @@ export type WeaponId =
   | 'shock'
   | 'barrage'
   | 'volley'
-  | 'funnel'
   | 'partner'
   | 'ram'
   | 'bubble'

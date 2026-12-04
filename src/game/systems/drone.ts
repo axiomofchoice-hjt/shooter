@@ -1,6 +1,6 @@
 /** The off-hand gun: a coop-style drone fires the weapon in the other slot. */
 
-import type { CoopDrone } from '../core/entities';
+import type { CoopDrone, Enemy } from '../core/entities';
 import { DRONE_COLOR } from '../core/config';
 import { TAU, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
@@ -8,11 +8,14 @@ import { WEAPONS, type WeaponSpec } from '../weapons';
 import { spawnBurst } from './fx';
 import { applyHeavyRound } from './heavyShotModule';
 import { launchBomber } from './weaponItems';
-import { findNearestEnemy, roomBounds } from './world';
+import { updateOrbit } from './orbit';
+import { roomBounds } from './world';
 
 const KEEP_DISTANCE = 64;
-const DRONE_SPEED = 340;
+const DRONE_SPEED = 380;
 const FIRE_RANGE = 560;
+/** Firing spot from the target, on the player's side of it. */
+const STANDOFF = 210;
 const MAX_PELLETS = 10;
 
 /** The gun in the slot that is not in hand, or null with only one weapon. */
@@ -49,9 +52,10 @@ export function ensureCoopDrone(world: GameWorld): CoopDrone | null {
 }
 
 /**
- * The drone trails the player like the old coop module and, whenever its gun
- * is ready, fires the off-hand weapon at the nearest visible enemy. Its
- * attack speed is half of that weapon's own; effect levels speed it up.
+ * The off-hand drone hunts on its own: it flies to a firing spot on the
+ * player's side of the nearest enemy, fires the other slot's weapon, and only
+ * returns to the player when the room is clear. Its attack speed is a quarter
+ * of the weapon's own.
  */
 export function updateCoopDrone(world: GameWorld, dt: number) {
   const weapon = droneWeapon(world);
@@ -60,43 +64,119 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
     world.coopDrone = null;
     return;
   }
-  const drone = ensureCoopDrone(world);
-  if (!drone) return;
 
-  drone.muzzle = Math.max(0, drone.muzzle - dt);
-  const dx = player.x - drone.x;
-  const dy = player.y - drone.y;
-  const d = Math.hypot(dx, dy);
-  if (d > KEEP_DISTANCE) {
-    const step = Math.min(d - KEEP_DISTANCE, DRONE_SPEED * dt);
-    const nx = dx / d;
-    const ny = dy / d;
-    drone.vx = nx * DRONE_SPEED;
-    drone.vy = ny * DRONE_SPEED;
-    drone.x += nx * step;
-    drone.y += ny * step;
-    drone.angle = Math.atan2(ny, nx);
-  } else {
-    drone.vx = 0;
-    drone.vy = 0;
+  // Orbit guards circle the player themselves: no escort is shown, and the
+  // off-hand orbit simply idles around the player (never spins out).
+  if (weapon.orbit) {
+    world.coopDrone = null;
+    if (!WEAPONS[player.weapon].orbit) updateOrbit(world, dt, false, weapon);
+    return;
   }
 
+  const drone = ensureCoopDrone(world);
+  if (!drone) return;
+  drone.muzzle = Math.max(0, drone.muzzle - dt);
+  const bounds = roomBounds(world);
+
+  const target = pickTarget(world, drone.x, drone.y);
+  if (target) {
+    // Fly to a firing spot on the player's side of the target instead of
+    // trailing the player like an escort.
+    const separated =
+      Math.hypot(player.x - target.x, player.y - target.y) > 32;
+    const side = separated
+      ? Math.atan2(player.y - target.y, player.x - target.x)
+      : Math.atan2(drone.y - target.y, drone.x - target.x);
+    const destX = clamp(
+      target.x + Math.cos(side) * STANDOFF,
+      bounds.left + 18,
+      bounds.right - 18,
+    );
+    const destY = clamp(
+      target.y + Math.sin(side) * STANDOFF,
+      bounds.top + 18,
+      bounds.bottom - 18,
+    );
+    moveDrone(drone, destX, destY, dt);
+    drone.angle = Math.atan2(target.y - drone.y, target.x - drone.x);
+  } else {
+    // Nobody to fight: fall back to trailing the player.
+    const dx = player.x - drone.x;
+    const dy = player.y - drone.y;
+    const d = Math.hypot(dx, dy);
+    if (d > KEEP_DISTANCE) {
+      const step = Math.min(d - KEEP_DISTANCE, DRONE_SPEED * dt);
+      const nx = dx / d;
+      const ny = dy / d;
+      drone.vx = nx * DRONE_SPEED;
+      drone.vy = ny * DRONE_SPEED;
+      drone.x += nx * step;
+      drone.y += ny * step;
+      drone.angle = Math.atan2(ny, nx);
+    } else {
+      drone.vx = 0;
+      drone.vy = 0;
+      drone.angle = player.angle;
+    }
+  }
+  drone.x = clamp(drone.x, bounds.left + 18, bounds.right - 18);
+  drone.y = clamp(drone.y, bounds.top + 18, bounds.bottom - 18);
+
   world.droneCooldown = Math.max(0, world.droneCooldown - dt);
-  if (world.droneCooldown > 0) return;
-  const enemy = findNearestEnemy(world, drone.x, drone.y, FIRE_RANGE, true);
-  if (!enemy) return;
-  const angle = Math.atan2(enemy.y - drone.y, enemy.x - drone.x);
-  fireDroneWeapon(world, weapon, drone, angle);
-  // Half the weapon's normal attack speed; no module speeds it up. A few
-  // guns have no cooldown of their own (flamer, orbit), so keep a floor.
-  world.droneCooldown = Math.max(weapon.cooldown * 2, 0.16);
+  if (!target || world.droneCooldown > 0) return;
+  if (Math.hypot(target.x - drone.x, target.y - drone.y) > FIRE_RANGE) return;
+  fireDroneWeapon(world, weapon, drone, drone.angle);
+  // A quarter of the weapon's normal attack speed; no module speeds it up.
+  // A few guns have no cooldown of their own (flamer, orbit), so keep a floor.
+  world.droneCooldown = Math.max(weapon.cooldown * 4, 0.16);
+}
+
+function moveDrone(drone: CoopDrone, tx: number, ty: number, dt: number) {
+  const dx = tx - drone.x;
+  const dy = ty - drone.y;
+  const d = Math.hypot(dx, dy);
+  if (d <= 3) {
+    drone.vx = 0;
+    drone.vy = 0;
+    return;
+  }
+  const step = Math.min(d, DRONE_SPEED * dt);
+  drone.vx = (dx / d) * DRONE_SPEED;
+  drone.vy = (dy / d) * DRONE_SPEED;
+  drone.x += (dx / d) * step;
+  drone.y += (dy / d) * step;
+}
+
+/** Nearest enemy in the current room; the drone hunts on its own. */
+function pickTarget(world: GameWorld, x: number, y: number): Enemy | null {
+  const bounds = roomBounds(world);
+  let best: Enemy | null = null;
+  let bestDistance = Infinity;
+  for (const enemy of world.enemies) {
+    if (enemy.dead) continue;
+    if (
+      enemy.x < bounds.left ||
+      enemy.x > bounds.right ||
+      enemy.y < bounds.top ||
+      enemy.y > bounds.bottom
+    ) {
+      continue;
+    }
+    const d = Math.hypot(enemy.x - x, enemy.y - y);
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = enemy;
+    }
+  }
+  return best;
 }
 
 /**
- * Fire the off-hand weapon's bullet pattern from the drone: its pellets and
- * spread are kept, but exotic behaviours (locks, lasers, rams, mines) are not
- * simulated — the drone simply fires that gun's rounds. Rounds are plain, and
- * the heavy module still rewrites their fixed damage.
+ * Fire the off-hand weapon's bullet pattern from the drone: pellets and
+ * spread are kept. The bomber calls its plane in from the drone; guns without
+ * projectile stats (beams, melee, flames) fire those stats as a plain round.
+ * Rounds are plain throughout, and the heavy module still rewrites their
+ * fixed damage.
  */
 function fireDroneWeapon(
   world: GameWorld,

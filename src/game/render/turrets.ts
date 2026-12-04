@@ -74,11 +74,15 @@ export function drawTurrets(world: GameWorld) {
 
 /** Three glowing guards; their orbit ring doubles as the weapon's reach. */
 export function drawOrbs(world: GameWorld) {
-  const weapon = WEAPONS[world.player.weapon];
-  const spec = weapon.orbit;
-  if (!spec || world.player.dead) return;
-  const ctx = world.ctx;
   const player = world.player;
+  const hand = WEAPONS[player.weapon];
+  const otherId = world.weaponPool[player.weaponSlot === 0 ? 1 : 0];
+  const offhand = otherId ? WEAPONS[otherId] : null;
+  // The off-hand orbit idles around the player too (no escort drone there).
+  const weapon = hand.orbit ? hand : offhand?.orbit ? offhand : null;
+  const spec = weapon?.orbit;
+  if (!weapon || !spec || player.dead) return;
+  const ctx = world.ctx;
   const radius = world.orbitRadius > 0 ? world.orbitRadius : spec.idleRadius;
   const ball = spec.ballRadius;
   const active = world.orbitExpand;
