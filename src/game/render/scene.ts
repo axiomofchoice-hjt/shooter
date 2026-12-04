@@ -10,7 +10,6 @@ import {
   NEIGHBOURS,
   ROOMS,
   isCurrentOrAdjacent,
-  roomNumber,
   roomRect,
   type DoorDef,
   type RoomDef,
@@ -148,7 +147,7 @@ function drawRoomFloor(
   ctx.clip();
 
   drawFloorGrid(world, rect, accent, view, inset);
-  drawRoomNumber(world, room, rect, accent);
+  drawShopMark(world, room, rect, accent);
   drawFloorMarks(world, rect, accent, view, inset);
   drawDebris(world, rect, view, inset);
 
@@ -206,14 +205,14 @@ function drawFloorGrid(
   ctx.stroke();
 }
 
-/** Faint room number etched into the floor. */
-function drawRoomNumber(
+/** Faint shop mark etched into the floor; ordinary rooms have no floor text. */
+function drawShopMark(
   world: GameWorld,
   room: RoomDef,
   rect: RoomRect,
   accent: string,
 ) {
-  if (isArenaMode(world.mode)) return;
+  if (isArenaMode(world.mode) || world.shopRoom !== room.id) return;
   const ctx = world.ctx;
   ctx.globalAlpha = 0.045;
   ctx.fillStyle = accent;
@@ -221,7 +220,7 @@ function drawRoomNumber(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(
-    world.shopRoom === room.id ? '¥' : roomNumber(room.id),
+    '¥',
     (rect.left + rect.right) / 2,
     (rect.top + rect.bottom) / 2 + 8,
   );

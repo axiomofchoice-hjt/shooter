@@ -94,12 +94,6 @@ export function roomCenterY(id: number) {
   return (rect.top + rect.bottom) / 2;
 }
 
-/** Floor label number: main rooms use 00..04, special rooms S1..S4. */
-export function roomNumber(id: number) {
-  const special = SPECIAL_ROOMS.indexOf(id);
-  if (special >= 0) return `S${special + 1}`;
-  return String(id).padStart(2, '0');
-}
 
 // ------------------------------------------------------------------- doors
 export type DoorAxis = 'v' | 'h';
