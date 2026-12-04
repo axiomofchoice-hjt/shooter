@@ -328,20 +328,27 @@ function resolveWallOverlaps(world: GameWorld, walls: WallRect[]) {
 /**
  * The room only changes once the hull is completely past the wall, so the
  * gate sealing the old room can never shove the player back through it.
+ *
+ * The doorway itself is already gated by the solid wall rectangles: with the
+ * gates down only the door gap is passable, and with them open the hull still
+ * has to squeeze through that gap. So there is no extra "is the player in the
+ * doorway" test here: re-checking the doorway centre once the hull has cleared
+ * the wall would miss a diagonal crossing. The hull can drift sideways after
+ * rounding the jamb but before it is fully past the wall, and the room would
+ * never change: the player then walks on in the next room's space with the old
+ * room's walls and no encounter.
  */
 function finishRoomTransition(world: GameWorld) {
   const player = world.player;
+  if (!isDoorOpen(world)) return;
   const exits = NEIGHBOURS[world.roomIndex] ?? {};
   const rect = roomRect(world.roomIndex);
   const directions: Direction[] = ['left', 'right', 'up', 'down'];
 
   for (const direction of directions) {
     const exit = exits[direction];
-    if (!exit || !isDoorOpen(world)) continue;
+    if (!exit) continue;
     const horizontal = direction === 'left' || direction === 'right';
-    const along = horizontal ? player.y : player.x;
-    const doorway = horizontal ? exit.door.y : exit.door.x;
-    if (Math.abs(along - doorway) > DOOR_HALF - player.radius) continue;
 
     const edge =
       direction === 'left'
