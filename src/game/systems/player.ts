@@ -278,8 +278,13 @@ function sweepWalls(
         lo = mid;
       }
     }
-    const normal = wallContactNormal(px + moveX * hi, py + moveY * hi, hit);
-    return { t: hi, nx: normal.nx, ny: normal.ny };
+    // Stop at the last legal position, not at the first overlapping one.
+    // Placing the hull a hair inside the wall and then pushing it back out is
+    // what reads as "the wall shoves me"; a real wall stops the move before it.
+    const contactX = px + moveX * lo;
+    const contactY = py + moveY * lo;
+    const normal = wallContactNormal(contactX, contactY, hit);
+    return { t: lo, nx: normal.nx, ny: normal.ny };
   }
   return null;
 }
@@ -372,6 +377,12 @@ function confinePlayer(world: GameWorld, prevX: number, prevY: number) {
   }
 
   const walls = roomWallRects(world);
+  // Rescue only a hull that already starts inside a wall (spawn, teleport or a
+  // resumed state). Normal movement never penetrates, so this never fires and
+  // can never push a walking player around.
+  if (walls.some((wall) => circleOverlapsWall(prevX, prevY, player.radius, wall))) {
+    resolveWallOverlaps(world, walls);
+  }
   let moveX = player.x - prevX;
   let moveY = player.y - prevY;
   let x = prevX;
@@ -403,10 +414,17 @@ function confinePlayer(world: GameWorld, prevX: number, prevY: number) {
     const vy = player.vy + player.knockY;
     const normalSpeed = vx * hit.nx + vy * hit.ny;
     if (normalSpeed < 0) {
-      player.vx -= normalSpeed * hit.nx;
-      player.vy -= normalSpeed * hit.ny;
-      player.knockX -= normalSpeed * hit.nx;
-      player.knockY -= normalSpeed * hit.ny;
+      // Cancel the into-wall normal exactly once, on the combined velocity.
+      // Absorb the external knock first; subtracting from both the input and
+      // the knock would remove the normal twice and make the wall bounce the
+      // player away from itself.
+      const knockNormal = player.knockX * hit.nx + player.knockY * hit.ny;
+      const knockTake = Math.min(-normalSpeed, Math.max(0, -knockNormal));
+      player.knockX += knockTake * hit.nx;
+      player.knockY += knockTake * hit.ny;
+      const remainder = -normalSpeed - knockTake;
+      player.vx += remainder * hit.nx;
+      player.vy += remainder * hit.ny;
     }
 
     if (Math.abs(moveX) < 1e-6 && Math.abs(moveY) < 1e-6) break;
@@ -414,7 +432,6 @@ function confinePlayer(world: GameWorld, prevX: number, prevY: number) {
 
   player.x = x + moveX;
   player.y = y + moveY;
-  resolveWallOverlaps(world, walls);
   finishRoomTransition(world);
 }
 
