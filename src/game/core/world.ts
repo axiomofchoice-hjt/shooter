@@ -5,7 +5,6 @@ import type {
   EnemyKind,
   GameCallbacks,
   GameMode,
-  SecondaryId,
   TestEnemyKind,
   WeaponId,
 } from '../types';
@@ -100,7 +99,7 @@ export class GameWorld {
   turrets: Turret[] = [];
   nextTurretId = 1;
   funnels: Funnel[] = [];
-  /** The single coop-secondary drone, when equipped. */
+  /** The off-hand weapon's escort drone, when two weapons are carried. */
   coopDrone: CoopDrone | null = null;
   /** Seconds until the downed partner drone redeploys. */
   partnerRespawn = 0;
@@ -133,7 +132,6 @@ export class GameWorld {
   /** The single armor slot; a run only ever wears one. */
   armor: ArmorId = DUNGEON_ARMOR;
   module: ModuleId | null = null;
-  secondary: SecondaryId | null = null;
 
   readonly input: InputState = {
     keys: new Set(),
@@ -184,6 +182,8 @@ export class GameWorld {
   // The bomber's recharge is tracked separately: its 6.5s cooldown must not
   // lock out every other weapon just because the player switched guns.
   bomberCooldown = 0;
+  /** Seconds until the escort drone's off-hand gun fires again. */
+  droneCooldown = 0;
   flameTick = 0;
   laserCharge = 0;
   // Suppression cannon: seconds left in the committed burst, the heading it

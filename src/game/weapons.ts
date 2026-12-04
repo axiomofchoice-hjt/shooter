@@ -364,10 +364,11 @@ export const ALL_WEAPONS: WeaponId[] = [
 export const DUNGEON_LOADOUT: WeaponId[] = ['pulse'];
 
 /**
- * How many guns a dungeon run can carry. A weapon reward beyond the cap takes
- * the slot of the gun in hand, so the run never grows past this many guns.
+ * How many guns a run can carry: one in hand, one on the escort drone. A
+ * weapon reward beyond the cap takes the slot of the gun in hand, so the run
+ * never grows past this many guns.
  */
-export const DUNGEON_WEAPON_CAP = 2;
+export const WEAPON_CAP = 2;
 
 export const WEAPONS: Record<WeaponId, WeaponSpec> = {
   pulse: {

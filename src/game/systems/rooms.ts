@@ -67,8 +67,6 @@ function createPlayer(world: GameWorld): Player {
     maxHp: 100,
     armor: armor.id,
     module: world.module,
-    secondary: world.secondary,
-    secondaryCooldown: 0,
     dodgeShotWindow: 0,
     emberShotCount: 0,
     critBank: 0,
@@ -176,6 +174,7 @@ function resetRunState(world: GameWorld) {
   world.autoTarget = null;
   world.dodgeCooldown = 0;
   world.bomberCooldown = 0;
+  world.droneCooldown = 0;
   world.flameTick = 0;
 }
 

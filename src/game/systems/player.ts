@@ -23,7 +23,7 @@ import { isArenaMode } from '../types';
 import type { WeaponId } from '../types';
 import { armorOf } from '../armors';
 import { moduleDoubleShot, moduleRangeBonus } from '../modules';
-import { DUNGEON_WEAPON_CAP, WEAPONS } from '../weapons';
+import { WEAPON_CAP, WEAPONS } from '../weapons';
 import { updateArmor } from './armor';
 import { updateFlamer } from './flamer';
 import { spawnBurst } from './fx';
@@ -32,7 +32,6 @@ import { emitHud } from './hud';
 import { readMoveInput } from './input';
 import { updateOrbit } from './orbit';
 import { updatePartner } from './partner';
-import { fireSecondary, tickSecondary } from './secondary';
 import { removeDummy } from './spawn';
 import {
   cancelBarrage,
@@ -227,7 +226,6 @@ export function updatePlayer(world: GameWorld, dt: number) {
     );
   }
   player.dodgeShotWindow = Math.max(0, player.dodgeShotWindow - dt);
-  tickSecondary(world, dt);
   updatePendingDoubleShot(world, player, dt);
   world.bomberCooldown = Math.max(0, world.bomberCooldown - dt);
   player.invuln = Math.max(0, player.invuln - dt);
@@ -418,9 +416,6 @@ function updateAim(
 function updateTrigger(world: GameWorld, player: Player, dt: number) {
   const firing = world.input.fireKey || world.input.touchFire || world.input.padFire;
   const activeWeapon = WEAPONS[player.weapon];
-  // The secondary runs on its own cadence: it fires while the trigger is held,
-  // even when the main gun is a drone weapon or is still cooling down.
-  if (firing) fireSecondary(world, 26);
   if (activeWeapon.volley) {
     // A release volley only happens once the hold has actually put the
     // required number of shots downrange; a short tap just resets the count.
@@ -514,13 +509,13 @@ function currentWeaponSlot(world: GameWorld): number {
  * Banks a newly found gun in the run loadout and equips it. A gun the run
  * already carries is not filtered out: with room left it becomes a second copy
  * of the same weapon. A full loadout swaps the gun in hand for the find, so the
- * run never carries more than DUNGEON_WEAPON_CAP. The loadout array is
+ * run never carries more than WEAPON_CAP. The loadout array is
  * replaced rather than mutated: the dungeon default is a shared constant, so a
  * granted gun must not leak into the next run.
  */
 export function grantWeapon(world: GameWorld, weapon: WeaponId) {
   const player = world.player;
-  if (world.weaponPool.length < DUNGEON_WEAPON_CAP) {
+  if (world.weaponPool.length < WEAPON_CAP) {
     const slot = world.weaponPool.length;
     world.weaponPool = [...world.weaponPool, weapon];
     // The new gun arrives ready: it had no cooldown before this moment.

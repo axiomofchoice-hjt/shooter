@@ -7,7 +7,7 @@ import type { WeaponSpec } from '../weapons';
 import { WEAPONS } from '../weapons';
 import { spawnBurst } from './fx';
 import { roomBounds } from './world';
-import { updateCoopDrone } from './secondary';
+import { updateCoopDrone } from './drone';
 
 type FunnelSpec = NonNullable<WeaponSpec['funnel']>;
 

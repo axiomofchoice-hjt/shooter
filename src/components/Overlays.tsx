@@ -3,7 +3,6 @@ import type {
   ArmorId,
   GameStats,
   ModuleId,
-  SecondaryId,
   TestEnemyKind,
   TestRoomConfig,
   WeaponId,
@@ -11,8 +10,7 @@ import type {
 import { ENEMY_LABELS, TEST_ENEMY_KINDS } from '../game/types';
 import { ALL_ARMORS, ARMORS } from '../game/armors';
 import { ALL_MODULES, MODULES, moduleDescription } from '../game/modules';
-import { ALL_SECONDARIES, SECONDARIES } from '../game/secondaries';
-import { ALL_WEAPONS, WEAPONS } from '../game/weapons';
+import { ALL_WEAPONS, WEAPON_CAP, WEAPONS } from '../game/weapons';
 import {
   ArrowIcon,
   BossIcon,
@@ -256,7 +254,6 @@ interface TestRoomSetupProps {
   onToggleEnemy: (kind: TestEnemyKind) => void;
   onSelectArmor: (id: ArmorId) => void;
   onSelectModule: (id: ModuleId | null) => void;
-  onSelectSecondary: (id: SecondaryId | null) => void;
   onStart: () => void;
   onClose: () => void;
 }
@@ -267,7 +264,6 @@ export function TestRoomSetup({
   onToggleEnemy,
   onSelectArmor,
   onSelectModule,
-  onSelectSecondary,
   onStart,
   onClose,
 }: TestRoomSetupProps) {
@@ -291,9 +287,9 @@ export function TestRoomSetup({
         <div className="setup-group">
           <div className="setup-group-head">
             <h3>
-              武器 <span>{config.weapons.length} / {ALL_WEAPONS.length}</span>
+              武器 <span>{config.weapons.length} / {WEAPON_CAP}</span>
             </h3>
-            <span>进入后按武器按钮、TAB 或 LB / RB 切换</span>
+            <span>最多 2 把：手里一把，另一把挂在副武器浮游炮上；TAB 切换</span>
           </div>
           <div className="setup-chips">
             {ALL_WEAPONS.map((id) => {
@@ -392,53 +388,6 @@ export function TestRoomSetup({
             {config.module
               ? moduleDescription(config.module)
               : '不带模块：基础暴击 25% / ×1.5'}
-          </p>
-        </div>
-
-        <div className="setup-group">
-          <div className="setup-group-head">
-            <h3>副武器 <span>1 件</span></h3>
-            <span>单选 · 与主武器同时开火，可以不带</span>
-          </div>
-          <div className="setup-chips">
-            <button
-              type="button"
-              tabIndex={0}
-              aria-pressed={!config.secondary}
-              className={`setup-chip ${!config.secondary ? 'is-on' : ''}`}
-              style={{ '--chip-color': '#6f7f8c' } as CSSProperties}
-              onClick={() => onSelectSecondary(null)}
-            >
-              <span className="setup-chip-copy">
-                <strong>无</strong>
-                <em>NONE</em>
-              </span>
-            </button>
-            {ALL_SECONDARIES.map((id) => {
-              const spec = SECONDARIES[id];
-              const selected = config.secondary === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  tabIndex={0}
-                  aria-pressed={selected}
-                  className={`setup-chip ${selected ? 'is-on' : ''}`}
-                  style={{ '--chip-color': spec.color } as CSSProperties}
-                  onClick={() => onSelectSecondary(id)}
-                >
-                  <span className="setup-chip-copy">
-                    <strong>{spec.name}</strong>
-                    <em>{spec.tag}</em>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <p className="setup-note">
-            {config.secondary
-              ? SECONDARIES[config.secondary].description
-              : '不带副武器：只发射主武器'}
           </p>
         </div>
 

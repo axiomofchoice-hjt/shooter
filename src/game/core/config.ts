@@ -73,6 +73,8 @@ export const CAMERA = {
 } as const;
 
 export const PLAYER_COLOR = '#5ff6ff';
+/** Escort drone colour (the off-hand weapon's mount). */
+export const DRONE_COLOR = '#7ef0d0';
 export const ENEMY_GLOW = 0.16;
 
 export const PLAYER_SPEED = 270;

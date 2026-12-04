@@ -1,6 +1,6 @@
 /** Data shapes for the entities, projectiles and effects in GameWorld. */
 
-import type { ArmorId, EnemyKind, ModuleId, SecondaryId, WeaponId } from '../types';
+import type { ArmorId, EnemyKind, ModuleId, WeaponId } from '../types';
 import type { WeaponSpec } from '../weapons';
 import type { AttackPhase, EnemyAction } from './enemyDefs';
 
@@ -18,10 +18,6 @@ export interface Player {
   armor: ArmorId;
   /** Passive module in its single slot, if any. */
   module: ModuleId | null;
-  /** Secondary weapon in its single slot, if any. */
-  secondary: SecondaryId | null;
-  /** Seconds until the secondary can fire again; 0 means ready. */
-  secondaryCooldown: number;
   /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
   dodgeShotWindow: number;
   /** Firings since the ember module last marked a fire-ring bullet. */

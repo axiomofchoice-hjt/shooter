@@ -1,17 +1,16 @@
 /** Circular cooperative-funnel drone visuals. */
 
 import { TAU, withAlpha } from '../core/math';
+import { DRONE_COLOR } from '../core/config';
 import type { GameWorld } from '../core/world';
-import { SECONDARIES } from '../secondaries';
 
 export function drawCoopDrone(world: GameWorld) {
   const drone = world.coopDrone;
   if (!drone || world.player.dead) return;
-  if (world.player.secondary !== 'coop') return;
 
   const ctx = world.ctx;
   const player = world.player;
-  const color = SECONDARIES.coop.color;
+  const color = DRONE_COLOR;
   const time = world.ambientTime;
   const bob = Math.sin(time * 3.1 + drone.seed) * 2;
   const x = drone.x;

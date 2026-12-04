@@ -84,8 +84,8 @@ export const EXECUTE_BOSS_HIT_MULTIPLIER = 6;
 export const AOE_RADIUS = 80;
 export const AOE_DAMAGE = 4;
 
-/** Each effect level adds this much attack speed to the secondary gun. */
-export const EFFECT_SECONDARY_SPEED = 0.2;
+/** Each effect level adds this much attack speed to the escort drone. */
+export const EFFECT_DRONE_SPEED = 0.2;
 
 /** Heavy-round module: cadence, fixed damage and the round's colour. */
 export const HEAVY_SHOT_DAMAGE = 8;
@@ -165,7 +165,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '重弹模块',
     tag: 'SLUG',
     color: HEAVY_COLOR,
-    description: `主武器和副武器的子弹伤害改为固定 ${HEAVY_SHOT_DAMAGE} 点；一次开火有多颗子弹时，${HEAVY_SHOT_DAMAGE} 点平分后向下取整（子弹多于 ${HEAVY_SHOT_DAMAGE} 颗时每颗为 0）；特效等级 +1（副武器攻速 +${Math.round(EFFECT_SECONDARY_SPEED * 100)}%）`,
+    description: `主武器和副武器的子弹伤害改为固定 ${HEAVY_SHOT_DAMAGE} 点；一次开火有多颗子弹时，${HEAVY_SHOT_DAMAGE} 点平分后向下取整（子弹多于 ${HEAVY_SHOT_DAMAGE} 颗时每颗为 0）；特效等级 +1（副武器攻速 +${Math.round(EFFECT_DRONE_SPEED * 100)}%）`,
     critDamage: 0,
     effectLevel: 1,
     heavyShot: {
