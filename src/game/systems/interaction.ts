@@ -23,9 +23,13 @@ export function updateInteraction(world: GameWorld) {
     world.input.fireKey || world.input.touchFire || world.input.padFire;
   const pressed = down && !world.interactDown;
   world.interactDown = down;
+  if (!down) world.interactConsumed = false;
   world.interactTarget = world.player.dead ? null : findTarget(world);
   if (!pressed || !world.interactTarget) return;
 
+  // This press belongs to the interaction. When a purchase or pickup removes
+  // the prompt, the still-held key must not fall through to the weapon.
+  world.interactConsumed = true;
   const target = world.interactTarget;
   if (target.kind === 'weapon' && target.pickup) {
     const pickup = target.pickup;

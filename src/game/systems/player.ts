@@ -674,6 +674,7 @@ function updateTrigger(world: GameWorld, player: Player, dt: number) {
   // Standing on a pickup or a shop pedestal turns the fire key into interact.
   const firing =
     !world.interactTarget &&
+    !world.interactConsumed &&
     (world.input.fireKey || world.input.touchFire || world.input.padFire);
   const activeWeapon = WEAPONS[player.weapon];
   if (activeWeapon.volley) {

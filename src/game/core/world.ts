@@ -104,6 +104,11 @@ export class GameWorld {
   interactTarget: InteractTarget | null = null;
   /** Rising-edge state for the interaction, so holding fire never repeats. */
   interactDown = false;
+  /**
+   * True after a fire press was spent on an interaction; keeps the same hold
+   * from also firing a shot until the key is released.
+   */
+  interactConsumed = false;
   /** The off-hand weapon's escort drone, when two weapons are carried. */
   coopDrone: CoopDrone | null = null;
   particles: Particle[] = [];

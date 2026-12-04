@@ -12,6 +12,7 @@ export function resetInputState(world: GameWorld) {
   world.input.padY = 0;
   world.input.padFire = false;
   world.interactDown = false;
+  world.interactConsumed = false;
   world.volleyShots = 0;
   world.volleyFiring = false;
 }

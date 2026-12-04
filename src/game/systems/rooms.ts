@@ -177,6 +177,7 @@ function resetRunState(world: GameWorld) {
   world.droneCycle = 0;
   world.interactTarget = null;
   world.interactDown = false;
+  world.interactConsumed = false;
   world.flameTick = 0;
 }
 
