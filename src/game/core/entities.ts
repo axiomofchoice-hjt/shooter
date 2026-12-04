@@ -662,7 +662,6 @@ export interface Pickup {
   x: number;
   y: number;
   age: number;
-  life: number;
   /** Gun a weapon drop grants; only set when `kind` is 'weapon'. */
   weapon?: WeaponId;
   /** Coins a gold drop grants; only set when `kind` is 'gold'. */

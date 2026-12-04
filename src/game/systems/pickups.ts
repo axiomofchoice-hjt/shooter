@@ -25,7 +25,6 @@ export function dropRoomReward(world: GameWorld, x: number, y: number) {
     x: clamp(x, bounds.left + 24, bounds.right - 24),
     y: clamp(y, bounds.top + 24, bounds.bottom - 24),
     age: 0,
-    life: ROOM_REWARD.life,
   };
   if (kind === 'weapon') pickup.weapon = rollRewardWeapon();
   if (kind === 'gold') {
@@ -72,11 +71,6 @@ export function updatePickups(world: GameWorld, dt: number) {
   for (let i = world.pickups.length - 1; i >= 0; i--) {
     const pickup = world.pickups[i];
     pickup.age += dt;
-    pickup.life -= dt;
-    if (pickup.life <= 0) {
-      world.pickups.splice(i, 1);
-      continue;
-    }
     // Guns wait for the fire key (now an interact key) to be pressed; coins
     // and medkits are still collected on touch.
     if (pickup.kind === 'weapon') continue;
@@ -104,7 +98,6 @@ export function dropWeaponPickup(
     x,
     y,
     age: 0,
-    life: ROOM_REWARD.life,
   });
 }
 

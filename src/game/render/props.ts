@@ -402,10 +402,6 @@ export function drawPickups(world: GameWorld) {
     const pulse = 0.7 + Math.sin(pickup.age * 5) * 0.2;
     ctx.save();
     ctx.translate(pickup.x, pickup.y + bob);
-    // Rewards wait 30s; start blinking in the last stretch so a missed drop is
-    // still visible before it fades.
-    ctx.globalAlpha =
-      pickup.life < 5 ? 0.45 + Math.sin(pickup.age * 12) * 0.35 : 1;
     ctx.strokeStyle = withAlpha(color, 0.38);
     ctx.lineWidth = 2 / world.zoom;
     ctx.beginPath();

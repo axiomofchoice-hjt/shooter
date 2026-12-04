@@ -24,8 +24,6 @@ export const ROOM_REWARD = {
   goldBase: 8,
   goldPerFloor: 3,
   goldSpread: 6,
-  /** How long the reward waits on the floor, in seconds. */
-  life: 30,
   /** Pickup radius, in world px. */
   radius: 40,
 } as const;
