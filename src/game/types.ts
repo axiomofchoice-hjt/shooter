@@ -115,6 +115,8 @@ export interface HudSnapshot {
   module: ModuleId | null;
   /** The gun on the escort drone (the slot not in hand), if any. */
   offhand: WeaponId | null;
+  /** Interaction the fire key offers right now (gun pickup or shop item). */
+  interact: { action: 'take' | 'buy'; label: string } | null;
   /** Current crit chance as a 0..1 fraction (weapon rate x crit level). */
   critChance: number;
   /** Crit level: 1 by default, +1 per crit-type module. */
@@ -183,6 +185,7 @@ export const INITIAL_HUD: HudSnapshot = {
   mode: 'dungeon',
   weapon: 'pulse',
   offhand: null,
+  interact: null,
   hp: 100,
   maxHp: 100,
   shield: 0,

@@ -703,6 +703,20 @@ export interface ShopItem {
   sold: boolean;
 }
 
+/**
+ * What the fire key would interact with while the player stands on it. The
+ * key turns into a take/buy button until the player walks away.
+ */
+export interface InteractTarget {
+  kind: 'weapon' | 'shop';
+  action: 'take' | 'buy';
+  label: string;
+  x: number;
+  y: number;
+  pickup?: Pickup;
+  item?: ShopItem;
+}
+
 export interface FloorMark {
   x: number;
   y: number;

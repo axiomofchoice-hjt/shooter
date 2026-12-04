@@ -519,6 +519,7 @@ export default function App() {
           onDodge={handleTouchDodge}
           weapon={hud.weapon}
           dodgeCooldown={hud.dodgeCooldown}
+          interact={hud.interact}
         />
       )}
 

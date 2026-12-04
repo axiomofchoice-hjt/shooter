@@ -38,6 +38,12 @@ export function emitHud(world: GameWorld, force = false) {
     shieldMax: world.player.shieldMax,
     armor: world.player.armor,
     module: world.player.module,
+    interact: world.interactTarget
+      ? {
+          action: world.interactTarget.action,
+          label: world.interactTarget.label,
+        }
+      : null,
     offhand: (() => {
       const pool = world.weaponPool;
       if (pool.length < 2) return null;

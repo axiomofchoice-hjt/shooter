@@ -9,7 +9,6 @@ import { ALL_WEAPONS, WEAPONS } from '../weapons';
 import { spawnBurst } from './fx';
 import { healPlayer } from './heal';
 import { emitHud } from './hud';
-import { grantWeapon } from './player';
 import { roomBounds } from './world';
 
 // ------------------------------------------------------------- room reward
@@ -78,6 +77,9 @@ export function updatePickups(world: GameWorld, dt: number) {
       world.pickups.splice(i, 1);
       continue;
     }
+    // Guns wait for the fire key (now an interact key) to be pressed; coins
+    // and medkits are still collected on touch.
+    if (pickup.kind === 'weapon') continue;
     const reach = ROOM_REWARD.radius + world.player.radius;
     if (dist(pickup.x, pickup.y, world.player.x, world.player.y) < reach) {
       collectPickup(world, pickup);
@@ -86,11 +88,27 @@ export function updatePickups(world: GameWorld, dt: number) {
   }
 }
 
+/**
+ * Drops a gun at an exact spot. Used when a pick-up swaps out the held gun:
+ * the old gun lands exactly where the new one was, so the swap is reversible.
+ */
+export function dropWeaponPickup(
+  world: GameWorld,
+  weapon: WeaponId,
+  x: number,
+  y: number,
+) {
+  world.pickups.push({
+    kind: 'weapon',
+    weapon,
+    x,
+    y,
+    age: 0,
+    life: ROOM_REWARD.life,
+  });
+}
+
 function collectPickup(world: GameWorld, pickup: Pickup) {
-  if (pickup.kind === 'weapon' && pickup.weapon) {
-    collectWeapon(world, pickup, pickup.weapon);
-    return;
-  }
   if (pickup.kind === 'gold') {
     collectGold(world, pickup);
     return;
@@ -134,11 +152,4 @@ function collectGold(world: GameWorld, pickup: Pickup) {
   spawnBurst(world, pickup.x, pickup.y, '#ffd166', 18, 170, 0.5);
   world.sfx.play('coin');
   emitHud(world, true);
-}
-
-function collectWeapon(world: GameWorld, pickup: Pickup, weapon: WeaponId) {
-  // grantWeapon banks the gun in the run loadout, equips it and floats its
-  // name, so the reward is usable the moment it is picked up.
-  grantWeapon(world, weapon);
-  spawnBurst(world, pickup.x, pickup.y, pickupColor(pickup), 22, 190, 0.6);
 }

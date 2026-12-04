@@ -414,7 +414,10 @@ function updateAim(
 
 /** Firing, volley release, the orbit spin-up and funnels. */
 function updateTrigger(world: GameWorld, player: Player, dt: number) {
-  const firing = world.input.fireKey || world.input.touchFire || world.input.padFire;
+  // Standing on a pickup or a shop pedestal turns the fire key into interact.
+  const firing =
+    !world.interactTarget &&
+    (world.input.fireKey || world.input.touchFire || world.input.padFire);
   const activeWeapon = WEAPONS[player.weapon];
   if (activeWeapon.volley) {
     // A release volley only happens once the hold has actually put the
@@ -513,7 +516,10 @@ function currentWeaponSlot(world: GameWorld): number {
  * replaced rather than mutated: the dungeon default is a shared constant, so a
  * granted gun must not leak into the next run.
  */
-export function grantWeapon(world: GameWorld, weapon: WeaponId) {
+export function grantWeapon(
+  world: GameWorld,
+  weapon: WeaponId,
+): WeaponId | null {
   const player = world.player;
   if (world.weaponPool.length < WEAPON_CAP) {
     const slot = world.weaponPool.length;
@@ -521,17 +527,20 @@ export function grantWeapon(world: GameWorld, weapon: WeaponId) {
     // The new gun arrives ready: it had no cooldown before this moment.
     player.weaponCooldowns[slot] = 0;
     equipWeapon(world, weapon, slot);
-  } else {
-    // Replace only the held slot, not every copy of that gun: the other slot
-    // may hold a duplicate of the same weapon.
-    const slot = currentWeaponSlot(world);
-    world.weaponPool = world.weaponPool.map((id, index) =>
-      index === slot ? weapon : id,
-    );
-    // The replaced gun's remaining cooldown does not follow the new one.
-    player.weaponCooldowns[slot] = 0;
-    equipWeapon(world, weapon, slot);
+    return null;
   }
+  // Replace only the held slot, not every copy of that gun: the other slot
+  // may hold a duplicate of the same weapon. The caller drops the replaced
+  // gun where the new one was found.
+  const slot = currentWeaponSlot(world);
+  const previous = world.weaponPool[slot] ?? null;
+  world.weaponPool = world.weaponPool.map((id, index) =>
+    index === slot ? weapon : id,
+  );
+  // The replaced gun's remaining cooldown does not follow the new one.
+  player.weaponCooldowns[slot] = 0;
+  equipWeapon(world, weapon, slot);
+  return previous;
 }
 
 function equipWeapon(world: GameWorld, weapon: WeaponId, slot: number) {

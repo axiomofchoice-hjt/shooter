@@ -38,6 +38,7 @@ import type {
   Floater,
   FloorMark,
   CoopDrone,
+  InteractTarget,
   Funnel,
   InputState,
   LaserBeam,
@@ -99,6 +100,10 @@ export class GameWorld {
   turrets: Turret[] = [];
   nextTurretId = 1;
   funnels: Funnel[] = [];
+  /** Fire-key interaction offered this frame (pickup or shop pedestal). */
+  interactTarget: InteractTarget | null = null;
+  /** Rising-edge state for the interaction, so holding fire never repeats. */
+  interactDown = false;
   /** The off-hand weapon's escort drone, when two weapons are carried. */
   coopDrone: CoopDrone | null = null;
   /** Seconds until the downed partner drone redeploys. */

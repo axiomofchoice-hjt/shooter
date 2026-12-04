@@ -185,6 +185,13 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
               {hud.offhand ? ` · 副 ${WEAPONS[hud.offhand].name}` : ''}
             </em>
           </div>
+          {hud.interact && (
+            <div className="weapon-row interact-row">
+              <span className="hud-label">INTERACT</span>
+              <strong style={{ color: '#ffd166' }}>{hud.interact.label}</strong>
+              <em>按 J / 点按钮</em>
+            </div>
+          )}
         </div>
 
         <div className={`wave-badge ${isTest ? 'is-test' : isBoss ? 'is-boss' : 'is-dungeon'}`}>

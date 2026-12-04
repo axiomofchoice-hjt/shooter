@@ -7,6 +7,7 @@ import { finishBossFight } from './boss';
 import { updateBullets, updateEnemyBullets } from './combat';
 import { updateEnemies } from './enemies';
 import { updateHomings, updateShells, updateEnemyLasers } from './enemyProjectiles';
+import { updateInteraction } from './interaction';
 import { updateFloaters, updateFx, updateParticles } from './fx';
 import { emitHud } from './hud';
 import { updatePickups } from './pickups';
@@ -41,6 +42,8 @@ export function sampleFps(world: GameWorld, frameSeconds: number) {
 }
 
 export function update(world: GameWorld, dt: number) {
+  // Resolve the interact prompt first: it suppresses firing this frame.
+  updateInteraction(world);
   updatePlayer(world, dt);
   updateBullets(world, dt);
   updateStormDarts(world, dt);

@@ -10,6 +10,7 @@ import { armorOf } from '../armors';
 import { spawnBurst } from './fx';
 import { healPlayer } from './heal';
 import { emitHud } from './hud';
+import { dropWeaponPickup } from './pickups';
 import { grantWeapon } from './player';
 
 /**
@@ -65,40 +66,40 @@ export function refreshShop(world: GameWorld) {
   world.shopDenyTimer = 0;
 }
 
-/**
- * Buy-on-touch: walking up to a pedestal with enough coins buys it. The shop
- * rooms are safe, so there is no separate confirm step; the price and the
- * sold-out state are drawn above each pedestal.
- */
+/** Only runs the deny-message timer; purchases happen on an interact press. */
 export function updateShop(world: GameWorld, dt: number) {
   world.shopDenyTimer = Math.max(0, world.shopDenyTimer - dt);
+}
+
+/**
+ * Buys one pedestal after the player presses the fire/interact key while
+ * standing on it. Refusals (full hull, not enough coins) show a floater
+ * instead of taking the coins.
+ */
+export function tryBuyShopItem(world: GameWorld, item: ShopItem) {
+  if (item.sold) return;
   if (world.mode !== 'dungeon' || world.shopRoom !== world.roomIndex) return;
   const player = world.player;
-  const armor = armorOf(player.armor);
-
-  for (const item of world.shopStock) {
-    if (item.sold) continue;
-    if (
-      dist(item.x, item.y, player.x, player.y) >
-      SHOP.radius + player.radius
-    ) {
-      continue;
-    }
-    if (item.kind === 'medkit') {
-      // A full hull would buy nothing unless the overflow armor can bank the
-      // spill; refuse instead of silently taking the coins.
-      const canBank = (armor.overheal?.ratio ?? 0) > 0;
-      if (player.hp >= player.maxHp && !canBank) {
-        deny(world, '血量已满', item);
-        continue;
-      }
-    }
-    if (world.gold < item.price) {
-      deny(world, '金币不足', item);
-      continue;
-    }
-    buy(world, item);
+  if (
+    dist(item.x, item.y, player.x, player.y) >
+    SHOP.radius + player.radius
+  ) {
+    return;
   }
+  if (item.kind === 'medkit') {
+    // A full hull would buy nothing unless the overflow armor can bank the
+    // spill; refuse instead of silently taking the coins.
+    const canBank = (armorOf(player.armor).overheal?.ratio ?? 0) > 0;
+    if (player.hp >= player.maxHp && !canBank) {
+      deny(world, '血量已满', item);
+      return;
+    }
+  }
+  if (world.gold < item.price) {
+    deny(world, '金币不足', item);
+    return;
+  }
+  buy(world, item);
 }
 
 function deny(world: GameWorld, text: string, item: ShopItem) {
@@ -136,8 +137,10 @@ function buy(world: GameWorld, item: ShopItem) {
   world.sfx.play('coin');
 
   if (item.kind === 'weapon' && item.weapon) {
-    // grantWeapon equips the gun and shows its name over the player.
-    grantWeapon(world, item.weapon);
+    // grantWeapon equips the gun; when the loadout is full it returns the gun
+    // that was in hand, which is put down exactly on this pedestal.
+    const dropped = grantWeapon(world, item.weapon);
+    if (dropped) dropWeaponPickup(world, dropped, item.x, item.y);
   } else {
     const heal = healPlayer(world, SHOP.medkitHeal);
     if (heal.healed > 0) {
