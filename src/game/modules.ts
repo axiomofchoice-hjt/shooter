@@ -16,8 +16,6 @@ export interface ModuleSpec {
   critLevel?: number;
   /** Added crit damage bonus, as a 0..1 fraction (0.5 = +50%). */
   critDamage: number;
-  /** Adds one effect level; effect trigger cadence improves by one step. */
-  effectLevel?: number;
   /** Adds one range level; every level widens explosions and fire rings 20%. */
   rangeLevel?: number;
   /** Added reach for weapons that declare a range, in world px. */
@@ -84,10 +82,7 @@ export const EXECUTE_BOSS_HIT_MULTIPLIER = 6;
 export const AOE_RADIUS = 80;
 export const AOE_DAMAGE = 4;
 
-/** Each effect level adds this much attack speed to the escort drone. */
-export const EFFECT_DRONE_SPEED = 0.2;
-
-/** Heavy-round module: cadence, fixed damage and the round's colour. */
+/** Heavy-round module: every firing's bullets carry the fixed damage. */
 export const HEAVY_SHOT_DAMAGE = 8;
 export const HEAVY_COLOR = '#ff6ad5';
 
@@ -165,9 +160,8 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '重弹模块',
     tag: 'SLUG',
     color: HEAVY_COLOR,
-    description: `主武器和副武器的子弹伤害改为固定 ${HEAVY_SHOT_DAMAGE} 点；一次开火有多颗子弹时，${HEAVY_SHOT_DAMAGE} 点平分后向下取整（子弹多于 ${HEAVY_SHOT_DAMAGE} 颗时每颗为 0）；特效等级 +1（副武器攻速 +${Math.round(EFFECT_DRONE_SPEED * 100)}%）`,
+    description: `主武器和副武器的子弹伤害改为固定 ${HEAVY_SHOT_DAMAGE} 点；一次开火有多颗子弹时，${HEAVY_SHOT_DAMAGE} 点平分后向下取整（子弹多于 ${HEAVY_SHOT_DAMAGE} 颗时每颗为 0）`,
     critDamage: 0,
-    effectLevel: 1,
     heavyShot: {
       damage: HEAVY_SHOT_DAMAGE,
     },
@@ -272,11 +266,6 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
     // A second pull would restart a burst that is already paid for.
     !weapon.barrage
   );
-}
-
-/** Effect levels the equipped module adds (the heavy module adds one). */
-export function moduleEffectLevel(module: ModuleId | null | undefined) {
-  return module ? (MODULES[module].effectLevel ?? 0) : 0;
 }
 
 /** Each range level widens every player explosion and fire ring by 20%. */

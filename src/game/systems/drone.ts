@@ -4,7 +4,6 @@ import type { CoopDrone } from '../core/entities';
 import { DRONE_COLOR } from '../core/config';
 import { TAU, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
-import { EFFECT_DRONE_SPEED, moduleEffectLevel } from '../modules';
 import { WEAPONS, type WeaponSpec } from '../weapons';
 import { spawnBurst } from './fx';
 import { applyHeavyRound } from './heavyShotModule';
@@ -87,9 +86,8 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
   if (!enemy) return;
   const angle = Math.atan2(enemy.y - drone.y, enemy.x - drone.x);
   fireDroneWeapon(world, weapon, drone, angle);
-  // Half the weapon's normal attack speed; each effect level adds 20% back.
-  const speed = 0.5 * (1 + moduleEffectLevel(player.module) * EFFECT_DRONE_SPEED);
-  world.droneCooldown = weapon.cooldown / speed;
+  // Half the weapon's normal attack speed; no module speeds it up.
+  world.droneCooldown = weapon.cooldown * 2;
 }
 
 /**
