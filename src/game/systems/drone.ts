@@ -13,6 +13,7 @@ import { WEAPONS, type WeaponSpec } from '../weapons';
 import { spawnBurst } from './fx';
 import { applyHeavyRound } from './heavyShotModule';
 import { launchBomber } from './weaponItems';
+import { spawnWeaponRounds } from './weapons';
 import { updateOrbit } from './orbit';
 import { roomBounds } from './world';
 
@@ -119,7 +120,7 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
       drone.vx = 0;
       drone.vy = 0;
       if (world.droneCooldown <= 0) {
-        fireDroneWeapon(world, weapon, drone, drone.angle);
+        fireDroneWeapon(world, weapon, drone, drone.angle, target);
         // The gun's own attack speed; no off-hand penalty changes it.
         world.droneCooldown = Math.max(weapon.cooldown, MIN_FIRE_INTERVAL);
       }
@@ -215,17 +216,19 @@ function pickTarget(world: GameWorld, x: number, y: number): Enemy | null {
 }
 
 /**
- * Fire the off-hand weapon's bullet pattern from the drone: pellets and
- * spread are kept. The bomber calls its plane in from the drone; guns without
- * projectile stats (beams, melee, flames) fire those stats as a plain round.
- * Rounds are plain throughout, and the heavy module still rewrites their
- * fixed damage.
+ * Fire the off-hand weapon from the drone. The real spawner is reused so the
+ * projectile traits match the gun (bubbles, homing bolts, darts, bouncing
+ * rings, splits, summons, shock shells, mines), with the round marked plain:
+ * fixed damage, no crit or execute. The bomber calls its plane in from the
+ * drone; guns without projectile stats (beams, melee, flames) still fire one
+ * plain round of that gun's damage so the off-hand always attacks.
  */
 function fireDroneWeapon(
   world: GameWorld,
   weapon: WeaponSpec,
   drone: CoopDrone,
   angle: number,
+  target: Enemy,
 ) {
   // The bomber has no rounds of its own: the drone calls the same plane in,
   // aimed at the target instead of firing a dead 0-speed bullet.
@@ -237,47 +240,47 @@ function fireDroneWeapon(
     return;
   }
 
+  const start = world.bullets.length;
   // Beam, melee and flame guns carry no projectile stats; the drone still
   // fires that gun's damage as a plain round so the off-hand always attacks.
-  const fallback =
-    weapon.speed <= 0 || weapon.radius <= 0 || weapon.life <= 0;
-  const speed = fallback ? 1000 : weapon.speed;
-  const radius = fallback ? 4 : weapon.radius;
-  const life = fallback ? 1.3 : weapon.life;
-  const pellets = clamp(Math.round(weapon.pellets), 1, MAX_PELLETS);
-  // Bubbles keep their irregular launch, speed jitter and drag so the
-  // off-hand cloud looks and drifts like the main-hand one.
-  const bubble = weapon.bubble;
-  const start = world.bullets.length;
-  for (let i = 0; i < pellets; i++) {
-    const fan = pellets > 1 ? (i / (pellets - 1) - 0.5) * weapon.spread : 0;
-    const aim = angle + fan + rand(-0.015, 0.015);
-    const launch = bubble
-      ? aim + rand(-bubble.angleJitter, bubble.angleJitter)
-      : aim;
-    const shotSpeed = bubble
-      ? speed * rand(1 - bubble.speedJitter, 1 + bubble.speedJitter)
-      : speed;
-    const x = drone.x + Math.cos(launch) * 12;
-    const y = drone.y + Math.sin(launch) * 12;
-    world.bullets.push({
-      x,
-      y,
-      prevX: x,
-      prevY: y,
-      vx: Math.cos(launch) * shotSpeed,
-      vy: Math.sin(launch) * shotSpeed,
-      radius,
-      damage: weapon.damage,
-      life,
-      color: weapon.color,
-      pierce: weapon.pierce,
-      hitIds: [],
-      bubble: bubble ? { drag: bubble.drag, seed: rand(0, 100) } : undefined,
-      // Fixed rounds: no crit roll, execute or other player bonuses.
-      plain: true,
-      effectChance: weapon.effectChance,
-    });
+  if (weapon.speed <= 0 || weapon.radius <= 0 || weapon.life <= 0) {
+    const speed = 1000;
+    const radius = 4;
+    const life = 1.3;
+    const pellets = clamp(Math.round(weapon.pellets), 1, MAX_PELLETS);
+    for (let i = 0; i < pellets; i++) {
+      const fan = pellets > 1 ? (i / (pellets - 1) - 0.5) * weapon.spread : 0;
+      const launch = angle + fan + rand(-0.015, 0.015);
+      const x = drone.x + Math.cos(launch) * 12;
+      const y = drone.y + Math.sin(launch) * 12;
+      world.bullets.push({
+        x,
+        y,
+        prevX: x,
+        prevY: y,
+        vx: Math.cos(launch) * speed,
+        vy: Math.sin(launch) * speed,
+        radius,
+        damage: weapon.damage,
+        life,
+        color: weapon.color,
+        pierce: weapon.pierce,
+        hitIds: [],
+        // Fixed rounds: no crit roll, execute or other player bonuses.
+        plain: true,
+        effectChance: weapon.effectChance,
+      });
+    }
+  } else {
+    // Same spawner as the main hand: bubbles drift, homing bolts lock this
+    // drone's target, darts grind, carom fires its ring with bounces, and
+    // fission / summoner / shock / minefield keep their hit effects.
+    spawnWeaponRounds(
+      world,
+      weapon,
+      { x: drone.x, y: drone.y, angle, target, plain: true },
+      12,
+    );
   }
   applyHeavyRound(world, start);
   drone.angle = angle;

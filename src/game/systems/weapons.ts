@@ -19,6 +19,33 @@ import { applyHeavyRound } from './heavyShotModule';
 import { launchBomber, spawnStormDart } from './weaponItems';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
+/**
+ * Where one trigger's projectiles start. The player passes the hull position
+ * and its scope bonus; the off-hand drone passes its own position, the target
+ * it locked and `plain: true` (fixed damage, no crit/execute).
+ */
+export interface ShotOrigin {
+  x: number;
+  y: number;
+  angle: number;
+  /** Extra reach from the scope module; the off-hand passes none. */
+  rangeBonus?: number;
+  /** Locked target for homing/recycle; undefined lets the player path choose. */
+  target?: Enemy | null;
+  /** Fixed off-hand damage: no crit roll, execute or round info. */
+  plain?: boolean;
+}
+
+function playerShotOrigin(world: GameWorld): ShotOrigin {
+  const player = world.player;
+  return {
+    x: player.x,
+    y: player.y,
+    angle: player.angle,
+    rangeBonus: moduleRangeBonus(player.module),
+  };
+}
+
 /** Remaining cooldown for the weapon in the player's current slot. */
 export function weaponCooldown(player: Player): number {
   return player.weaponCooldowns[player.weaponSlot] ?? 0;
@@ -143,9 +170,9 @@ function fireWeapon(
     fireArc(world, weapon, round);
   } else if (weapon.dart) {
     // A dart is a plain straight shot: no lead, no lock, no fan.
-    spawnDart(world, weapon, offset);
+    spawnDart(world, weapon, offset, playerShotOrigin(world));
   } else {
-    spawnStandardBullets(world, weapon, offset);
+    spawnWeaponRounds(world, weapon, playerShotOrigin(world), offset);
   }
 }
 
@@ -155,13 +182,17 @@ function fireWeapon(
  * the whole room, slow down when it bites, and stay pinned to the first wall
  * it reaches. Contact damage is resolved in `combat.ts`.
  */
-function spawnDart(world: GameWorld, weapon: WeaponSpec, offset: number) {
+function spawnDart(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  offset: number,
+  origin: ShotOrigin,
+) {
   const spec = weapon.dart;
   if (!spec) return;
-  const player = world.player;
-  const angle = player.angle;
-  const x = player.x + Math.cos(angle) * offset;
-  const y = player.y + Math.sin(angle) * offset;
+  const angle = origin.angle;
+  const x = origin.x + Math.cos(angle) * offset;
+  const y = origin.y + Math.sin(angle) * offset;
   const speed = spec.fastSpeed;
   world.bullets.push({
     x,
@@ -190,25 +221,38 @@ function spawnDart(world: GameWorld, weapon: WeaponSpec, offset: number) {
       cutting: false,
       hold: 0,
     },
+    plain: origin.plain,
+    effectChance: weapon.effectChance,
   });
 }
 
-function spawnStandardBullets(
+/**
+ * Spawn one trigger's worth of a gun's own projectiles. The player passes the
+ * hull position and module scope bonus; the off-hand drone passes its own
+ * position, its locked target and `plain: true`, so both share the projectile
+ * traits: bubbles, homing bolts, darts, bouncing rings, splits, summons,
+ * shock shells and mines.
+ */
+export function spawnWeaponRounds(
   world: GameWorld,
   weapon: WeaponSpec,
+  origin: ShotOrigin,
   offset: number,
 ) {
-  const player = world.player;
-  const rangeBonus = moduleRangeBonus(player.module);
+  if (weapon.recycle) {
+    spawnRecycleBolt(world, weapon, offset, origin);
+    return;
+  }
+  if (weapon.homing) {
+    spawnMissile(world, weapon, offset, origin);
+    return;
+  }
+  if (weapon.dart) {
+    spawnDart(world, weapon, offset, origin);
+    return;
+  }
+  const rangeBonus = origin.rangeBonus ?? 0;
   for (let i = 0; i < weapon.pellets; i++) {
-    if (weapon.recycle) {
-      spawnRecycleBolt(world, weapon, offset);
-      continue;
-    }
-    if (weapon.homing) {
-      spawnMissile(world, weapon, offset);
-      continue;
-    }
     const fan =
       weapon.pellets > 1
         ? (i / (weapon.pellets - 1) - 0.5) * weapon.spread
@@ -216,8 +260,8 @@ function spawnStandardBullets(
     const jitter =
       weapon.pellets > 1 ? weapon.spread * 0.08 : weapon.spread / 2;
     const angle = weapon.ring
-      ? player.angle + (i / weapon.pellets) * TAU
-      : player.angle + fan + rand(-jitter, jitter);
+      ? origin.angle + (i / weapon.pellets) * TAU
+      : origin.angle + fan + rand(-jitter, jitter);
     // Bubbles fan out irregularly: every pellet gets its own extra angle
     // offset and speed, so the cloud does not read as a rigid line.
     const bubble = weapon.bubble;
@@ -234,8 +278,8 @@ function spawnStandardBullets(
         ? weapon.speed / (weapon.speed / bubble.drag + rangeBonus)
         : bubble.drag
       : 0;
-    const x = player.x + Math.cos(launch) * offset;
-    const y = player.y + Math.sin(launch) * offset;
+    const x = origin.x + Math.cos(launch) * offset;
+    const y = origin.y + Math.sin(launch) * offset;
     world.bullets.push({
       x,
       y,
@@ -273,6 +317,8 @@ function spawnStandardBullets(
       minefield: weapon.minefield
         ? { ...weapon.minefield }
         : undefined,
+      plain: origin.plain,
+      effectChance: weapon.effectChance,
     });
   }
 }
@@ -530,34 +576,41 @@ function pickChainTarget(
  * flies there before fizzling out. With nobody in range it simply flies
  * straight ahead. The launch offset is cosmetic — the steering corrects it.
  */
-function spawnMissile(world: GameWorld, weapon: WeaponSpec, offset: number) {
-  const player = world.player;
+function spawnMissile(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  offset: number,
+  origin: ShotOrigin,
+) {
   // A homing gun must declare its lock range; there is no shared fallback,
   // so one weapon's tuning can never silently become another's.
   const baseRange = weapon.range;
   if (baseRange === undefined) return;
-  const range = baseRange + moduleRangeBonus(player.module);
-  const target = findNearestEnemy(world, player.x, player.y, range, false);
+  const range = baseRange + (origin.rangeBonus ?? 0);
+  const target =
+    origin.target !== undefined
+      ? origin.target
+      : findNearestEnemy(world, origin.x, origin.y, range, false);
   const side = Math.random() < 0.5 ? -1 : 1;
   const lateral = 15 * side;
   // The angled launch only exists to show the homing turn. Without a target
   // there is nothing to correct it, so the shot goes straight forward.
-  const launchAngle = target ? player.angle + side * 0.18 : player.angle;
+  const launchAngle = target ? origin.angle + side * 0.18 : origin.angle;
   const x =
-    player.x +
-    Math.cos(player.angle) * offset +
-    Math.cos(player.angle + Math.PI / 2) * lateral;
+    origin.x +
+    Math.cos(origin.angle) * offset +
+    Math.cos(origin.angle + Math.PI / 2) * lateral;
   const y =
-    player.y +
-    Math.sin(player.angle) * offset +
-    Math.sin(player.angle + Math.PI / 2) * lateral;
+    origin.y +
+    Math.sin(origin.angle) * offset +
+    Math.sin(origin.angle + Math.PI / 2) * lateral;
   const speed = weapon.speed;
   // Give the curved path a little cushion, but keep the projectile close to
   // the advertised range; a shot with no target ends exactly at that range.
   const life = target
     ? Math.min(
         weapon.life,
-        Math.max(0.22, dist(player.x, player.y, target.x, target.y) / speed + 0.04),
+        Math.max(0.22, dist(origin.x, origin.y, target.x, target.y) / speed + 0.04),
       )
     : range / speed;
 
@@ -585,6 +638,8 @@ function spawnMissile(world: GameWorld, weapon: WeaponSpec, offset: number) {
           turnRate: weapon.turnRate ?? 8,
         }
       : undefined,
+    plain: origin.plain,
+    effectChance: weapon.effectChance,
   });
 }
 
@@ -665,15 +720,20 @@ export function fireVolleyMissiles(world: GameWorld, weapon: WeaponSpec) {
  * ahead and comes home after hitting a wall. A locked shot ignores walls,
  * like the seeker; the bolt blocks the next shot for the whole round trip.
  */
-function spawnRecycleBolt(world: GameWorld, weapon: WeaponSpec, offset: number) {
-  const player = world.player;
-  const target = world.autoTarget;
+function spawnRecycleBolt(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  offset: number,
+  origin: ShotOrigin,
+) {
+  const target =
+    origin.target !== undefined ? origin.target : world.autoTarget;
   const angle = target
-    ? Math.atan2(target.y - player.y, target.x - player.x)
-    : player.angle;
+    ? Math.atan2(target.y - origin.y, target.x - origin.x)
+    : origin.angle;
   const speed = weapon.speed;
-  const x = player.x + Math.cos(angle) * offset;
-  const y = player.y + Math.sin(angle) * offset;
+  const x = origin.x + Math.cos(angle) * offset;
+  const y = origin.y + Math.sin(angle) * offset;
 
   world.bullets.push({
     x,
@@ -701,6 +761,8 @@ function spawnRecycleBolt(world: GameWorld, weapon: WeaponSpec, offset: number) 
           turnRate: weapon.turnRate ?? 14,
         }
       : undefined,
+    plain: origin.plain,
+    effectChance: weapon.effectChance,
   });
 }
 
