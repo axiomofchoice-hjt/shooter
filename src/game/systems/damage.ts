@@ -196,13 +196,18 @@ export function damageEnemy(
   hitX: number,
   hitY: number,
   quiet = false,
-  _round?: ShotRound,
+  round?: ShotRound,
   plain = false,
 ) {
   // A corpse can be clipped by several effects in the same frame; only the
   // first hit that kills it may award the kill (and the room reward).
   if (enemy.dead) return;
-  const critInfo = critStats(WEAPONS[world.player.weapon], world.player.module);
+  // A round that names its gun (every bullet and direct attack, including the
+  // off-hand drone's) crits on that gun's rate; the held gun is the fallback.
+  const critInfo = critStats(
+    WEAPONS[round?.weapon ?? world.player.weapon],
+    world.player.module,
+  );
   let crit = false;
   if (!plain) {
     const player = world.player;

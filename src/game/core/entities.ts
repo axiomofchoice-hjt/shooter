@@ -172,6 +172,8 @@ export interface Enemy {
 export interface ShotRound {
   /** True for rounds made of player weapon projectiles, false for direct attacks. */
   bulletRound?: boolean;
+  /** Gun that fired the round; crit stats come from this instead of the held gun. */
+  weapon?: WeaponId;
 }
 
 export interface Bullet {
@@ -418,6 +420,18 @@ export interface CoopDrone {
   muzzle: number;
   /** Seconds into the off-hand gun's 2s fire / 6s rest cycle. */
   cycle: number;
+  /** The gun this drone state belongs to; per-gun state resets on a swap. */
+  weaponId: WeaponId;
+  /** Remaining seconds of the suppression cannon's burst (0 = not bursting). */
+  barrageTime: number;
+  /** Seconds until the next round of the suppression burst. */
+  barrageTick: number;
+  /** Heading locked in by the suppression burst. */
+  barrageAngle: number;
+  /** Shots fired in the current volley-gun attack window. */
+  volleyShots: number;
+  /** Charge built up since the off-hand laser last fired (0..1). */
+  laserCharge: number;
 }
 
 // Small round blast left where a homing missile breaks.

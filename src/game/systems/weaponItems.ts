@@ -4,12 +4,19 @@ import {
   AUTOAIM_RANGE,
   STORM_PULSE_COUNT,
 } from '../core/config';
-import type { Bomb, Bomber, FireRing, StormDart } from '../core/entities';
+import type {
+  Bomb,
+  Bomber,
+  FireRing,
+  ShotRound,
+  StormDart,
+} from '../core/entities';
 import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { areaRadiusScale } from '../modules';
 import type { WeaponSpec } from '../weapons';
 import { TURRET } from '../weapons';
+import type { ShotOrigin } from './weapons';
 import { damageEnemy, damageTurret, playerHit } from './damage';
 import { spawnBurst } from './fx';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
@@ -19,31 +26,33 @@ import { findNearestEnemy, outOfRoom, roomBounds } from './world';
  * there for the rest of its 5s life and pulses an electric AOE. It never
  * homes and has no contact damage.
  */
-export function spawnStormDart(world: GameWorld, weapon: WeaponSpec) {
-  const player = world.player;
+export function spawnStormDart(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  round: ShotRound,
+  origin: ShotOrigin,
+) {
   const storm = weapon.storm;
   if (!storm) return;
-  const target = findNearestEnemy(world,
-    player.x,
-    player.y,
-    AUTOAIM_RANGE,
-    true,
-  );
+  const target =
+    origin.target !== undefined
+      ? origin.target
+      : findNearestEnemy(world, origin.x, origin.y, AUTOAIM_RANGE, true);
   const angle = target
-    ? Math.atan2(target.y - player.y, target.x - player.x)
-    : player.angle;
+    ? Math.atan2(target.y - origin.y, target.x - origin.x)
+    : origin.angle;
   const targetDistance = target
-    ? dist(player.x, player.y, target.x, target.y)
+    ? dist(origin.x, origin.y, target.x, target.y)
     : 320;
   const desiredDistance = targetDistance * (1 + storm.overshootRatio);
   const bounds = roomBounds(world);
   const endX = clamp(
-    player.x + Math.cos(angle) * desiredDistance,
+    origin.x + Math.cos(angle) * desiredDistance,
     bounds.left + 14,
     bounds.right - 14,
   );
   const endY = clamp(
-    player.y + Math.sin(angle) * desiredDistance,
+    origin.y + Math.sin(angle) * desiredDistance,
     bounds.top + 14,
     bounds.bottom - 14,
   );
@@ -57,12 +66,12 @@ export function spawnStormDart(world: GameWorld, weapon: WeaponSpec) {
   const glideSpeed = targetDistance * 0.1;
   const startSpeed = (2 * fastDistance) / fastTime - glideSpeed;
   world.stormDarts.push({
-    startX: player.x,
-    startY: player.y,
+    startX: origin.x,
+    startY: origin.y,
     endX,
     endY,
-    x: player.x,
-    y: player.y,
+    x: origin.x,
+    y: origin.y,
     age: 0,
     life: weapon.life,
     totalDistance,
@@ -78,6 +87,7 @@ export function spawnStormDart(world: GameWorld, weapon: WeaponSpec) {
     dirX: Math.cos(angle),
     dirY: Math.sin(angle),
     seed: rand(0, 100),
+    round,
   });
 }
 

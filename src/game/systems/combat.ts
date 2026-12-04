@@ -105,7 +105,15 @@ function updateBullet(world: GameWorld, bullet: Bullet, dt: number) {
     // Salvage bolts handle their own wall contact above.
     (!missile && !bullet.recycle && outOfRoom(world, bullet.x, bullet.y, 24));
   if (leaving && !consumed && bullet.blast) {
-    detonateBlast(world, bullet.x, bullet.y, bullet.blast, bullet.color);
+    detonateBlast(
+      world,
+      bullet.x,
+      bullet.y,
+      bullet.blast,
+      bullet.color,
+      undefined,
+      bullet.round,
+    );
   }
   return leaving;
 }
@@ -389,6 +397,7 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
         bullet.blast,
         bullet.color,
         enemy.id,
+        bullet.round,
       );
       return true;
     }
@@ -500,7 +509,15 @@ function finishMissileAtDeathSpot(
   missile: NonNullable<Bullet['missile']>,
 ) {
   if (bullet.blast) {
-    detonateBlast(world, missile.x, missile.y, bullet.blast, bullet.color);
+    detonateBlast(
+      world,
+      missile.x,
+      missile.y,
+      bullet.blast,
+      bullet.color,
+      undefined,
+      bullet.round,
+    );
   } else {
     spawnBurst(world, missile.x, missile.y, bullet.color, 6, 110, 0.3);
   }
@@ -533,6 +550,7 @@ function detonateBlast(
   blast: { radius: number; damage: number },
   color: string,
   excludeId?: number,
+  round?: Bullet['round'],
 ) {
   const radius = blast.radius * areaRadiusScale(world.player.module);
   world.shockwaves.push({
@@ -552,7 +570,7 @@ function detonateBlast(
     if (enemy.dead || enemy.id === excludeId) continue;
     if (outOfRoom(world, enemy.x, enemy.y, 0)) continue;
     if (dist(x, y, enemy.x, enemy.y) > radius + enemy.radius) continue;
-    damageEnemy(world, enemy, blast.damage, enemy.x, enemy.y, true);
+    damageEnemy(world, enemy, blast.damage, enemy.x, enemy.y, true, round);
     spawnBurst(world, enemy.x, enemy.y, color, 5, 130, 0.25);
   }
 }

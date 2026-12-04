@@ -16,24 +16,29 @@ import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
 import { advanceEmberShot } from './emberModule';
 import { applyHeavyRound } from './heavyShotModule';
+import { flameTick } from './flamer';
 import { launchBomber, spawnStormDart } from './weaponItems';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
 /**
  * Where one trigger's projectiles start. The player passes the hull position
  * and its scope bonus; the off-hand drone passes its own position, the target
- * it locked and `plain: true` (fixed damage, no crit/execute).
+ * it locked and the same module bonuses, so both sides of a shot agree.
  */
 export interface ShotOrigin {
   x: number;
   y: number;
   angle: number;
-  /** Extra reach from the scope module; the off-hand passes none. */
+  /** Extra reach from the scope module. */
   rangeBonus?: number;
   /** Locked target for homing/recycle; undefined lets the player path choose. */
   target?: Enemy | null;
-  /** Fixed off-hand damage: no crit roll, execute or round info. */
-  plain?: boolean;
+  /** Shooter hull radius; the ram's near edge starts here. */
+  radius?: number;
+  /** Current laser charge; each shooter keeps its own meter. */
+  laserCharge?: number;
+  /** Consume the player's laser charge after this shot. */
+  consumeLaserCharge?: boolean;
 }
 
 function playerShotOrigin(world: GameWorld): ShotOrigin {
@@ -43,6 +48,9 @@ function playerShotOrigin(world: GameWorld): ShotOrigin {
     y: player.y,
     angle: player.angle,
     rangeBonus: moduleRangeBonus(player.module),
+    radius: player.radius,
+    laserCharge: world.laserCharge,
+    consumeLaserCharge: true,
   };
 }
 
@@ -82,10 +90,11 @@ export function firePlayerBullet(
   const offset = 26;
   const round: ShotRound = {
     bulletRound: !weapon.ram && !weapon.laser && !weapon.chain,
+    weapon: weapon.id,
   };
   const bulletStart = world.bullets.length;
   const stormStart = world.stormDarts.length;
-  fireWeapon(world, weapon, offset, round);
+  fireWeapon(world, weapon, offset, round, playerShotOrigin(world));
   for (let i = bulletStart; i < world.bullets.length; i++) {
     world.bullets[i].round = round;
     world.bullets[i].effectChance = weapon.effectChance;
@@ -151,28 +160,38 @@ function armDodgeDoubleShot(player: Player, weapon: WeaponSpec) {
   player.pendingDoubleWeapon = weapon.id;
 }
 
-/** Special weapons resolve immediately; everything else spawns bullets. */
-function fireWeapon(
+/**
+ * Fire one trigger's worth of the weapon from `origin`: special attacks
+ * resolve immediately, everything else spawns bullets. The player and the
+ * off-hand drone both come through here, so both get the same attacks.
+ */
+export function fireWeapon(
   world: GameWorld,
   weapon: WeaponSpec,
   offset: number,
   round: ShotRound,
+  origin: ShotOrigin,
 ) {
   if (weapon.ram) {
-    fireRam(world, weapon, round);
+    fireRam(world, weapon, round, origin);
   } else if (weapon.bomber) {
-    launchBomber(world, weapon);
+    launchBomber(world, weapon, origin.x, origin.y, origin.angle);
   } else if (weapon.laser) {
-    fireLaser(world, weapon, round);
+    const charge = origin.laserCharge ?? 0;
+    if (origin.consumeLaserCharge) world.laserCharge = 0;
+    fireLaser(world, weapon, round, origin, charge);
   } else if (weapon.storm) {
-    spawnStormDart(world, weapon);
+    spawnStormDart(world, weapon, round, origin);
   } else if (weapon.chain) {
-    fireArc(world, weapon, round);
+    fireArc(world, weapon, round, origin);
   } else if (weapon.dart) {
     // A dart is a plain straight shot: no lead, no lock, no fan.
-    spawnDart(world, weapon, offset, playerShotOrigin(world));
+    spawnDart(world, weapon, offset, origin);
+  } else if (weapon.flame) {
+    // The flamer has no projectile: one cone tick from this origin.
+    flameTick(world, weapon, origin, round);
   } else {
-    spawnWeaponRounds(world, weapon, playerShotOrigin(world), offset);
+    spawnWeaponRounds(world, weapon, origin, offset);
   }
 }
 
@@ -221,7 +240,6 @@ function spawnDart(
       cutting: false,
       hold: 0,
     },
-    plain: origin.plain,
     effectChance: weapon.effectChance,
   });
 }
@@ -229,9 +247,9 @@ function spawnDart(
 /**
  * Spawn one trigger's worth of a gun's own projectiles. The player passes the
  * hull position and module scope bonus; the off-hand drone passes its own
- * position, its locked target and `plain: true`, so both share the projectile
- * traits: bubbles, homing bolts, darts, bouncing rings, splits, summons,
- * shock shells and mines.
+ * position, its locked target and the same bonuses, so both share the
+ * projectile traits: bubbles, homing bolts, darts, bouncing rings, splits,
+ * summons, shock shells and mines.
  */
 export function spawnWeaponRounds(
   world: GameWorld,
@@ -317,7 +335,6 @@ export function spawnWeaponRounds(
       minefield: weapon.minefield
         ? { ...weapon.minefield }
         : undefined,
-      plain: origin.plain,
       effectChance: weapon.effectChance,
     });
   }
@@ -391,20 +408,24 @@ function shotSound(weapon: WeaponSpec) {
  * dodged by a moving enemy after the shot — and every enemy inside takes the
  * hit and a shove along the same heading.
  */
-function fireRam(world: GameWorld, weapon: WeaponSpec, round: ShotRound) {
+function fireRam(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  round: ShotRound,
+  origin: ShotOrigin,
+) {
   const spec = weapon.ram;
   if (!spec) return;
-  const player = world.player;
-  const cos = Math.cos(player.angle);
-  const sin = Math.sin(player.angle);
-  const start = player.radius;
-  const ramLength = spec.length + moduleRangeBonus(player.module);
+  const cos = Math.cos(origin.angle);
+  const sin = Math.sin(origin.angle);
+  const start = origin.radius ?? 0;
+  const ramLength = spec.length + (origin.rangeBonus ?? 0);
   const reach = start + ramLength;
 
   world.ramBlasts.push({
-    x: player.x + cos * start,
-    y: player.y + sin * start,
-    angle: player.angle,
+    x: origin.x + cos * start,
+    y: origin.y + sin * start,
+    angle: origin.angle,
     length: ramLength,
     halfWidth: spec.halfWidth,
     life: 0.22,
@@ -413,8 +434,8 @@ function fireRam(world: GameWorld, weapon: WeaponSpec, round: ShotRound) {
   });
   spawnBurst(
     world,
-    player.x + cos * (start + 24),
-    player.y + sin * (start + 24),
+    origin.x + cos * (start + 24),
+    origin.y + sin * (start + 24),
     weapon.color,
     14,
     260,
@@ -426,8 +447,8 @@ function fireRam(world: GameWorld, weapon: WeaponSpec, round: ShotRound) {
     if (enemy.dead) continue;
     // Never reach through a wall into the neighbouring room.
     if (outOfRoom(world, enemy.x, enemy.y, 0)) continue;
-    const dx = enemy.x - player.x;
-    const dy = enemy.y - player.y;
+    const dx = enemy.x - origin.x;
+    const dy = enemy.y - origin.y;
     const forward = dx * cos + dy * sin;
     if (forward < 0 || forward > reach) continue;
     if (Math.abs(-dx * sin + dy * cos) > spec.halfWidth + enemy.radius) continue;
@@ -453,29 +474,33 @@ function fireRam(world: GameWorld, weapon: WeaponSpec, round: ShotRound) {
  * thicker and stronger with idle charge, but firing at the 0.75s cadence
  * always beats waiting for a full charge in DPS.
  */
-function fireLaser(world: GameWorld, weapon: WeaponSpec, round: ShotRound) {
+function fireLaser(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  round: ShotRound,
+  origin: ShotOrigin,
+  charge: number,
+) {
   const spec = weapon.laser;
   if (!spec) return;
-  const player = world.player;
-  const charge = clamp(world.laserCharge, 0, 1);
-  const multiplier = 1 + (spec.maxMultiplier - 1) * charge;
-  const width = spec.minWidth + (spec.maxWidth - spec.minWidth) * charge;
-  world.laserCharge = 0;
+  const level = clamp(charge, 0, 1);
+  const multiplier = 1 + (spec.maxMultiplier - 1) * level;
+  const width = spec.minWidth + (spec.maxWidth - spec.minWidth) * level;
 
-  const dx = Math.cos(player.angle);
-  const dy = Math.sin(player.angle);
+  const dx = Math.cos(origin.angle);
+  const dy = Math.sin(origin.angle);
   const bounds = roomBounds(world);
   let length = AUTOAIM_RANGE;
-  if (dx > 0.00001) length = Math.min(length, (bounds.right - player.x) / dx);
-  else if (dx < -0.00001) length = Math.min(length, (bounds.left - player.x) / dx);
-  if (dy > 0.00001) length = Math.min(length, (bounds.bottom - player.y) / dy);
-  else if (dy < -0.00001) length = Math.min(length, (bounds.top - player.y) / dy);
+  if (dx > 0.00001) length = Math.min(length, (bounds.right - origin.x) / dx);
+  else if (dx < -0.00001) length = Math.min(length, (bounds.left - origin.x) / dx);
+  if (dy > 0.00001) length = Math.min(length, (bounds.bottom - origin.y) / dy);
+  else if (dy < -0.00001) length = Math.min(length, (bounds.top - origin.y) / dy);
   length = Math.max(16, length);
 
-  const startX = player.x + dx * 22;
-  const startY = player.y + dy * 22;
-  const endX = player.x + dx * length;
-  const endY = player.y + dy * length;
+  const startX = origin.x + dx * 22;
+  const startY = origin.y + dy * 22;
+  const endX = origin.x + dx * length;
+  const endY = origin.y + dy * length;
   world.laserBeams.push({
     x1: startX,
     y1: startY,
@@ -487,13 +512,13 @@ function fireLaser(world: GameWorld, weapon: WeaponSpec, round: ShotRound) {
     color: weapon.color,
     seed: rand(0, 100),
   });
-  world.shake = Math.max(world.shake, 1.8 + charge * 4);
+  world.shake = Math.max(world.shake, 1.8 + level * 4);
 
   for (const enemy of world.enemies) {
     if (enemy.dead) continue;
     if (outOfRoom(world, enemy.x, enemy.y, 0)) continue;
-    const relX = enemy.x - player.x;
-    const relY = enemy.y - player.y;
+    const relX = enemy.x - origin.x;
+    const relY = enemy.y - origin.y;
     const along = relX * dx + relY * dy;
     if (along < 0 || along > length + enemy.radius) continue;
     const perpendicular = Math.abs(relX * dy - relY * dx);
@@ -517,20 +542,22 @@ function fireLaser(world: GameWorld, weapon: WeaponSpec, round: ShotRound) {
  * within the (larger) jump radius. Walls do not stop a jump. Damage falls
  * off with every link.
  */
-function fireArc(world: GameWorld, weapon: WeaponSpec, round: ShotRound) {
-  const player = world.player;
+function fireArc(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  round: ShotRound,
+  origin: ShotOrigin,
+) {
   const chain = weapon.chain;
   if (!chain) return;
-  let target = findNearestEnemy(world,
-    player.x,
-    player.y,
-    AUTOAIM_RANGE,
-    true,
-  );
+  let target =
+    origin.target !== undefined
+      ? origin.target
+      : findNearestEnemy(world, origin.x, origin.y, AUTOAIM_RANGE, true);
   if (!target) return;
 
   const hit = new Set<number>();
-  const nodes = [{ x: player.x, y: player.y }];
+  const nodes = [{ x: origin.x, y: origin.y }];
   let damage = weapon.damage;
   for (let i = 0; i < chain.targets && target; i++) {
     hit.add(target.id);
@@ -638,7 +665,6 @@ function spawnMissile(
           turnRate: weapon.turnRate ?? 8,
         }
       : undefined,
-    plain: origin.plain,
     effectChance: weapon.effectChance,
   });
 }
@@ -650,15 +676,23 @@ function spawnMissile(
  * enemy the trio flies straight along its fan, keeping the trigger
  * responsive even in an empty room.
  */
-export function fireVolleyMissiles(world: GameWorld, weapon: WeaponSpec) {
+export function fireVolleyMissiles(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  origin?: ShotOrigin,
+  round?: ShotRound,
+) {
   const volley = weapon.volley;
   if (!volley) return;
-  const player = world.player;
-  const target = findNearestEnemy(world, player.x, player.y, AUTOAIM_RANGE, true);
+  const ox = origin?.x ?? world.player.x;
+  const oy = origin?.y ?? world.player.y;
+  const angle = origin?.angle ?? world.player.angle;
+  const target =
+    origin?.target !== undefined
+      ? origin.target
+      : findNearestEnemy(world, ox, oy, AUTOAIM_RANGE, true);
   const speed = volley.missileSpeed;
-  const targetDistance = target
-    ? dist(player.x, player.y, target.x, target.y)
-    : 520;
+  const targetDistance = target ? dist(ox, oy, target.x, target.y) : 520;
   const life = target
     ? Math.min(2.6, Math.max(0.5, targetDistance / speed + 0.7))
     : 1.2;
@@ -667,15 +701,11 @@ export function fireVolleyMissiles(world: GameWorld, weapon: WeaponSpec) {
     const side = i - (volley.missiles - 1) / 2;
     const lateral = side * 14;
     // Three initial headings 60° apart: left, forward and right, a 120° fan.
-    const launchAngle = player.angle + side * (Math.PI / 3);
+    const launchAngle = angle + side * (Math.PI / 3);
     const x =
-      player.x +
-      Math.cos(player.angle) * 26 +
-      Math.cos(player.angle + Math.PI / 2) * lateral;
+      ox + Math.cos(angle) * 26 + Math.cos(angle + Math.PI / 2) * lateral;
     const y =
-      player.y +
-      Math.sin(player.angle) * 26 +
-      Math.sin(player.angle + Math.PI / 2) * lateral;
+      oy + Math.sin(angle) * 26 + Math.sin(angle + Math.PI / 2) * lateral;
     world.bullets.push({
       x,
       y,
@@ -690,6 +720,7 @@ export function fireVolleyMissiles(world: GameWorld, weapon: WeaponSpec) {
       pierce: 0,
       hitIds: [],
       trail: [{ x, y }],
+      round,
       missile: target
         ? {
             targetId: target.id,
@@ -707,11 +738,15 @@ export function fireVolleyMissiles(world: GameWorld, weapon: WeaponSpec) {
     });
   }
 
-  player.muzzle = 0.12;
-  player.muzzleColor = weapon.color;
+  // The player's muzzle flash only belongs to the player's trigger; the
+  // off-hand drone has its own muzzle.
+  if (!origin) {
+    world.player.muzzle = 0.12;
+    world.player.muzzleColor = weapon.color;
+  }
   world.shake = Math.max(world.shake, 2.4);
   world.sfx.play('volley');
-  spawnBurst(world, player.x, player.y, weapon.color, 12, 150, 0.32);
+  spawnBurst(world, ox, oy, weapon.color, 12, 150, 0.32);
 }
 
 /**
@@ -761,7 +796,6 @@ function spawnRecycleBolt(
           turnRate: weapon.turnRate ?? 14,
         }
       : undefined,
-    plain: origin.plain,
     effectChance: weapon.effectChance,
   });
 }
