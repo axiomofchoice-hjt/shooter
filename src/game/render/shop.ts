@@ -1,7 +1,7 @@
 /** The floor shop: a sign and three pedestals in the chosen special room. */
 
 import { SHOP } from '../core/config';
-import { roomRect } from '../core/dungeon';
+import { isCurrentOrAdjacent, roomRect } from '../core/dungeon';
 import { TAU, dist, withAlpha } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { ShopItem } from '../core/entities';
@@ -12,8 +12,10 @@ import { glow } from './shared';
 export function drawShop(world: GameWorld) {
   if (world.mode !== 'dungeon' || world.shopRoom === null) return;
   // The shop is part of the floor, not the current room: standing outside the
-  // doorway still shows the sign and the pedestals. Buying is still gated by
-  // the room in `tryBuyShopItem`.
+  // doorway still shows the sign and the pedestals. Only direct neighbours
+  // count; a shop one room further away is not rendered. Buying is still
+  // gated by the room in `tryBuyShopItem`.
+  if (!isCurrentOrAdjacent(world.roomIndex, world.shopRoom)) return;
   const rect = roomRect(world.shopRoom);
   const cx = (rect.left + rect.right) / 2;
   const ctx = world.ctx;

@@ -185,6 +185,21 @@ function buildNeighbours() {
 /** Where each room's four open edges lead (missing entries are solid walls). */
 export const NEIGHBOURS = buildNeighbours();
 
+/** True for the current room and rooms directly through one of its doors. */
+export function isCurrentOrAdjacent(current: number, room: number) {
+  if (current === room) return true;
+  const exits = NEIGHBOURS[current];
+  if (!exits) return false;
+  return Object.values(exits).some((exit) => exit?.room.id === room);
+}
+
+/** The room whose grid cell contains the point; -1 for a wall/void cell. */
+export function roomAtPoint(x: number, y: number) {
+  const col = Math.floor(x / ROOM_SIZE) + MIN_COL;
+  const row = Math.floor(y / ROOM_SIZE);
+  return ROOMS.find((room) => room.col === col && room.row === row)?.id ?? -1;
+}
+
 // -------------------------------------------------------- fixed room points
 export const START_X = roomCenterX(START_ROOM);
 export const START_Y = roomCenterY(START_ROOM);

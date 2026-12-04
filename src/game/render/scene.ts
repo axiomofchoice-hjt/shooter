@@ -9,6 +9,7 @@ import {
 import {
   NEIGHBOURS,
   ROOMS,
+  isCurrentOrAdjacent,
   roomNumber,
   roomRect,
   type DoorDef,
@@ -97,6 +98,9 @@ export function drawFloor(world: GameWorld) {
     drawRoomFloor(world, ROOMS[0], rect, view);
   } else {
     for (const room of ROOMS) {
+      // Only the room the player is in and its direct neighbours belong to
+      // the scene; a room one door further stays unrendered.
+      if (!isCurrentOrAdjacent(world.roomIndex, room.id)) continue;
       const rect = roomRect(room.id);
       if (!intersects(rect, view)) continue;
       drawRoomFloor(world, room, rect, view);
@@ -389,6 +393,7 @@ function drawWalls(world: GameWorld, view: SceneView) {
   // Each room owns its right and bottom edges; left/top edges are only drawn
   // where there is no neighbour, so a shared wall is painted exactly once.
   for (const room of ROOMS) {
+    if (!isCurrentOrAdjacent(world.roomIndex, room.id)) continue;
     const rect = roomRect(room.id);
     const exits = NEIGHBOURS[room.id] ?? {};
     if (!exits.left) {

@@ -1,7 +1,7 @@
 /** Portal, pickups, range rings, bomber shadows and fire rings. */
 
 import { PORTAL_RADIUS } from '../core/config';
-import { PORTAL_X, PORTAL_Y } from '../core/dungeon';
+import { PORTAL_ROOM, PORTAL_X, PORTAL_Y, isCurrentOrAdjacent, roomAtPoint } from '../core/dungeon';
 import { ENEMY_DEFS } from '../core/enemyDefs';
 import { TAU, clamp, withAlpha } from '../core/math';
 import type { Mine, Pickup } from '../core/entities';
@@ -294,6 +294,7 @@ export function drawFireRings(world: GameWorld) {
 
 export function drawPortal(world: GameWorld) {
   if (world.mode !== 'dungeon') return;
+  if (!isCurrentOrAdjacent(world.roomIndex, PORTAL_ROOM)) return;
   const ctx = world.ctx;
   const active = portalUnlocked(world);
   const t = world.ambientTime;
@@ -393,6 +394,9 @@ export function drawTelegraphs(world: GameWorld) {
 export function drawPickups(world: GameWorld) {
   const ctx = world.ctx;
   for (const pickup of world.pickups) {
+    if (!isCurrentOrAdjacent(world.roomIndex, roomAtPoint(pickup.x, pickup.y))) {
+      continue;
+    }
     const color = pickupColor(pickup);
     const bob = Math.sin(pickup.age * 3.2) * 4;
     const pulse = 0.7 + Math.sin(pickup.age * 5) * 0.2;

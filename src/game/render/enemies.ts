@@ -4,6 +4,7 @@ import { BOSS_COLOR, BOUNCE_SPREAD, ENEMY_GLOW, RING_SHOTS } from '../core/confi
 import type { EnemyAttackDef } from '../core/enemyDefs';
 import { ENEMY_BEHAVIOR } from '../core/enemyDefs';
 import type { Enemy } from '../core/entities';
+import { START_ROOM, isCurrentOrAdjacent } from '../core/dungeon';
 import { TAU, clamp, withAlpha } from '../core/math';
 import { SWEEP_ARC_HALF } from '../core/config';
 import type { GameWorld } from '../core/world';
@@ -13,6 +14,9 @@ import { enemyAttackPoint } from '../systems/turrets';
 export function drawEnemies(world: GameWorld) {
   for (const enemy of world.enemies) {
     if (enemy.dead) continue;
+    // The retained training dummy lives in the start room; it is only drawn
+    // while that room is current or directly adjacent.
+    if (enemy.dummy && !isCurrentOrAdjacent(world.roomIndex, START_ROOM)) continue;
     drawEnemy(world, enemy);
     if (enemy.kind !== 'boss') drawEnemyAttack(world, enemy);
     drawEnemyStatus(world, enemy);
