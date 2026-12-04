@@ -245,10 +245,19 @@ function fireDroneWeapon(
   const radius = fallback ? 4 : weapon.radius;
   const life = fallback ? 1.3 : weapon.life;
   const pellets = clamp(Math.round(weapon.pellets), 1, MAX_PELLETS);
+  // Bubbles keep their irregular launch, speed jitter and drag so the
+  // off-hand cloud looks and drifts like the main-hand one.
+  const bubble = weapon.bubble;
   const start = world.bullets.length;
   for (let i = 0; i < pellets; i++) {
     const fan = pellets > 1 ? (i / (pellets - 1) - 0.5) * weapon.spread : 0;
-    const launch = angle + fan + rand(-0.015, 0.015);
+    const aim = angle + fan + rand(-0.015, 0.015);
+    const launch = bubble
+      ? aim + rand(-bubble.angleJitter, bubble.angleJitter)
+      : aim;
+    const shotSpeed = bubble
+      ? speed * rand(1 - bubble.speedJitter, 1 + bubble.speedJitter)
+      : speed;
     const x = drone.x + Math.cos(launch) * 12;
     const y = drone.y + Math.sin(launch) * 12;
     world.bullets.push({
@@ -256,14 +265,15 @@ function fireDroneWeapon(
       y,
       prevX: x,
       prevY: y,
-      vx: Math.cos(launch) * speed,
-      vy: Math.sin(launch) * speed,
+      vx: Math.cos(launch) * shotSpeed,
+      vy: Math.sin(launch) * shotSpeed,
       radius,
       damage: weapon.damage,
       life,
       color: weapon.color,
       pierce: weapon.pierce,
       hitIds: [],
+      bubble: bubble ? { drag: bubble.drag, seed: rand(0, 100) } : undefined,
       // Fixed rounds: no crit roll, execute or other player bonuses.
       plain: true,
       effectChance: weapon.effectChance,
