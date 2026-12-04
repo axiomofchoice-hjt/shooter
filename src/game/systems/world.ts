@@ -3,6 +3,7 @@
 import {
   CAMERA,
   ROOM_SIZE,
+  TRAVEL_SPEED_SCALE,
   VIEW_MAX_ZOOM,
   VIEW_MIN_ZOOM,
   VIEW_WORLD_H,
@@ -146,6 +147,14 @@ export function portalUnlocked(world: GameWorld) {
  */
 export function isDoorOpen(world: GameWorld) {
   return !world.encounterActive;
+}
+
+/** The hull's current walk speed: 1.5x out of combat, base speed otherwise. */
+export function playerMoveSpeed(world: GameWorld) {
+  const base = world.player.speed;
+  return world.mode === 'dungeon' && !world.encounterActive
+    ? base * TRAVEL_SPEED_SCALE
+    : base;
 }
 
 export interface RoomBounds {

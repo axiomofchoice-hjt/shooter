@@ -7,7 +7,6 @@ import {
   DODGE_COOLDOWN,
   DOOR_HALF,
   PLAYER_COLOR,
-  TRAVEL_SPEED_SCALE,
   WALL_PAD,
 } from '../core/config';
 import {
@@ -43,6 +42,7 @@ import {
   clampCamera,
   findNearestEnemy,
   isDoorOpen,
+  playerMoveSpeed,
   recycleBoltInFlight,
   resetCameraBias,
   roomBounds,
@@ -616,10 +616,7 @@ function updateWalk(
 
   // No inertia: velocity follows the stick exactly, so releasing it stops
   // the character in the same frame instead of sliding on.
-  const speed =
-    world.mode === 'dungeon' && !world.encounterActive
-      ? player.speed * TRAVEL_SPEED_SCALE
-      : player.speed;
+  const speed = playerMoveSpeed(world);
   player.vx = moveX * speed;
   player.vy = moveY * speed;
 }

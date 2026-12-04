@@ -5,6 +5,7 @@ import {
   DRONE_BURN_TIME,
   DRONE_COLOR,
   DRONE_REST_TIME,
+  DRONE_SPEED_SCALE,
   FLAME_TICK,
 } from '../core/config';
 import { TAU, clamp, rand } from '../core/math';
@@ -20,10 +21,9 @@ import {
   type ShotOrigin,
 } from './weapons';
 import { updateOrbit } from './orbit';
-import { recycleBoltInFlight, roomBounds } from './world';
+import { playerMoveSpeed, recycleBoltInFlight, roomBounds } from './world';
 
 const KEEP_DISTANCE = 64;
-const DRONE_SPEED = 380;
 // Zero-cooldown guns (the flamer) keep firing on their own tick, not every
 // frame; every other gun uses its own cooldown unchanged.
 const MIN_FIRE_INTERVAL = FLAME_TICK;
@@ -97,6 +97,9 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
 
   const drone = ensureCoopDrone(world);
   if (!drone) return;
+  // The escort cruises at 90% of the hull's current speed, so the
+  // out-of-combat travel boost carries over to the drone too.
+  const speed = playerMoveSpeed(world) * DRONE_SPEED_SCALE;
   // A Tab swap changes the off-hand gun between frames. Per-gun state (the
   // committed burst, the volley count, the laser charge) resets with it; the
   // 2s/6s clock and the drone's position deliberately do not.
@@ -143,7 +146,7 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
       drone.returning = false;
     } else {
       if (burnEnded) drone.volleyShots = 0;
-      escortPlayer(world, drone, dt, 0);
+      escortPlayer(world, drone, dt, 0, speed);
       return;
     }
   }
@@ -161,7 +164,7 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
 
   const target = pickTarget(world, drone.x, drone.y);
   if (!target) {
-    escortPlayer(world, drone, dt);
+    escortPlayer(world, drone, dt, KEEP_DISTANCE, speed);
   } else {
     const fireRange =
       weapon.range === undefined
@@ -171,7 +174,7 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
     drone.angle = Math.atan2(target.y - drone.y, target.x - drone.x);
     if (distance > fireRange) {
       // Out of reach: close in, but let the rest clock keep running.
-      approachTarget(drone, target, weapon.droneStandoff, dt);
+      approachTarget(drone, target, weapon.droneStandoff, dt, speed);
     } else if (burning) {
       // Planted while firing: no movement during the two-second burst.
       drone.vx = 0;
@@ -186,7 +189,7 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
       }
     } else {
       // Resting: no shots, so drift in to the set distance instead.
-      approachTarget(drone, target, weapon.droneStandoff, dt);
+      approachTarget(drone, target, weapon.droneStandoff, dt, speed);
     }
   }
 
@@ -207,6 +210,7 @@ function approachTarget(
   target: Enemy,
   standoff: number,
   dt: number,
+  speed: number,
 ) {
   const dx = target.x - drone.x;
   const dy = target.y - drone.y;
@@ -216,11 +220,11 @@ function approachTarget(
     drone.vy = 0;
     return;
   }
-  const step = Math.min(d - standoff, DRONE_SPEED * dt);
+  const step = Math.min(d - standoff, speed * dt);
   const nx = dx / d;
   const ny = dy / d;
-  drone.vx = nx * DRONE_SPEED;
-  drone.vy = ny * DRONE_SPEED;
+  drone.vx = nx * speed;
+  drone.vy = ny * speed;
   drone.x += nx * step;
   drone.y += ny * step;
 }
@@ -230,18 +234,19 @@ function escortPlayer(
   world: GameWorld,
   drone: CoopDrone,
   dt: number,
-  keep = KEEP_DISTANCE,
+  keep: number,
+  speed: number,
 ) {
   const player = world.player;
   const dx = player.x - drone.x;
   const dy = player.y - drone.y;
   const d = Math.hypot(dx, dy);
   if (d > keep) {
-    const step = Math.min(d - keep, DRONE_SPEED * dt);
+    const step = Math.min(d - keep, speed * dt);
     const nx = dx / d;
     const ny = dy / d;
-    drone.vx = nx * DRONE_SPEED;
-    drone.vy = ny * DRONE_SPEED;
+    drone.vx = nx * speed;
+    drone.vy = ny * speed;
     drone.x += nx * step;
     drone.y += ny * step;
     drone.angle = Math.atan2(ny, nx);

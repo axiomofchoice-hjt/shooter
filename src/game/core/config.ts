@@ -155,6 +155,8 @@ export const FLAME_TICK = 0.05;
 // Off-hand drone duty cycle: two seconds of fire, then six seconds of rest.
 export const DRONE_BURN_TIME = 2;
 export const DRONE_REST_TIME = 6;
+/** The escort flies at 90% of the player's current walk speed. */
+export const DRONE_SPEED_SCALE = 0.9;
 
 // Storm dart zaps at 90%, 95%, 100%, 105% and 110% of the target distance.
 export const STORM_PULSE_COUNT = 5;
