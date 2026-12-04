@@ -455,6 +455,8 @@ function nextFloor(world: GameWorld) {
   world.spawnInterval = 0;
   world.telegraphs = [];
   world.enemies = [];
+  world.dummy = null;
+  world.dummyFloatTimer = 0;
   world.enemyBullets = [];
   world.shells = [];
   world.homings = [];
@@ -500,6 +502,8 @@ function nextFloor(world: GameWorld) {
   };
   buildDecorations(world);
   refreshShop(world);
+  // Every floor's start room gets its own practice dummy.
+  spawnDummy(world);
   world.sfx.play('clear');
   emitHud(world, true);
 }
