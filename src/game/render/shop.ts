@@ -11,7 +11,9 @@ import { glow } from './shared';
 
 export function drawShop(world: GameWorld) {
   if (world.mode !== 'dungeon' || world.shopRoom === null) return;
-  if (world.shopRoom !== world.roomIndex) return;
+  // The shop is part of the floor, not the current room: standing outside the
+  // doorway still shows the sign and the pedestals. Buying is still gated by
+  // the room in `tryBuyShopItem`.
   const rect = roomRect(world.shopRoom);
   const cx = (rect.left + rect.right) / 2;
   const ctx = world.ctx;

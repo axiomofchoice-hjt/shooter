@@ -104,7 +104,7 @@ export function removeDummy(world: GameWorld) {
 
 export function updateDummy(world: GameWorld, dt: number) {
   world.dummyFloatTimer = Math.max(0, world.dummyFloatTimer - dt);
-  // The dummy is invulnerable, so this only runs after a room change dropped
-  // it; rebuild it when the player walks back into the start room.
+  // The dummy is invulnerable and now persists across room changes; this
+  // only rebuilds it if a run reset dropped it.
   if (!world.dummy) spawnDummy(world);
 }

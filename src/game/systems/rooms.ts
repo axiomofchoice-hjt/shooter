@@ -408,7 +408,7 @@ function updateEncounter(world: GameWorld, dt: number) {
   if (
     world.spawnQueue.length === 0 &&
     world.telegraphs.length === 0 &&
-    world.enemies.length === 0
+    world.enemies.every((enemy) => enemy.dummy)
   ) {
     clearRoom(world);
   }

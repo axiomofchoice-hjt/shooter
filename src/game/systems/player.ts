@@ -31,7 +31,6 @@ import { updateFunnels } from './funnels';
 import { emitHud } from './hud';
 import { readMoveInput } from './input';
 import { updateOrbit } from './orbit';
-import { removeDummy } from './spawn';
 import {
   cancelBarrage,
   firePlayerBullet,
@@ -178,8 +177,6 @@ function crossDoor(
 function enterRoom(world: GameWorld, room: number) {
   if (!ROOMS[room] || room === world.roomIndex) return;
   world.roomIndex = room;
-  // The dummy belongs to the start room; it is rebuilt on the way back.
-  removeDummy(world);
   // Turrets belong to the room they were left in.
   world.turrets = [];
   // The off-hand drone can pass through walls: leave it where it is and let it

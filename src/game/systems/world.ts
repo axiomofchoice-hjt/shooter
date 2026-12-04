@@ -204,8 +204,19 @@ export function findNearestEnemy(
   let nearestDist = maxDistance;
   const viewHalfW = world.width / (2 * world.zoom) + 30;
   const viewHalfH = world.height / (2 * world.zoom) + 30;
+  const bounds = roomBounds(world);
   for (const enemy of world.enemies) {
     if (enemy.dead) continue;
+    // Static room props (the training dummy) can stay visible in a previous
+    // room; only current-room enemies are valid targets.
+    if (
+      enemy.x < bounds.left ||
+      enemy.x > bounds.right ||
+      enemy.y < bounds.top ||
+      enemy.y > bounds.bottom
+    ) {
+      continue;
+    }
     if (
       visibleOnly &&
       (Math.abs(enemy.x - world.camera.x) > viewHalfW ||
