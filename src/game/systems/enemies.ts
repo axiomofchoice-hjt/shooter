@@ -17,6 +17,7 @@ import {
   ENEMY_LEG_TIMEOUT,
   ENEMY_RING_MAX,
   ENEMY_RING_MIN,
+  SWEEP_ARC_HALF,
   HOMING_LIFE,
   HOMING_RADIUS,
   HOMING_SEEK_TIME,
@@ -38,7 +39,14 @@ import {
 import type { EnemyAction, EnemyAttackDef } from '../core/enemyDefs';
 import { ENEMY_ACTIONS, ENEMY_BEHAVIOR } from '../core/enemyDefs';
 import type { Enemy } from '../core/entities';
-import { TAU, clamp, dist, rand, segmentCircleHit, turnTowards } from '../core/math';
+import {
+  TAU,
+  angleDelta,
+  clamp,
+  dist,
+  rand,
+  turnTowards,
+} from '../core/math';
 import type { GameWorld } from '../core/world';
 import { TURRET } from '../weapons';
 import { updateBossAttack } from './boss';
@@ -499,50 +507,67 @@ function tickEnemyAction(
   return brain.idleTimer > 0;
 }
 
+/**
+ * The spinning strike is an arc on the edge of the attack circle: it hits when
+ * that arc passes over a target. Returns the contact point, or null.
+ */
+function sweepContact(
+  enemy: Enemy,
+  reach: number,
+  angle: number,
+  x: number,
+  y: number,
+  radius: number,
+) {
+  const dx = x - enemy.x;
+  const dy = y - enemy.y;
+  if (dx === 0 && dy === 0) return null;
+  const target = Math.atan2(dy, dx);
+  // Clamp the target's bearing into the arc's span; the nearest point on the
+  // arc is then either under it or at one of its two ends.
+  const offset = clamp(angleDelta(angle, target), -SWEEP_ARC_HALF, SWEEP_ARC_HALF);
+  const a = angle + offset;
+  const px = enemy.x + Math.cos(a) * reach;
+  const py = enemy.y + Math.sin(a) * reach;
+  return Math.hypot(x - px, y - py) <= radius ? { x: px, y: py } : null;
+}
+
 function enemySweepHit(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   const brain = enemy.brain;
   if (brain.sweepHit) return;
   const player = world.player;
-  const tipX = enemy.x + Math.cos(brain.sweepAngle) * atk.reach;
-  const tipY = enemy.y + Math.sin(brain.sweepAngle) * atk.reach;
-  let hitSomething = false;
-  if (
-    !player.dead &&
-    player.invuln <= 0 &&
-    segmentCircleHit(
-      enemy.x,
-      enemy.y,
-      tipX,
-      tipY,
+  let contact: { x: number; y: number } | null = null;
+  if (!player.dead && player.invuln <= 0) {
+    contact = sweepContact(
+      enemy,
+      atk.reach,
+      brain.sweepAngle,
       player.x,
       player.y,
       player.radius + 9,
-    )
-  ) {
-    playerHit(world, atk.damage);
-    hitSomething = true;
+    );
+    if (contact) playerHit(world, atk.damage);
   }
   // A taunted sweep bites the turret instead of reaching for the player.
   const turret = turretById(world, brain.turretId);
-  if (
-    turret &&
-    segmentCircleHit(
-      enemy.x,
-      enemy.y,
-      tipX,
-      tipY,
+  if (turret) {
+    const turretContact = sweepContact(
+      enemy,
+      atk.reach,
+      brain.sweepAngle,
       turret.x,
       turret.y,
       TURRET.radius + 9,
-    )
-  ) {
-    damageTurret(world, turret, atk.damage);
-    hitSomething = true;
+    );
+    if (turretContact) {
+      damageTurret(world, turret, atk.damage);
+      contact ??= turretContact;
+    }
   }
-  if (!hitSomething) return;
+  if (!contact) return;
   brain.sweepHit = true;
   world.shake = Math.max(world.shake, 6);
-  spawnBurst(world, tipX, tipY, enemy.color, 8, 150, 0.3);
+  spawnBurst(world, contact.x, contact.y, enemy.color, 8, 150, 0.3);
 }
 
 function fireEnemyShot(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {

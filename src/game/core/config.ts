@@ -73,6 +73,9 @@ export const CAMERA = {
 } as const;
 
 export const PLAYER_COLOR = '#5ff6ff';
+/** Half-angle of a sweep attack's arc, in radians. */
+export const SWEEP_ARC_HALF = 0.3;
+
 /** Escort drone colour (the off-hand weapon's mount). */
 export const DRONE_COLOR = '#7ef0d0';
 export const ENEMY_GLOW = 0.16;

@@ -5,6 +5,7 @@ import type { EnemyAttackDef } from '../core/enemyDefs';
 import { ENEMY_BEHAVIOR } from '../core/enemyDefs';
 import type { Enemy } from '../core/entities';
 import { TAU, clamp, withAlpha } from '../core/math';
+import { SWEEP_ARC_HALF } from '../core/config';
 import type { GameWorld } from '../core/world';
 import { enemyLaserEnd } from '../systems/enemies';
 import { enemyAttackPoint } from '../systems/turrets';
@@ -679,13 +680,20 @@ function drawAttackWindup(
   ctx.setLineDash([]);
 
   if (atk.mode === 'sweep') {
-    // A marker races one full turn during the wind-up: this is a spin.
+    // A marker arc races one full turn during the wind-up: this is a spin,
+    // and its span matches the strike zone it will sweep.
     const spin = enemy.angle - Math.PI + TAU * t;
-    ctx.strokeStyle = withAlpha(color, 0.45 + t * 0.45);
-    ctx.lineWidth = (2.5 + t * 2) / world.zoom;
+    ctx.strokeStyle = withAlpha(color, 0.35 + t * 0.45);
+    ctx.lineWidth = (5 + t * 5) / world.zoom;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(enemy.x, enemy.y, atk.reach * 0.94, spin, spin + 0.45 + t * 0.5);
+    ctx.arc(
+      enemy.x,
+      enemy.y,
+      atk.reach,
+      spin - SWEEP_ARC_HALF,
+      spin + SWEEP_ARC_HALF,
+    );
     ctx.stroke();
   } else if (atk.mode === 'homing') {
     // Lock brackets close in on the attack target: this shot will chase.
@@ -759,24 +767,15 @@ function drawAttackWindup(
   }
 }
 
-/** Swept sector, the blade edge and the full reach ring. */
+/**
+ * The spinning strike: a short arc riding the edge of the attack circle. The
+ * faint circle is the full reach and the dim arc is the part already swept;
+ * the bright arc is the live hitbox, so the old radial blade line is gone.
+ */
 function drawSweepAttack(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   const ctx = world.ctx;
   const color = enemy.color;
   const brain = enemy.brain;
-
-  ctx.fillStyle = withAlpha(color, 0.15);
-  ctx.beginPath();
-  ctx.moveTo(enemy.x, enemy.y);
-  ctx.arc(enemy.x, enemy.y, atk.reach, brain.sweepFrom, brain.sweepAngle);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.strokeStyle = withAlpha(color, 0.4);
-  ctx.lineWidth = 2 / world.zoom;
-  ctx.beginPath();
-  ctx.arc(enemy.x, enemy.y, atk.reach, brain.sweepFrom, brain.sweepAngle);
-  ctx.stroke();
 
   ctx.strokeStyle = withAlpha(color, 0.12);
   ctx.lineWidth = 1.4 / world.zoom;
@@ -784,21 +783,23 @@ function drawSweepAttack(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   ctx.arc(enemy.x, enemy.y, atk.reach, 0, TAU);
   ctx.stroke();
 
-  const tipX = enemy.x + Math.cos(brain.sweepAngle) * atk.reach;
-  const tipY = enemy.y + Math.sin(brain.sweepAngle) * atk.reach;
+  ctx.strokeStyle = withAlpha(color, 0.35);
+  ctx.lineWidth = 2 / world.zoom;
+  ctx.beginPath();
+  ctx.arc(enemy.x, enemy.y, atk.reach, brain.sweepFrom, brain.sweepAngle);
+  ctx.stroke();
+
+  const from = brain.sweepAngle - SWEEP_ARC_HALF;
+  const to = brain.sweepAngle + SWEEP_ARC_HALF;
   ctx.lineCap = 'round';
-  ctx.globalAlpha = 0.45;
-  ctx.strokeStyle = color;
+  ctx.strokeStyle = withAlpha(color, 0.55);
   ctx.lineWidth = 10;
   ctx.beginPath();
-  ctx.moveTo(enemy.x, enemy.y);
-  ctx.lineTo(tipX, tipY);
+  ctx.arc(enemy.x, enemy.y, atk.reach, from, to);
   ctx.stroke();
-  ctx.globalAlpha = 1;
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(enemy.x, enemy.y);
-  ctx.lineTo(tipX, tipY);
+  ctx.arc(enemy.x, enemy.y, atk.reach, from, to);
   ctx.stroke();
 }
