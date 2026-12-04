@@ -97,120 +97,272 @@ export function beginDodge(world: GameWorld) {
   emitHud(world, true);
 }
 
+interface WallRect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+interface SweepContact {
+  t: number;
+  nx: number;
+  ny: number;
+}
+
 /**
  * Walls are solid rectangles `WALL_THICK` wide, centred on the room edges.
- * The doorway is the only gap; when a door is closed the gate fills it, so the
- * whole edge collides. Resolving against these rectangles keeps the hull on
- * the wall face instead of letting a sideways push clamp it back to the room.
+ * A doorway is only a gap while its door is open; when the gate is shut the
+ * whole edge is solid. The hull sweeps against these rectangles, so it stops
+ * at the contact and slides along the face instead of being placed there
+ * after the fact.
  */
-function collideRoomWalls(world: GameWorld) {
-  const player = world.player;
+function roomWallRects(world: GameWorld): WallRect[] {
   const rect = roomRect(world.roomIndex);
   const exits = NEIGHBOURS[world.roomIndex] ?? {};
   const open = isDoorOpen(world);
-  const walls: Array<[number, number, number, number]> = [];
+  const walls: WallRect[] = [];
 
   const leftDoor = open ? exits.left?.door : undefined;
   if (leftDoor) {
     const x0 = rect.left - WALL_PAD;
     const x1 = rect.left + WALL_PAD;
-    walls.push([x0, rect.top, x1, leftDoor.y - DOOR_HALF]);
-    walls.push([x0, leftDoor.y + DOOR_HALF, x1, rect.bottom]);
+    walls.push({ x0, y0: rect.top, x1, y1: leftDoor.y - DOOR_HALF });
+    walls.push({
+      x0,
+      y0: leftDoor.y + DOOR_HALF,
+      x1,
+      y1: rect.bottom,
+    });
   } else {
-    walls.push([
-      rect.left - WALL_PAD,
-      rect.top,
-      rect.left + WALL_PAD,
-      rect.bottom,
-    ]);
+    walls.push({
+      x0: rect.left - WALL_PAD,
+      y0: rect.top,
+      x1: rect.left + WALL_PAD,
+      y1: rect.bottom,
+    });
   }
 
   const rightDoor = open ? exits.right?.door : undefined;
   if (rightDoor) {
     const x0 = rect.right - WALL_PAD;
     const x1 = rect.right + WALL_PAD;
-    walls.push([x0, rect.top, x1, rightDoor.y - DOOR_HALF]);
-    walls.push([x0, rightDoor.y + DOOR_HALF, x1, rect.bottom]);
+    walls.push({ x0, y0: rect.top, x1, y1: rightDoor.y - DOOR_HALF });
+    walls.push({
+      x0,
+      y0: rightDoor.y + DOOR_HALF,
+      x1,
+      y1: rect.bottom,
+    });
   } else {
-    walls.push([
-      rect.right - WALL_PAD,
-      rect.top,
-      rect.right + WALL_PAD,
-      rect.bottom,
-    ]);
+    walls.push({
+      x0: rect.right - WALL_PAD,
+      y0: rect.top,
+      x1: rect.right + WALL_PAD,
+      y1: rect.bottom,
+    });
   }
 
   const upDoor = open ? exits.up?.door : undefined;
   if (upDoor) {
     const y0 = rect.top - WALL_PAD;
     const y1 = rect.top + WALL_PAD;
-    walls.push([rect.left, y0, upDoor.x - DOOR_HALF, y1]);
-    walls.push([upDoor.x + DOOR_HALF, y0, rect.right, y1]);
+    walls.push({ x0: rect.left, y0, x1: upDoor.x - DOOR_HALF, y1 });
+    walls.push({
+      x0: upDoor.x + DOOR_HALF,
+      y0,
+      x1: rect.right,
+      y1,
+    });
   } else {
-    walls.push([
-      rect.left,
-      rect.top - WALL_PAD,
-      rect.right,
-      rect.top + WALL_PAD,
-    ]);
+    walls.push({
+      x0: rect.left,
+      y0: rect.top - WALL_PAD,
+      x1: rect.right,
+      y1: rect.top + WALL_PAD,
+    });
   }
 
   const downDoor = open ? exits.down?.door : undefined;
   if (downDoor) {
     const y0 = rect.bottom - WALL_PAD;
     const y1 = rect.bottom + WALL_PAD;
-    walls.push([rect.left, y0, downDoor.x - DOOR_HALF, y1]);
-    walls.push([downDoor.x + DOOR_HALF, y0, rect.right, y1]);
+    walls.push({ x0: rect.left, y0, x1: downDoor.x - DOOR_HALF, y1 });
+    walls.push({
+      x0: downDoor.x + DOOR_HALF,
+      y0,
+      x1: rect.right,
+      y1,
+    });
   } else {
-    walls.push([
-      rect.left,
-      rect.bottom - WALL_PAD,
-      rect.right,
-      rect.bottom + WALL_PAD,
-    ]);
+    walls.push({
+      x0: rect.left,
+      y0: rect.bottom - WALL_PAD,
+      x1: rect.right,
+      y1: rect.bottom + WALL_PAD,
+    });
   }
 
-  for (const [x0, y0, x1, y1] of walls) {
-    pushCircleOutOfRect(player, x0, y0, x1, y1);
+  return walls;
+}
+
+function circleOverlapsWall(
+  x: number,
+  y: number,
+  radius: number,
+  wall: WallRect,
+) {
+  const closestX = clamp(x, wall.x0, wall.x1);
+  const closestY = clamp(y, wall.y0, wall.y1);
+  const dx = x - closestX;
+  const dy = y - closestY;
+  return dx * dx + dy * dy < radius * radius;
+}
+
+/** Normal pointing from the wall surface toward the hull's centre. */
+function wallContactNormal(x: number, y: number, wall: WallRect) {
+  const closestX = clamp(x, wall.x0, wall.x1);
+  const closestY = clamp(y, wall.y0, wall.y1);
+  const dx = x - closestX;
+  const dy = y - closestY;
+  const length = Math.hypot(dx, dy);
+  if (length > 1e-6) {
+    return { nx: dx / length, ny: dy / length };
+  }
+  // The centre is inside the wall: leave through the nearest face.
+  const toLeft = x - wall.x0;
+  const toRight = wall.x1 - x;
+  const toTop = y - wall.y0;
+  const toBottom = wall.y1 - y;
+  const nearest = Math.min(toLeft, toRight, toTop, toBottom);
+  if (nearest === toLeft) return { nx: -1, ny: 0 };
+  if (nearest === toRight) return { nx: 1, ny: 0 };
+  if (nearest === toTop) return { nx: 0, ny: -1 };
+  return { nx: 0, ny: 1 };
+}
+
+/** Earliest contact of a moving circle with the wall rectangles. */
+function sweepWalls(
+  px: number,
+  py: number,
+  radius: number,
+  moveX: number,
+  moveY: number,
+  walls: WallRect[],
+): SweepContact | null {
+  const length = Math.hypot(moveX, moveY);
+  if (length < 1e-9) return null;
+
+  // Small substeps guarantee the sweep cannot step over a wall; half the hull
+  // radius is well under the 52px wall thickness.
+  const steps = Math.max(1, Math.ceil(length / Math.max(1, radius * 0.5)));
+  let previous = 0;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const x = px + moveX * t;
+    const y = py + moveY * t;
+    const hit = walls.find((wall) => circleOverlapsWall(x, y, radius, wall));
+    if (!hit) {
+      previous = t;
+      continue;
+    }
+    let lo = previous;
+    let hi = t;
+    for (let k = 0; k < 12; k++) {
+      const mid = (lo + hi) / 2;
+      const mx = px + moveX * mid;
+      const my = py + moveY * mid;
+      if (walls.some((wall) => circleOverlapsWall(mx, my, radius, wall))) {
+        hi = mid;
+      } else {
+        lo = mid;
+      }
+    }
+    const normal = wallContactNormal(px + moveX * hi, py + moveY * hi, hit);
+    return { t: hi, nx: normal.nx, ny: normal.ny };
+  }
+  return null;
+}
+
+/**
+ * Safety net for a hull that starts inside a wall (room entry, a huge impulse
+ * or a resumed save). The sweep normally leaves only a sub-pixel overlap.
+ */
+function resolveWallOverlaps(world: GameWorld, walls: WallRect[]) {
+  const player = world.player;
+  const radius = player.radius;
+  for (const wall of walls) {
+    const closestX = clamp(player.x, wall.x0, wall.x1);
+    const closestY = clamp(player.y, wall.y0, wall.y1);
+    const dx = player.x - closestX;
+    const dy = player.y - closestY;
+    const distanceSq = dx * dx + dy * dy;
+    if (distanceSq >= radius * radius) continue;
+
+    if (distanceSq > 1e-8) {
+      const distance = Math.sqrt(distanceSq);
+      const push = radius - distance;
+      player.x += (dx / distance) * push;
+      player.y += (dy / distance) * push;
+      continue;
+    }
+
+    // Centre inside the wall: leave through the nearest face.
+    const toLeft = player.x - wall.x0;
+    const toRight = wall.x1 - player.x;
+    const toTop = player.y - wall.y0;
+    const toBottom = wall.y1 - player.y;
+    const nearest = Math.min(toLeft, toRight, toTop, toBottom);
+    if (nearest === toLeft) player.x = wall.x0 - radius;
+    else if (nearest === toRight) player.x = wall.x1 + radius;
+    else if (nearest === toTop) player.y = wall.y0 - radius;
+    else player.y = wall.y1 + radius;
   }
 }
 
-function pushCircleOutOfRect(
-  player: Player,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-) {
-  const radius = player.radius;
-  const closestX = clamp(player.x, x0, x1);
-  const closestY = clamp(player.y, y0, y1);
-  const dx = player.x - closestX;
-  const dy = player.y - closestY;
-  const distanceSq = dx * dx + dy * dy;
-  if (distanceSq >= radius * radius) return;
+/**
+ * The room only changes once the hull is completely past the wall, so the
+ * gate sealing the old room can never shove the player back through it.
+ */
+function finishRoomTransition(world: GameWorld) {
+  const player = world.player;
+  const exits = NEIGHBOURS[world.roomIndex] ?? {};
+  const rect = roomRect(world.roomIndex);
+  const directions: Direction[] = ['left', 'right', 'up', 'down'];
 
-  if (distanceSq > 1e-8) {
-    const distance = Math.sqrt(distanceSq);
-    const push = radius - distance;
-    player.x += (dx / distance) * push;
-    player.y += (dy / distance) * push;
+  for (const direction of directions) {
+    const exit = exits[direction];
+    if (!exit || !isDoorOpen(world)) continue;
+    const horizontal = direction === 'left' || direction === 'right';
+    const along = horizontal ? player.y : player.x;
+    const doorway = horizontal ? exit.door.y : exit.door.x;
+    if (Math.abs(along - doorway) > DOOR_HALF - player.radius) continue;
+
+    const edge =
+      direction === 'left'
+        ? rect.left
+        : direction === 'right'
+          ? rect.right
+          : direction === 'up'
+            ? rect.top
+            : rect.bottom;
+    const passed =
+      direction === 'left' || direction === 'up'
+        ? (horizontal ? player.x : player.y) <= edge - WALL_PAD - player.radius
+        : (horizontal ? player.x : player.y) >= edge + WALL_PAD + player.radius;
+    if (!passed) continue;
+    enterRoom(world, exit.room.id);
     return;
   }
-
-  // Centre inside the wall: leave through the nearest face.
-  const toLeft = player.x - x0;
-  const toRight = x1 - player.x;
-  const toTop = player.y - y0;
-  const toBottom = y1 - player.y;
-  const nearest = Math.min(toLeft, toRight, toTop, toBottom);
-  if (nearest === toLeft) player.x = x0 - radius;
-  else if (nearest === toRight) player.x = x1 + radius;
-  else if (nearest === toTop) player.y = y0 - radius;
-  else player.y = y1 + radius;
 }
 
-function confinePlayer(world: GameWorld) {
+/**
+ * Move the hull by its velocity and resolve wall contacts against the solid
+ * rectangles. The first contact advances the hull to the surface, cancels the
+ * normal component and lets the leftovers slide along the wall; the result is
+ * physical movement instead of a post-step position clamp.
+ */
+function confinePlayer(world: GameWorld, prevX: number, prevY: number) {
   const player = world.player;
   if (isArenaMode(world.mode)) {
     const bounds = roomBounds(world);
@@ -219,75 +371,51 @@ function confinePlayer(world: GameWorld) {
     return;
   }
 
-  // Resolve against the solid wall rectangles before the doorway test: a hull
-  // sliding along a wall now stops at the jamb instead of snapping inward.
-  collideRoomWalls(world);
+  const walls = roomWallRects(world);
+  let moveX = player.x - prevX;
+  let moveY = player.y - prevY;
+  let x = prevX;
+  let y = prevY;
 
-  const rect = roomRect(world.roomIndex);
-  const left = rect.left + WALL_PAD + player.radius;
-  const right = rect.right - WALL_PAD - player.radius;
-  const top = rect.top + WALL_PAD + player.radius;
-  const bottom = rect.bottom - WALL_PAD - player.radius;
+  for (let pass = 0; pass < 3; pass++) {
+    const hit = sweepWalls(x, y, player.radius, moveX, moveY, walls);
+    if (!hit) break;
 
-  if (player.x < left) {
-    const result = crossDoor(world, 'left');
-    if (result === 'entered') return;
-    if (result === 'blocked') player.x = left;
-  } else if (player.x > right) {
-    const result = crossDoor(world, 'right');
-    if (result === 'entered') return;
-    if (result === 'blocked') player.x = right;
+    x += moveX * hit.t;
+    y += moveY * hit.t;
+
+    // Slide: remove the part of the remaining movement that points into the
+    // wall, keep the tangential part.
+    const remaining = 1 - hit.t;
+    let slideX = moveX * remaining;
+    let slideY = moveY * remaining;
+    const intoWall = slideX * hit.nx + slideY * hit.ny;
+    if (intoWall < 0) {
+      slideX -= intoWall * hit.nx;
+      slideY -= intoWall * hit.ny;
+    }
+    moveX = slideX;
+    moveY = slideY;
+
+    // Cancel the same normal component on the velocity, so the next frame
+    // does not immediately try to penetrate the wall again.
+    const vx = player.vx + player.knockX;
+    const vy = player.vy + player.knockY;
+    const normalSpeed = vx * hit.nx + vy * hit.ny;
+    if (normalSpeed < 0) {
+      player.vx -= normalSpeed * hit.nx;
+      player.vy -= normalSpeed * hit.ny;
+      player.knockX -= normalSpeed * hit.nx;
+      player.knockY -= normalSpeed * hit.ny;
+    }
+
+    if (Math.abs(moveX) < 1e-6 && Math.abs(moveY) < 1e-6) break;
   }
 
-  if (player.y < top) {
-    const result = crossDoor(world, 'up');
-    if (result === 'entered') return;
-    if (result === 'blocked') player.y = top;
-  } else if (player.y > bottom) {
-    const result = crossDoor(world, 'down');
-    if (result === 'entered') return;
-    if (result === 'blocked') player.y = bottom;
-  }
-}
-
-/**
- * Checks the edge the player is pushing against. A doorway lets the hull sit
- * inside the wall band while it slides through ("threshold"); the room only
- * counts as entered once the hull is fully past the wall, so sealing the doors
- * on entry can never shove anyone back through a wall.
- */
-function crossDoor(
-  world: GameWorld,
-  direction: Direction,
-): 'blocked' | 'threshold' | 'entered' {
-  const exit = NEIGHBOURS[world.roomIndex]?.[direction];
-  if (!exit || !isDoorOpen(world)) return 'blocked';
-  const player = world.player;
-  const horizontal = direction === 'left' || direction === 'right';
-  const along = horizontal ? player.y : player.x;
-  const doorway = horizontal ? exit.door.y : exit.door.x;
-  if (Math.abs(along - doorway) > DOOR_HALF - player.radius) return 'blocked';
-
-  const rect = roomRect(world.roomIndex);
-  const edge =
-    direction === 'left'
-      ? rect.left
-      : direction === 'right'
-        ? rect.right
-        : direction === 'up'
-          ? rect.top
-          : rect.bottom;
-  const far =
-    direction === 'left' || direction === 'up'
-      ? edge - WALL_PAD - player.radius
-      : edge + WALL_PAD + player.radius;
-  const passed =
-    direction === 'left' || direction === 'up'
-      ? (horizontal ? player.x : player.y) <= far
-      : (horizontal ? player.x : player.y) >= far;
-  if (!passed) return 'threshold';
-  enterRoom(world, exit.room.id);
-  return 'entered';
+  player.x = x + moveX;
+  player.y = y + moveY;
+  resolveWallOverlaps(world, walls);
+  finishRoomTransition(world);
 }
 
 /** Move the run into a neighbouring room and drop what belonged to the old one. */
@@ -322,9 +450,11 @@ export function updatePlayer(world: GameWorld, dt: number) {
   if (Math.abs(player.knockX) < 0.5) player.knockX = 0;
   if (Math.abs(player.knockY) < 0.5) player.knockY = 0;
 
+  const prevX = player.x;
+  const prevY = player.y;
   player.x += (player.vx + player.knockX) * dt;
   player.y += (player.vy + player.knockY) * dt;
-  confinePlayer(world);
+  confinePlayer(world, prevX, prevY);
   updateArmor(world, dt);
 
   // Every slot counts down even while holstered, so its cooldown is where the
