@@ -165,7 +165,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '重弹模块',
     tag: 'SLUG',
     color: HEAVY_COLOR,
-    description: `主武器和副武器的子弹伤害改为固定 ${HEAVY_SHOT_DAMAGE} 点；一次开火有多颗子弹时，${HEAVY_SHOT_DAMAGE} 点平分后向下取整（子弹多于 ${HEAVY_SHOT_DAMAGE} 颗时每颗为 0）；重弹变大并带粉色光环；特效等级 +1（副武器攻速 +${Math.round(EFFECT_SECONDARY_SPEED * 100)}%）`,
+    description: `主武器和副武器的子弹伤害改为固定 ${HEAVY_SHOT_DAMAGE} 点；一次开火有多颗子弹时，${HEAVY_SHOT_DAMAGE} 点平分后向下取整（子弹多于 ${HEAVY_SHOT_DAMAGE} 颗时每颗为 0）；特效等级 +1（副武器攻速 +${Math.round(EFFECT_SECONDARY_SPEED * 100)}%）`,
     critDamage: 0,
     effectLevel: 1,
     heavyShot: {
