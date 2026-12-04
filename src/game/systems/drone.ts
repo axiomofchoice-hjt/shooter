@@ -62,7 +62,9 @@ export function ensureCoopDrone(world: GameWorld): CoopDrone | null {
  * weapon's own reach: it does not need to close in first. The gun runs the
  * weapon's own attack speed for two seconds and then rests for six; it holds
  * still while the burst is firing, and uses the rest to close to the weapon's
- * set distance (always shorter than the firing range).
+ * set distance (always shorter than the firing range). The 2s/6s clock never
+ * resets: losing or re-acquiring a target, leaving the room or running dry
+ * all leave it running, so the six-second rest always finishes.
  */
 export function updateCoopDrone(world: GameWorld, dt: number) {
   const weapon = droneWeapon(world);
@@ -84,6 +86,9 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
   if (!drone) return;
   drone.muzzle = Math.max(0, drone.muzzle - dt);
   world.droneCooldown = Math.max(0, world.droneCooldown - dt);
+  // The clock runs every frame and is never reset by events: a lost lock, an
+  // empty room or a room change still has to finish the current rest.
+  const burning = advanceCycle(drone, dt);
 
   const bounds = roomBounds(world);
   if (
@@ -94,25 +99,21 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
   ) {
     // Left behind in the previous room: fly straight through the walls to the
     // player, without shooting, and resume the fight once back inside.
-    drone.cycle = 0;
     escortPlayer(world, drone, dt, 0);
     return;
   }
 
   const target = pickTarget(world, drone.x, drone.y);
   if (!target) {
-    // Nobody to fight: start the next engagement on a fresh burst and escort.
-    drone.cycle = 0;
     escortPlayer(world, drone, dt);
   } else {
     const fireRange = weapon.range ?? Infinity;
     const distance = Math.hypot(target.x - drone.x, target.y - drone.y);
     drone.angle = Math.atan2(target.y - drone.y, target.x - drone.x);
     if (distance > fireRange) {
-      // Out of reach counts as no lock: close in without burning the burst.
-      drone.cycle = 0;
+      // Out of reach: close in, but let the rest clock keep running.
       approachTarget(drone, target, weapon.droneStandoff, dt);
-    } else if (advanceCycle(drone, dt)) {
+    } else if (burning) {
       // Planted while firing: no movement during the two-second burst.
       drone.vx = 0;
       drone.vy = 0;
