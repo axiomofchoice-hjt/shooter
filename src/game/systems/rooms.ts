@@ -138,7 +138,6 @@ function resetCombatState(world: GameWorld) {
   world.ghosts = [];
   world.dashGhostTimer = 0;
   world.dashRing.life = 0;
-  world.dashFlash = 0;
   world.dashTrail.life = 0;
   world.floaters = [];
   world.pickups = [];

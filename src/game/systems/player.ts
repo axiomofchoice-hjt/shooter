@@ -85,7 +85,6 @@ export function beginDodge(world: GameWorld) {
   world.dashRing.x = player.x;
   world.dashRing.y = player.y;
   world.dashRing.life = world.dashRing.maxLife;
-  world.dashFlash = 0.22;
   world.dashTrail.life = 0;
   world.dashGhostTimer = 0;
   world.shake = Math.max(world.shake, 3.5);

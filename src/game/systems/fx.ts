@@ -58,7 +58,6 @@ export function updateFx(world: GameWorld, dt: number) {
     if (world.ghosts[i].life <= 0) world.ghosts.splice(i, 1);
   }
   world.dashRing.life = Math.max(0, world.dashRing.life - dt);
-  world.dashFlash = Math.max(0, world.dashFlash - dt);
   world.dashTrail.life = Math.max(0, world.dashTrail.life - dt);
   updateFloaters(world, dt);
   if (world.banner) {

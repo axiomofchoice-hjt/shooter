@@ -113,7 +113,6 @@ export class GameWorld {
   dashGhostTimer = 0;
   // Expanding ring left at the launch point so a dodge reads even at a glance.
   readonly dashRing = { x: 0, y: 0, life: 0, maxLife: 0.36 };
-  dashFlash = 0;
   // Light streak left behind by the finished slide, fading for a moment so the
   // dash stays readable even after it ends.
   readonly dashTrail = { x1: 0, y1: 0, x2: 0, y2: 0, life: 0, maxLife: 0.34 };

@@ -121,28 +121,6 @@ export function drawOverlayEffects(world: GameWorld, shakeX: number, shakeY: num
     ctx.fillRect(0, 0, width, height);
   }
 
-  // Dodge: a brief cyan bloom at the ship, so a dash still lights up the
-  // frame without the wind streaks.
-  if (world.dashFlash > 0) {
-    const k = world.dashFlash / 0.22;
-    const bloom = ctx.createRadialGradient(
-      width / 2,
-      height / 2,
-      0,
-      width / 2,
-      height / 2,
-      Math.max(width, height) * 0.62,
-    );
-    bloom.addColorStop(0, `rgba(200, 255, 255, ${0.16 * k})`);
-    bloom.addColorStop(0.4, `rgba(95, 246, 255, ${0.07 * k})`);
-    bloom.addColorStop(1, 'rgba(95, 246, 255, 0)');
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = bloom;
-    ctx.fillRect(0, 0, width, height);
-    ctx.restore();
-  }
-
   // Impact frame
   if (world.shake > 7) {
     ctx.save();
