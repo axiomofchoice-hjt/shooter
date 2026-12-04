@@ -206,6 +206,8 @@ export interface Bullet {
   round?: ShotRound;
   /** Cooperative-funnel shot: fixed damage, no crit, execute or other bonuses. */
   plain?: boolean;
+  /** Chance for this weapon's hit proc; 0 or absent means it never procs. */
+  effectChance?: number;
   /** Ember module: this bullet drops a burning ring on its first hit. */
   ember?: boolean;
   /**

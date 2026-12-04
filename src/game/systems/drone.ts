@@ -124,6 +124,7 @@ function fireDroneWeapon(
       hitIds: [],
       // Fixed rounds: no crit roll, execute or other player bonuses.
       plain: true,
+      effectChance: weapon.effectChance,
     });
   }
   applyHeavyRound(world, start);

@@ -14,6 +14,7 @@ import {
 import { spawnBurst } from './fx';
 import { spawnEmberRing, spawnHostileFireRing } from './hazards';
 import { plantMineRing } from './mines';
+import { maybeTriggerWeaponEffect } from './weaponEffect';
 import { registerSummonHit } from './turrets';
 import { outOfRoom, roomBounds } from './world';
 
@@ -356,6 +357,7 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
         bullet.plain,
       );
       maybeSpawnEmberRing(world, bullet, enemy);
+      maybeTriggerWeaponEffect(world, bullet, enemy);
       return true;
     }
 
@@ -370,6 +372,7 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
       bullet.plain,
     );
     maybeSpawnEmberRing(world, bullet, enemy);
+    maybeTriggerWeaponEffect(world, bullet, enemy);
     if (bullet.minefield) {
       // The ring goes down at the impact point, not on the enemy's centre,
       // so a shot that clips an edge still leaves the mines where it landed.

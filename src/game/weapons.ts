@@ -60,6 +60,11 @@ export interface WeaponSpec {
   damage: number;
   /** Crit chance at level 1; slow, heavy guns roll higher than fast ones. */
   critRate: number;
+  /**
+   * Chance per bullet hit to trigger the weapon's default effect (a circular
+   * burst). High-crit guns get 0: crit and procs are alternative builds.
+   */
+  effectChance: number;
   cooldown: number;
   speed: number;
   radius: number;
@@ -370,6 +375,10 @@ export const DUNGEON_LOADOUT: WeaponId[] = ['pulse'];
  */
 export const WEAPON_CAP = 2;
 
+/** Default weapon effect: a circular burst at the hit point. */
+export const WEAPON_EFFECT_RADIUS = 80;
+export const WEAPON_EFFECT_DAMAGE = 4;
+
 export const WEAPONS: Record<WeaponId, WeaponSpec> = {
   pulse: {
     id: 'pulse',
@@ -378,6 +387,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#5ff6ff',
     damage: 2,
     critRate: 0.09,
+    effectChance: 0.11,
     cooldown: 0.115,
     speed: 1080,
     radius: 4,
@@ -393,6 +403,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#b6ff5f',
     damage: 1.3,
     critRate: 0.06,
+    effectChance: 0.14,
     cooldown: 0.06,
     speed: 1200,
     radius: 3,
@@ -408,6 +419,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#ff9f43',
     damage: 2.2,
     critRate: 0.07,
+    effectChance: 0.13,
     cooldown: 0.5,
     speed: 950,
     radius: 4,
@@ -423,6 +435,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#ff5fd2',
     damage: 24,
     critRate: 0.24,
+    effectChance: 0,
     cooldown: 0.8,
     speed: 1900,
     radius: 5,
@@ -441,6 +454,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#b28dff',
     damage: 8,
     critRate: 0.15,
+    effectChance: 0.05,
     cooldown: 0.5,
     speed: 1500,
     radius: 4.5,
@@ -464,6 +478,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#ffb347',
     damage: 0.9,
     critRate: 0.04,
+    effectChance: 0.16,
     cooldown: 0,
     speed: 0,
     radius: 0,
@@ -483,6 +498,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#8fd8ff',
     damage: 8,
     critRate: 0.16,
+    effectChance: 0.04,
     cooldown: 0.55,
     speed: 0,
     radius: 0,
@@ -502,6 +518,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#7dffd4',
     damage: 5,
     critRate: 0.24,
+    effectChance: 0,
     cooldown: 1,
     speed: 0,
     radius: 0,
@@ -525,6 +542,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#ff5c8a',
     damage: 10,
     critRate: 0.2,
+    effectChance: 0,
     cooldown: 0.75,
     speed: 0,
     radius: 0,
@@ -549,6 +567,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#7fb2ff',
     damage: 2,
     critRate: 0.14,
+    effectChance: 0.06,
     cooldown: 0.4,
     speed: 900,
     radius: 4,
@@ -569,6 +588,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#c9a2ff',
     damage: 6,
     critRate: 0.1,
+    effectChance: 0.1,
     cooldown: 0,
     speed: 0,
     radius: 0,
@@ -598,6 +618,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#ff6b4a',
     damage: 10,
     critRate: 0.17,
+    effectChance: 0.03,
     cooldown: 0.6,
     speed: 980,
     radius: 6,
@@ -622,6 +643,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#ffc94d',
     damage: 5,
     critRate: 0.15,
+    effectChance: 0.05,
     cooldown: 0.5,
     speed: 1000,
     radius: 4,
@@ -642,6 +664,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#8dff6b',
     damage: 12,
     critRate: 0.11,
+    effectChance: 0.09,
     cooldown: 0.24,
     speed: 1600,
     radius: 5,
@@ -663,6 +686,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#ff9f1c',
     damage: 0,
     critRate: 0.45,
+    effectChance: 0,
     cooldown: 6.5,
     speed: 0,
     radius: 0,
@@ -693,6 +717,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#ffe066',
     damage: 20,
     critRate: 0.26,
+    effectChance: 0,
     cooldown: 1,
     speed: 780,
     radius: 8,
@@ -714,6 +739,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#4d7cff',
     damage: 2.2,
     critRate: 0.06,
+    effectChance: 0.14,
     cooldown: 2,
     speed: 1150,
     radius: 3.2,
@@ -734,6 +760,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#ff9ecb',
     damage: 1.3,
     critRate: 0.1,
+    effectChance: 0.1,
     cooldown: 0.2,
     speed: 1200,
     radius: 3,
@@ -765,6 +792,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#c7b3ff',
     damage: 4,
     critRate: 0.15,
+    effectChance: 0.05,
     cooldown: 0.55,
     speed: 1000,
     radius: 3,
@@ -796,6 +824,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#ff9f6b',
     damage: 4,
     critRate: 0.15,
+    effectChance: 0.05,
     cooldown: 0.55,
     speed: 1000,
     radius: 3,
@@ -831,6 +860,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#ff7043',
     damage: 8,
     critRate: 0.26,
+    effectChance: 0,
     cooldown: 1,
     speed: 0,
     radius: 0,
@@ -853,6 +883,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#8fe3ff',
     damage: 2.5,
     critRate: 0.15,
+    effectChance: 0.05,
     cooldown: 0.5,
     speed: 700,
     radius: 8,
@@ -875,6 +906,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#d6ff3d',
     damage: 12,
     critRate: 0.3,
+    effectChance: 0,
     cooldown: 1.1,
     speed: 1400,
     radius: 12,
@@ -903,6 +935,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     color: '#8affc1',
     damage: 8,
     critRate: 0.38,
+    effectChance: 0,
     cooldown: 4.8,
     speed: 950,
     radius: 6,

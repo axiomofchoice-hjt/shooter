@@ -61,6 +61,7 @@ export function firePlayerBullet(
   fireWeapon(world, weapon, offset, round);
   for (let i = bulletStart; i < world.bullets.length; i++) {
     world.bullets[i].round = round;
+    world.bullets[i].effectChance = weapon.effectChance;
   }
   for (let i = stormStart; i < world.stormDarts.length; i++) {
     world.stormDarts[i].round = round;
