@@ -1,4 +1,4 @@
-/** Circular cooperative-funnel drone visuals. */
+/** Off-hand escort drone: tether, round hull and muzzle flash. */
 
 import { TAU, withAlpha } from '../core/math';
 import { DRONE_COLOR } from '../core/config';

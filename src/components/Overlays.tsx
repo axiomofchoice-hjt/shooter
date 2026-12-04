@@ -263,6 +263,45 @@ interface TestRoomSetupProps {
   onClose: () => void;
 }
 
+interface SetupChipProps {
+  name: string;
+  tag: string;
+  selected: boolean;
+  onClick: () => void;
+  /** Chip accent; omitted for the enemy chips, which use the shared style. */
+  color?: string;
+  className?: string;
+}
+
+/** One selectable chip in the test-room setup lists. */
+function SetupChip({
+  name,
+  tag,
+  selected,
+  onClick,
+  color,
+  className,
+}: SetupChipProps) {
+  const classes = ['setup-chip', className, selected ? 'is-on' : '']
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <button
+      type="button"
+      tabIndex={0}
+      aria-pressed={selected}
+      className={classes}
+      style={color ? ({ '--chip-color': color } as CSSProperties) : undefined}
+      onClick={onClick}
+    >
+      <span className="setup-chip-copy">
+        <strong>{name}</strong>
+        <em>{tag}</em>
+      </span>
+    </button>
+  );
+}
+
 export function TestRoomSetup({
   config,
   onToggleWeapon,
@@ -301,20 +340,14 @@ export function TestRoomSetup({
               const spec = WEAPONS[id];
               const selected = config.weapons.includes(id);
               return (
-                <button
+                <SetupChip
                   key={id}
-                  type="button"
-                  tabIndex={0}
-                  aria-pressed={selected}
-                  className={`setup-chip ${selected ? 'is-on' : ''}`}
-                  style={{ '--chip-color': spec.color } as CSSProperties}
+                  name={spec.name}
+                  tag={spec.tag}
+                  selected={selected}
+                  color={spec.color}
                   onClick={() => onToggleWeapon(id)}
-                >
-                  <span className="setup-chip-copy">
-                    <strong>{spec.name}</strong>
-                    <em>{spec.tag}</em>
-                  </span>
-                </button>
+                />
               );
             })}
           </div>
@@ -330,20 +363,14 @@ export function TestRoomSetup({
               const spec = ARMORS[id];
               const selected = (config.armor ?? 'shield') === id;
               return (
-                <button
+                <SetupChip
                   key={id}
-                  type="button"
-                  tabIndex={0}
-                  aria-pressed={selected}
-                  className={`setup-chip ${selected ? 'is-on' : ''}`}
-                  style={{ '--chip-color': spec.color } as CSSProperties}
+                  name={spec.name}
+                  tag={spec.tag}
+                  selected={selected}
+                  color={spec.color}
                   onClick={() => onSelectArmor(id)}
-                >
-                  <span className="setup-chip-copy">
-                    <strong>{spec.name}</strong>
-                    <em>{spec.tag}</em>
-                  </span>
-                </button>
+                />
               );
             })}
           </div>
@@ -355,37 +382,25 @@ export function TestRoomSetup({
             <span>单选 · 被动加成，可以不带</span>
           </div>
           <div className="setup-chips">
-            <button
-              type="button"
-              tabIndex={0}
-              aria-pressed={!config.module}
-              className={`setup-chip ${!config.module ? 'is-on' : ''}`}
-              style={{ '--chip-color': '#6f7f8c' } as CSSProperties}
+            <SetupChip
+              name="无"
+              tag="NONE"
+              selected={!config.module}
+              color="#6f7f8c"
               onClick={() => onSelectModule(null)}
-            >
-              <span className="setup-chip-copy">
-                <strong>无</strong>
-                <em>NONE</em>
-              </span>
-            </button>
+            />
             {ALL_MODULES.map((id) => {
               const spec = MODULES[id];
               const selected = config.module === id;
               return (
-                <button
+                <SetupChip
                   key={id}
-                  type="button"
-                  tabIndex={0}
-                  aria-pressed={selected}
-                  className={`setup-chip ${selected ? 'is-on' : ''}`}
-                  style={{ '--chip-color': spec.color } as CSSProperties}
+                  name={spec.name}
+                  tag={spec.tag}
+                  selected={selected}
+                  color={spec.color}
                   onClick={() => onSelectModule(id)}
-                >
-                  <span className="setup-chip-copy">
-                    <strong>{spec.name}</strong>
-                    <em>{spec.tag}</em>
-                  </span>
-                </button>
+                />
               );
             })}
           </div>
@@ -407,19 +422,14 @@ export function TestRoomSetup({
             {TEST_ENEMY_KINDS.map((kind) => {
               const selected = config.enemies.includes(kind);
               return (
-                <button
+                <SetupChip
                   key={kind}
-                  type="button"
-                  tabIndex={0}
-                  aria-pressed={selected}
-                  className={`setup-chip setup-chip-enemy ${selected ? 'is-on' : ''}`}
+                  name={ENEMY_LABELS[kind]}
+                  tag={kind.toUpperCase()}
+                  selected={selected}
+                  className="setup-chip-enemy"
                   onClick={() => onToggleEnemy(kind)}
-                >
-                  <span className="setup-chip-copy">
-                    <strong>{ENEMY_LABELS[kind]}</strong>
-                    <em>{kind.toUpperCase()}</em>
-                  </span>
-                </button>
+                />
               );
             })}
           </div>

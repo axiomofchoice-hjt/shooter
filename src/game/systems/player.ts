@@ -387,7 +387,10 @@ function confinePlayer(world: GameWorld, prevX: number, prevY: number) {
   // Rescue only a hull that already starts inside a wall (spawn, teleport or a
   // resumed state). Normal movement never penetrates, so this never fires and
   // can never push a walking player around.
-  if (walls.some((wall) => circleOverlapsWall(prevX, prevY, player.radius, wall))) {
+  const startsInsideWall = walls.some((wall) =>
+    circleOverlapsWall(prevX, prevY, player.radius, wall),
+  );
+  if (startsInsideWall) {
     resolveWallOverlaps(world, walls);
   }
   let moveX = player.x - prevX;
@@ -650,7 +653,10 @@ function updateAim(
   if (barraging) {
     player.angle = world.barrageAngle;
   } else if (world.autoTarget) {
-    player.angle = Math.atan2(world.autoTarget.y - player.y, world.autoTarget.x - player.x);
+    player.angle = Math.atan2(
+      world.autoTarget.y - player.y,
+      world.autoTarget.x - player.x,
+    );
   } else if (move.magnitude > 0.12) {
     player.angle = Math.atan2(move.y, move.x);
   }

@@ -172,8 +172,10 @@ function updateDartBullet(world: GameWorld, bullet: Bullet, dt: number) {
     let hit = false;
     for (const enemy of world.enemies) {
       if (enemy.dead) continue;
-      if (dist(bullet.x, bullet.y, enemy.x, enemy.y) >
-          enemy.radius + dart.bladeRadius) {
+      if (
+        dist(bullet.x, bullet.y, enemy.x, enemy.y) >
+        enemy.radius + dart.bladeRadius
+      ) {
         continue;
       }
       const first = !bullet.hitIds.includes(enemy.id);

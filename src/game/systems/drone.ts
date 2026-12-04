@@ -12,16 +12,20 @@ import { TAU, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { moduleRangeBonus } from '../modules';
 import { WEAPONS, type WeaponSpec } from '../weapons';
-import { advanceEmberShot } from './emberModule';
 import { spawnBurst } from './fx';
-import { applyHeavyRound } from './heavyShotModule';
 import {
+  finishFiring,
   fireVolleyMissiles,
   fireWeapon,
   type ShotOrigin,
 } from './weapons';
 import { updateOrbit } from './orbit';
-import { playerMoveSpeed, recycleBoltInFlight, roomBounds } from './world';
+import {
+  findNearestEnemy,
+  playerMoveSpeed,
+  recycleBoltInFlight,
+  roomBounds,
+} from './world';
 
 const KEEP_DISTANCE = 64;
 // Zero-cooldown guns (the flamer) keep firing on their own tick, not every
@@ -162,7 +166,7 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
     else drone.barrageTime = 0;
   }
 
-  const target = pickTarget(world, drone.x, drone.y);
+  const target = findNearestEnemy(world, drone.x, drone.y, Infinity);
   if (!target) {
     escortPlayer(world, drone, dt, KEEP_DISTANCE, speed);
   } else {
@@ -204,6 +208,33 @@ function advanceCycle(drone: CoopDrone, dt: number) {
   return drone.cycle % (DRONE_BURN_TIME + DRONE_REST_TIME) < DRONE_BURN_TIME;
 }
 
+/** Move straight at a point, stopping `keep` px short; true when it moved. */
+function moveToward(
+  drone: CoopDrone,
+  targetX: number,
+  targetY: number,
+  keep: number,
+  dt: number,
+  speed: number,
+) {
+  const dx = targetX - drone.x;
+  const dy = targetY - drone.y;
+  const d = Math.hypot(dx, dy);
+  if (d <= keep) {
+    drone.vx = 0;
+    drone.vy = 0;
+    return false;
+  }
+  const step = Math.min(d - keep, speed * dt);
+  const nx = dx / d;
+  const ny = dy / d;
+  drone.vx = nx * speed;
+  drone.vy = ny * speed;
+  drone.x += nx * step;
+  drone.y += ny * step;
+  return true;
+}
+
 /** Close to `standoff` from the target, never overshooting it. */
 function approachTarget(
   drone: CoopDrone,
@@ -212,21 +243,7 @@ function approachTarget(
   dt: number,
   speed: number,
 ) {
-  const dx = target.x - drone.x;
-  const dy = target.y - drone.y;
-  const d = Math.hypot(dx, dy);
-  if (d <= standoff) {
-    drone.vx = 0;
-    drone.vy = 0;
-    return;
-  }
-  const step = Math.min(d - standoff, speed * dt);
-  const nx = dx / d;
-  const ny = dy / d;
-  drone.vx = nx * speed;
-  drone.vy = ny * speed;
-  drone.x += nx * step;
-  drone.y += ny * step;
+  moveToward(drone, target.x, target.y, standoff, dt, speed);
 }
 
 /** Trail the player, stopping `keep` px short unless already that close. */
@@ -238,47 +255,11 @@ function escortPlayer(
   speed: number,
 ) {
   const player = world.player;
-  const dx = player.x - drone.x;
-  const dy = player.y - drone.y;
-  const d = Math.hypot(dx, dy);
-  if (d > keep) {
-    const step = Math.min(d - keep, speed * dt);
-    const nx = dx / d;
-    const ny = dy / d;
-    drone.vx = nx * speed;
-    drone.vy = ny * speed;
-    drone.x += nx * step;
-    drone.y += ny * step;
-    drone.angle = Math.atan2(ny, nx);
+  if (moveToward(drone, player.x, player.y, keep, dt, speed)) {
+    drone.angle = Math.atan2(drone.vy, drone.vx);
   } else {
-    drone.vx = 0;
-    drone.vy = 0;
     drone.angle = player.angle;
   }
-}
-
-/** Nearest enemy in the current room; the drone hunts on its own. */
-function pickTarget(world: GameWorld, x: number, y: number): Enemy | null {
-  const bounds = roomBounds(world);
-  let best: Enemy | null = null;
-  let bestDistance = Infinity;
-  for (const enemy of world.enemies) {
-    if (enemy.dead) continue;
-    if (
-      enemy.x < bounds.left ||
-      enemy.x > bounds.right ||
-      enemy.y < bounds.top ||
-      enemy.y > bounds.bottom
-    ) {
-      continue;
-    }
-    const d = Math.hypot(enemy.x - x, enemy.y - y);
-    if (d < bestDistance) {
-      bestDistance = d;
-      best = enemy;
-    }
-  }
-  return best;
 }
 
 /** Launch the volley gun's missiles from the drone at the burn's end. */
@@ -293,7 +274,7 @@ function releaseDroneVolley(
       x: drone.x,
       y: drone.y,
       angle: drone.angle,
-      target: pickTarget(world, drone.x, drone.y),
+      target: findNearestEnemy(world, drone.x, drone.y, Infinity),
       rangeBonus: moduleRangeBonus(world.player.module),
       radius: 10,
       laserCharge: 0,
@@ -326,7 +307,7 @@ function updateDroneBarrage(
       weapon,
       drone,
       drone.barrageAngle,
-      pickTarget(world, drone.x, drone.y),
+      findNearestEnemy(world, drone.x, drone.y, Infinity),
     );
   }
 }
@@ -375,12 +356,7 @@ function fireDroneWeapon(
   // Same post-shot bookkeeping as the main hand: every new bullet knows its
   // gun, the heavy module rewrites the fixed damage, and the fire-ring module
   // gets the same chance to mark a carrier.
-  for (let i = start; i < world.bullets.length; i++) {
-    world.bullets[i].round = round;
-    world.bullets[i].effectChance = weapon.effectChance;
-  }
-  applyHeavyRound(world, start);
-  advanceEmberShot(world, start);
+  finishFiring(world, weapon, round, start);
   drone.angle = angle;
   drone.muzzle = weapon.laser || weapon.ram ? 0.12 : 0.09;
   world.sfx.play('funnel');

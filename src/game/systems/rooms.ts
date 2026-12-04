@@ -320,7 +320,10 @@ function startEncounter(world: GameWorld, room: number) {
   world.telegraphs = [];
   world.banner = {
     title: `ROOM 0${room}`,
-    sub: room === 1 ? '敌对信号锁定 · 闸门闭合' : `第 ${world.floor} 层 · 战斗房 ${room}/3`,
+    sub:
+      room === 1
+        ? '敌对信号锁定 · 闸门闭合'
+        : `第 ${world.floor} 层 · 战斗房 ${room}/3`,
     time: 1.9,
     duration: 1.9,
     color: '#ff5f7d',
@@ -445,7 +448,8 @@ function clearRoom(world: GameWorld) {
  * player had killed them. The training dummy is indestructible and stays.
  */
 export function clearCurrentRoom(world: GameWorld) {
-  if (world.phase !== 'playing') return;
+  // Pausing freezes the run; a dev clear must not edit it behind the overlay.
+  if (world.phase !== 'playing' || world.paused) return;
   const room = world.roomIndex;
   const clearingCombatRoom =
     world.mode === 'dungeon' && isCombatRoom(room) && !world.roomCleared[room];
@@ -485,16 +489,18 @@ export function clearCurrentRoom(world: GameWorld) {
     const point = pickSpawnPoint(world);
     spawnEnemy(world, kind, point.x, point.y);
     const lastKill = world.enemies[world.enemies.length - 1];
-    damageEnemy(
-      world,
-      lastKill,
-      Math.max(1, lastKill.hp + 1),
-      lastKill.x,
-      lastKill.y,
-      true,
-      undefined,
-      true,
-    );
+    if (lastKill) {
+      damageEnemy(
+        world,
+        lastKill,
+        Math.max(1, lastKill.hp + 1),
+        lastKill.x,
+        lastKill.y,
+        true,
+        undefined,
+        true,
+      );
+    }
   }
   // Finish the room right here instead of waiting for the next encounter tick,
   // so a second F1 press cannot hand out another reward.

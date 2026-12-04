@@ -93,20 +93,31 @@ export function firePlayerBullet(
     weapon: weapon.id,
   };
   const bulletStart = world.bullets.length;
-  const stormStart = world.stormDarts.length;
   fireWeapon(world, weapon, offset, round, playerShotOrigin(world));
+  finishFiring(world, weapon, round, bulletStart);
+  spawnMuzzleParticles(world, weapon, offset);
+  world.shake = Math.max(world.shake, shotShake(weapon));
+  world.sfx.play(shotSound(weapon));
+}
+
+/**
+ * Close one firing: stamp every bullet it added with the gun's round and
+ * effect chance, then run the per-firing modules (heavy round, ember carrier).
+ * Both the main hand and the off-hand drone go through here, so a shot rolls
+ * its crit and modules identically wherever it came from.
+ */
+export function finishFiring(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  round: ShotRound,
+  bulletStart: number,
+) {
   for (let i = bulletStart; i < world.bullets.length; i++) {
     world.bullets[i].round = round;
     world.bullets[i].effectChance = weapon.effectChance;
   }
-  for (let i = stormStart; i < world.stormDarts.length; i++) {
-    world.stormDarts[i].round = round;
-  }
   applyHeavyRound(world, bulletStart);
   advanceEmberShot(world, bulletStart);
-  spawnMuzzleParticles(world, weapon, offset);
-  world.shake = Math.max(world.shake, shotShake(weapon));
-  world.sfx.play(shotSound(weapon));
 }
 
 /**

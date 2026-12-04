@@ -53,20 +53,12 @@ export const SPECIAL_ROOMS = ROOMS.filter((room) => room.kind === 'special').map
 export const DUNGEON_WIDTH = GRID_COLS * ROOM_SIZE;
 export const DUNGEON_HEIGHT = GRID_ROWS * ROOM_SIZE;
 
-export function roomAt(id: number) {
-  return ROOMS[id];
-}
-
 export function roomKindAt(id: number): RoomKind {
   return ROOMS[id]?.kind ?? 'special';
 }
 
 export function isCombatRoom(id: number) {
   return ROOMS[id]?.kind === 'combat';
-}
-
-export function isSpecialRoom(id: number) {
-  return ROOMS[id]?.kind === 'special';
 }
 
 export interface RoomRect {
