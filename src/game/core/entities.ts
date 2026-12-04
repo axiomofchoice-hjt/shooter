@@ -429,6 +429,8 @@ export interface CoopDrone {
   seed: number;
   /** Muzzle-flash timer, in seconds. */
   muzzle: number;
+  /** Seconds into the off-hand gun's 2s fire / 6s rest cycle. */
+  cycle: number;
 }
 
 // Small round blast left where a homing missile breaks.

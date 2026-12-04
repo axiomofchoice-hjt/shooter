@@ -77,6 +77,13 @@ export interface WeaponSpec {
    * lock-on distance; it also caps how far a shot with no target flies.
    */
   range?: number;
+  /**
+   * Off-hand drone's "set distance": it may fire from farther than this (up to
+   * the weapon's own `range`, or the whole room when that is unlimited), but
+   * it closes to this distance during its six-second rest. Must stay below the
+   * weapon's firing range.
+   */
+  droneStandoff: number;
   homing?: boolean;
   /** Steering rate in rad/s for homing shots. */
   turnRate?: number;
@@ -394,6 +401,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 220,
   },
   smg: {
     id: 'smg',
@@ -410,6 +418,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0.075,
     pierce: 0,
+    droneStandoff: 200,
   },
   scatter: {
     id: 'scatter',
@@ -426,6 +435,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 5,
     spread: 0.62,
     pierce: 0,
+    droneStandoff: 190,
   },
   rail: {
     id: 'rail',
@@ -442,6 +452,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 2,
+    droneStandoff: 360,
   },
   // Lock-on missile: the target is picked at the trigger pull and never
   // changes, so a dead target still gets a missile flown to its last spot.
@@ -461,6 +472,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 200,
     // Each short-range gun owns its reach. They happen to match, but they
     // are independent numbers so tuning one never drags the others along.
     range: 240,
@@ -485,6 +497,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 180,
     range: 240,
     flame: true,
     cone: 0.4,
@@ -505,6 +518,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 260,
     // No range cap: the first target can be anywhere the player can see.
     chain: { targets: 4, jumpRange: 260, falloff: 0.62 },
   },
@@ -525,6 +539,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 320,
     storm: {
       overshootRatio: 0.1,
       fastTime: 0.5,
@@ -549,6 +564,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 380,
     laser: {
       chargeTime: 3,
       maxMultiplier: 5,
@@ -574,6 +590,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 10,
     spread: 0,
     pierce: 0,
+    droneStandoff: 230,
     ring: true,
     bounces: 5,
   },
@@ -595,6 +612,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 220,
     orbit: {
       count: 3,
       idleRadius: 60,
@@ -625,6 +643,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 260,
     split: {
       count: 10,
       childDamage: 1.5,
@@ -650,6 +669,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 300,
     summon: true,
   },
   // Salvage cannon: one locking bolt per shot, no range cap. The bolt flies
@@ -671,6 +691,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 300,
     homing: true,
     turnRate: 14,
     recycle: true,
@@ -693,6 +714,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 420,
     bomber: {
       callIn: 0.55,
       planeSpeed: 540,
@@ -724,6 +746,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 260,
     shock: { blastRadius: 150, knockback: 430 },
   },
   // Suppression cannon: one pull commits a 1.7s burst down whichever heading
@@ -746,6 +769,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 320,
     barrage: { duration: 1.7, interval: 0.1 },
   },
   // Volley gun: a slow SMG whose release after a held burst launches three
@@ -767,6 +791,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0.075,
     pierce: 0,
+    droneStandoff: 300,
     volley: {
       shots: 3,
       missiles: 3,
@@ -797,6 +822,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 280,
     partner: {
       count: 1,
       escortRadius: 58,
@@ -833,6 +859,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 200,
     range: 240,
     ram: { length: 230, halfWidth: 70, knockback: 620 },
   },
@@ -856,6 +883,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 8,
     spread: 0.6,
     pierce: 0,
+    droneStandoff: 200,
     range: 240,
     bubble: { speedJitter: 0.18, angleJitter: 0.09, drag: 3.2 },
   },
@@ -879,6 +907,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 240,
     dart: {
       fastSpeed: 1400,
       slowSpeed: 125,
@@ -908,6 +937,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 1,
     spread: 0,
     pierce: 0,
+    droneStandoff: 300,
     minefield: {
       count: 5,
       ringRadius: 120,

@@ -1,7 +1,12 @@
 /** The off-hand gun: a coop-style drone fires the weapon in the other slot. */
 
 import type { CoopDrone, Enemy } from '../core/entities';
-import { DRONE_COLOR } from '../core/config';
+import {
+  DRONE_BURN_TIME,
+  DRONE_COLOR,
+  DRONE_REST_TIME,
+  FLAME_TICK,
+} from '../core/config';
 import { TAU, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { WEAPONS, type WeaponSpec } from '../weapons';
@@ -13,10 +18,10 @@ import { roomBounds } from './world';
 
 const KEEP_DISTANCE = 64;
 const DRONE_SPEED = 380;
-const FIRE_RANGE = 560;
-/** Firing spot from the target, on the player's side of it. */
-const STANDOFF = 210;
 const MAX_PELLETS = 10;
+// Zero-cooldown guns (the flamer) keep firing on their own tick, not every
+// frame; every other gun uses its own cooldown unchanged.
+const MIN_FIRE_INTERVAL = FLAME_TICK;
 
 /** The gun in the slot that is not in hand, or null with only one weapon. */
 export function droneWeapon(world: GameWorld): WeaponSpec | null {
@@ -46,16 +51,18 @@ export function ensureCoopDrone(world: GameWorld): CoopDrone | null {
     angle: Math.atan2(player.y - y, player.x - x),
     seed: rand(0, TAU),
     muzzle: 0,
+    cycle: 0,
   };
   world.coopDrone = drone;
   return drone;
 }
 
 /**
- * The off-hand drone hunts on its own: it flies to a firing spot on the
- * player's side of the nearest enemy, fires the other slot's weapon, and only
- * returns to the player when the room is clear. Its attack speed is a quarter
- * of the weapon's own.
+ * The off-hand drone fights on its own. It may fire from as far as the
+ * weapon's own reach: it does not need to close in first. The gun runs the
+ * weapon's own attack speed for two seconds and then rests for six; it holds
+ * still while the burst is firing, and uses the rest to close to the weapon's
+ * set distance (always shorter than the firing range).
  */
 export function updateCoopDrone(world: GameWorld, dt: number) {
   const weapon = droneWeapon(world);
@@ -76,75 +83,91 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
   const drone = ensureCoopDrone(world);
   if (!drone) return;
   drone.muzzle = Math.max(0, drone.muzzle - dt);
-  const bounds = roomBounds(world);
+  world.droneCooldown = Math.max(0, world.droneCooldown - dt);
 
   const target = pickTarget(world, drone.x, drone.y);
-  if (target) {
-    // Fly to a firing spot on the player's side of the target instead of
-    // trailing the player like an escort.
-    const separated =
-      Math.hypot(player.x - target.x, player.y - target.y) > 32;
-    const side = separated
-      ? Math.atan2(player.y - target.y, player.x - target.x)
-      : Math.atan2(drone.y - target.y, drone.x - target.x);
-    const destX = clamp(
-      target.x + Math.cos(side) * STANDOFF,
-      bounds.left + 18,
-      bounds.right - 18,
-    );
-    const destY = clamp(
-      target.y + Math.sin(side) * STANDOFF,
-      bounds.top + 18,
-      bounds.bottom - 18,
-    );
-    moveDrone(drone, destX, destY, dt);
-    drone.angle = Math.atan2(target.y - drone.y, target.x - drone.x);
+  if (!target) {
+    // Nobody to fight: start the next engagement on a fresh burst and escort.
+    drone.cycle = 0;
+    escortPlayer(world, drone, dt);
   } else {
-    // Nobody to fight: fall back to trailing the player.
-    const dx = player.x - drone.x;
-    const dy = player.y - drone.y;
-    const d = Math.hypot(dx, dy);
-    if (d > KEEP_DISTANCE) {
-      const step = Math.min(d - KEEP_DISTANCE, DRONE_SPEED * dt);
-      const nx = dx / d;
-      const ny = dy / d;
-      drone.vx = nx * DRONE_SPEED;
-      drone.vy = ny * DRONE_SPEED;
-      drone.x += nx * step;
-      drone.y += ny * step;
-      drone.angle = Math.atan2(ny, nx);
-    } else {
+    const fireRange = weapon.range ?? Infinity;
+    const distance = Math.hypot(target.x - drone.x, target.y - drone.y);
+    drone.angle = Math.atan2(target.y - drone.y, target.x - drone.x);
+    if (distance > fireRange) {
+      // Out of reach counts as no lock: close in without burning the burst.
+      drone.cycle = 0;
+      approachTarget(drone, target, weapon.droneStandoff, dt);
+    } else if (advanceCycle(drone, dt)) {
+      // Planted while firing: no movement during the two-second burst.
       drone.vx = 0;
       drone.vy = 0;
-      drone.angle = player.angle;
+      if (world.droneCooldown <= 0) {
+        fireDroneWeapon(world, weapon, drone, drone.angle);
+        // The gun's own attack speed; no off-hand penalty changes it.
+        world.droneCooldown = Math.max(weapon.cooldown, MIN_FIRE_INTERVAL);
+      }
+    } else {
+      // Resting: no shots, so drift in to the set distance instead.
+      approachTarget(drone, target, weapon.droneStandoff, dt);
     }
   }
+
+  const bounds = roomBounds(world);
   drone.x = clamp(drone.x, bounds.left + 18, bounds.right - 18);
   drone.y = clamp(drone.y, bounds.top + 18, bounds.bottom - 18);
-
-  world.droneCooldown = Math.max(0, world.droneCooldown - dt);
-  if (!target || world.droneCooldown > 0) return;
-  if (Math.hypot(target.x - drone.x, target.y - drone.y) > FIRE_RANGE) return;
-  fireDroneWeapon(world, weapon, drone, drone.angle);
-  // A quarter of the weapon's normal attack speed; no module speeds it up.
-  // A few guns have no cooldown of their own (flamer, orbit), so keep a floor.
-  world.droneCooldown = Math.max(weapon.cooldown * 4, 0.16);
 }
 
-function moveDrone(drone: CoopDrone, tx: number, ty: number, dt: number) {
-  const dx = tx - drone.x;
-  const dy = ty - drone.y;
+/** Advance the 2s fire / 6s rest clock; true while the burst is firing. */
+function advanceCycle(drone: CoopDrone, dt: number) {
+  drone.cycle += dt;
+  return drone.cycle % (DRONE_BURN_TIME + DRONE_REST_TIME) < DRONE_BURN_TIME;
+}
+
+/** Close to `standoff` from the target, never overshooting it. */
+function approachTarget(
+  drone: CoopDrone,
+  target: Enemy,
+  standoff: number,
+  dt: number,
+) {
+  const dx = target.x - drone.x;
+  const dy = target.y - drone.y;
   const d = Math.hypot(dx, dy);
-  if (d <= 3) {
+  if (d <= standoff) {
     drone.vx = 0;
     drone.vy = 0;
     return;
   }
-  const step = Math.min(d, DRONE_SPEED * dt);
-  drone.vx = (dx / d) * DRONE_SPEED;
-  drone.vy = (dy / d) * DRONE_SPEED;
-  drone.x += (dx / d) * step;
-  drone.y += (dy / d) * step;
+  const step = Math.min(d - standoff, DRONE_SPEED * dt);
+  const nx = dx / d;
+  const ny = dy / d;
+  drone.vx = nx * DRONE_SPEED;
+  drone.vy = ny * DRONE_SPEED;
+  drone.x += nx * step;
+  drone.y += ny * step;
+}
+
+/** Trail the player, keeping KEEP_DISTANCE unless already that close. */
+function escortPlayer(world: GameWorld, drone: CoopDrone, dt: number) {
+  const player = world.player;
+  const dx = player.x - drone.x;
+  const dy = player.y - drone.y;
+  const d = Math.hypot(dx, dy);
+  if (d > KEEP_DISTANCE) {
+    const step = Math.min(d - KEEP_DISTANCE, DRONE_SPEED * dt);
+    const nx = dx / d;
+    const ny = dy / d;
+    drone.vx = nx * DRONE_SPEED;
+    drone.vy = ny * DRONE_SPEED;
+    drone.x += nx * step;
+    drone.y += ny * step;
+    drone.angle = Math.atan2(ny, nx);
+  } else {
+    drone.vx = 0;
+    drone.vy = 0;
+    drone.angle = player.angle;
+  }
 }
 
 /** Nearest enemy in the current room; the drone hunts on its own. */

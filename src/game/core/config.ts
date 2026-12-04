@@ -154,6 +154,10 @@ export const ENEMY_LASER_RANGE = 1000;
 // Flamer damage is applied on fixed ticks so its DPS does not depend on fps.
 export const FLAME_TICK = 0.05;
 
+// Off-hand drone duty cycle: two seconds of fire, then six seconds of rest.
+export const DRONE_BURN_TIME = 2;
+export const DRONE_REST_TIME = 6;
+
 // Storm dart zaps at 90%, 95%, 100%, 105% and 110% of the target distance.
 export const STORM_PULSE_COUNT = 5;
 
