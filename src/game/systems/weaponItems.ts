@@ -153,12 +153,17 @@ function stormPulse(world: GameWorld, dart: StormDart) {
  * the far wall, so the whole room is covered. The plane drops a bomb every
  * few ticks; each impact blasts enemies and leaves a burning ring behind.
  */
-export function launchBomber(world: GameWorld, weapon: WeaponSpec) {
+export function launchBomber(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  originX = world.player.x,
+  originY = world.player.y,
+  angle = world.player.angle,
+) {
   const spec = weapon.bomber;
   if (!spec) return;
-  const player = world.player;
-  const dirX = Math.cos(player.angle);
-  const dirY = Math.sin(player.angle);
+  const dirX = Math.cos(angle);
+  const dirY = Math.sin(angle);
   const bounds = roomBounds(world);
 
   // Distance from the player to the wall in one direction. Starting the run
@@ -169,13 +174,13 @@ export function launchBomber(world: GameWorld, weapon: WeaponSpec) {
     if (Math.abs(dx) > 0.00001) {
       distance = Math.min(
         distance,
-        (dx > 0 ? bounds.right - player.x : bounds.left - player.x) / dx,
+        (dx > 0 ? bounds.right - originX : bounds.left - originX) / dx,
       );
     }
     if (Math.abs(dy) > 0.00001) {
       distance = Math.min(
         distance,
-        (dy > 0 ? bounds.bottom - player.y : bounds.top - player.y) / dy,
+        (dy > 0 ? bounds.bottom - originY : bounds.top - originY) / dy,
       );
     }
     return Math.max(0, distance);
@@ -184,10 +189,10 @@ export function launchBomber(world: GameWorld, weapon: WeaponSpec) {
   const forward = distanceToWall(dirX, dirY);
   const backward = distanceToWall(-dirX, -dirY);
   const margin = spec.margin;
-  const startX = player.x - dirX * (backward + margin);
-  const startY = player.y - dirY * (backward + margin);
-  const endX = player.x + dirX * (forward + margin);
-  const endY = player.y + dirY * (forward + margin);
+  const startX = originX - dirX * (backward + margin);
+  const startY = originY - dirY * (backward + margin);
+  const endX = originX + dirX * (forward + margin);
+  const endY = originY + dirY * (forward + margin);
 
   world.bombers.push({
     startX,
@@ -206,7 +211,7 @@ export function launchBomber(world: GameWorld, weapon: WeaponSpec) {
     spec,
   });
   // Signal flare at the call-in point.
-  spawnBurst(world, player.x, player.y, '#ffd166', 12, 160, 0.4);
+  spawnBurst(world, originX, originY, '#ffd166', 12, 160, 0.4);
   world.shake = Math.max(world.shake, 3.4);
 }
 

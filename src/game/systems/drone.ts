@@ -7,6 +7,7 @@ import type { GameWorld } from '../core/world';
 import { WEAPONS, type WeaponSpec } from '../weapons';
 import { spawnBurst } from './fx';
 import { applyHeavyRound } from './heavyShotModule';
+import { launchBomber } from './weaponItems';
 import { findNearestEnemy, roomBounds } from './world';
 
 const KEEP_DISTANCE = 64;
@@ -86,8 +87,9 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
   if (!enemy) return;
   const angle = Math.atan2(enemy.y - drone.y, enemy.x - drone.x);
   fireDroneWeapon(world, weapon, drone, angle);
-  // Half the weapon's normal attack speed; no module speeds it up.
-  world.droneCooldown = weapon.cooldown * 2;
+  // Half the weapon's normal attack speed; no module speeds it up. A few
+  // guns have no cooldown of their own (flamer, orbit), so keep a floor.
+  world.droneCooldown = Math.max(weapon.cooldown * 2, 0.16);
 }
 
 /**
@@ -102,6 +104,23 @@ function fireDroneWeapon(
   drone: CoopDrone,
   angle: number,
 ) {
+  // The bomber has no rounds of its own: the drone calls the same plane in,
+  // aimed at the target instead of firing a dead 0-speed bullet.
+  if (weapon.bomber) {
+    launchBomber(world, weapon, drone.x, drone.y, angle);
+    drone.angle = angle;
+    drone.muzzle = 0.12;
+    world.sfx.play('funnel');
+    return;
+  }
+
+  // Beam, melee and flame guns carry no projectile stats; the drone still
+  // fires that gun's damage as a plain round so the off-hand always attacks.
+  const fallback =
+    weapon.speed <= 0 || weapon.radius <= 0 || weapon.life <= 0;
+  const speed = fallback ? 1000 : weapon.speed;
+  const radius = fallback ? 4 : weapon.radius;
+  const life = fallback ? 1.3 : weapon.life;
   const pellets = clamp(Math.round(weapon.pellets), 1, MAX_PELLETS);
   const start = world.bullets.length;
   for (let i = 0; i < pellets; i++) {
@@ -114,11 +133,11 @@ function fireDroneWeapon(
       y,
       prevX: x,
       prevY: y,
-      vx: Math.cos(launch) * weapon.speed,
-      vy: Math.sin(launch) * weapon.speed,
-      radius: weapon.radius,
+      vx: Math.cos(launch) * speed,
+      vy: Math.sin(launch) * speed,
+      radius,
       damage: weapon.damage,
-      life: weapon.life,
+      life,
       color: weapon.color,
       pierce: weapon.pierce,
       hitIds: [],
