@@ -389,18 +389,40 @@ function drawWalls(world: GameWorld, view: SceneView) {
   drawOuterFrame(world);
   if (world.mode !== 'dungeon') return;
 
-  // Each room owns its right and bottom edges; left/top edges are only drawn
-  // where there is no neighbour, so a shared wall is painted exactly once.
+  // Each room owns its right and bottom edges. Its left/top edge is left to
+  // the neighbour when that neighbour is rendered too; at the 3×3 boundary
+  // (neighbour outside the visible set) this room draws it itself, so the
+  // neighbourhood never loses the wall/door on its outer side.
   for (const room of ROOMS) {
     if (!isCurrentOrAdjacent(world.roomIndex, room.id)) continue;
     const rect = roomRect(room.id);
     const exits = NEIGHBOURS[room.id] ?? {};
-    if (!exits.left) {
-      drawVWall(world, rect.left, rect.top, rect.bottom, null, view);
+    const leftInView =
+      exits.left !== undefined &&
+      isCurrentOrAdjacent(world.roomIndex, exits.left.room.id);
+    if (!leftInView) {
+      drawVWall(
+        world,
+        rect.left,
+        rect.top,
+        rect.bottom,
+        exits.left?.door ?? null,
+        view,
+      );
     }
     drawVWall(world, rect.right, rect.top, rect.bottom, exits.right?.door ?? null, view);
-    if (!exits.up) {
-      drawHWall(world, rect.top, rect.left, rect.right, null, view);
+    const upInView =
+      exits.up !== undefined &&
+      isCurrentOrAdjacent(world.roomIndex, exits.up.room.id);
+    if (!upInView) {
+      drawHWall(
+        world,
+        rect.top,
+        rect.left,
+        rect.right,
+        exits.up?.door ?? null,
+        view,
+      );
     }
     drawHWall(world, rect.bottom, rect.left, rect.right, exits.down?.door ?? null, view);
   }
