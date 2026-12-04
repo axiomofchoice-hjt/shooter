@@ -179,12 +179,15 @@ function buildNeighbours() {
 /** Where each room's four open edges lead (missing entries are solid walls). */
 export const NEIGHBOURS = buildNeighbours();
 
-/** True for the current room and rooms directly through one of its doors. */
+/** True for the current room and the eight rooms of its 3×3 neighbourhood. */
 export function isCurrentOrAdjacent(current: number, room: number) {
-  if (current === room) return true;
-  const exits = NEIGHBOURS[current];
-  if (!exits) return false;
-  return Object.values(exits).some((exit) => exit?.room.id === room);
+  const here = ROOMS[current];
+  const other = ROOMS[room];
+  if (!here || !other) return false;
+  return (
+    Math.abs(here.col - other.col) <= 1 &&
+    Math.abs(here.row - other.row) <= 1
+  );
 }
 
 /** The room whose grid cell contains the point; -1 for a wall/void cell. */
