@@ -16,7 +16,7 @@ import { spawnEmberRing, spawnHostileFireRing } from './hazards';
 import { plantMineRing } from './mines';
 import { maybeTriggerWeaponEffect } from './weaponEffect';
 import { registerSummonHit } from './turrets';
-import { outOfRoom, roomBounds } from './world';
+import { outOfRoom, roomBounds, type RoomBounds } from './world';
 
 // ------------------------------------------------------------------ bullets
 export function knockbackResistance(enemy: Enemy) {
@@ -75,6 +75,10 @@ function updateBullet(world: GameWorld, bullet: Bullet, dt: number) {
   }
   if (!consumed) {
     consumed = resolveWallContacts(world, bullet, missile, speed * dt);
+  }
+  if (!consumed && !missile && !bullet.recycle) {
+    consumed = hitWallFace(world, bullet);
+    if (consumed) spawnWallImpact(world, bullet);
   }
 
   // Reached the spot where its locked target died: pop instead of
@@ -224,6 +228,78 @@ function wallContact(world: GameWorld, bullet: Bullet) {
     bullet.y <= bounds.top + r ||
     bullet.y >= bounds.bottom - r
   );
+}
+
+/** How far a circle lies beyond the room's inner wall face; <= 0 means clear. */
+function wallOverflow(bounds: RoomBounds, x: number, y: number, radius: number) {
+  return Math.max(
+    bounds.left + radius - x,
+    x - (bounds.right - radius),
+    bounds.top + radius - y,
+    y - (bounds.bottom - radius),
+  );
+}
+
+/**
+ * A shot fired at point-blank range starts at most this deep inside the wall
+ * band: the muzzle offset exceeds the hull radius by 9px, plus up to 8px of
+ * projectile radius. Neighbouring-room shots sit at least 52px out, so they
+ * never reach this threshold.
+ */
+const WALL_SPAWN_TOLERANCE = 24;
+
+/**
+ * Stops a projectile on the room's inner wall face.
+ *
+ * The old cleanup dropped a shot only once it was 24px past the face, which
+ * let it draw inside the 26px wall band. Pinning it on the first frame its
+ * body touches the wall keeps the whole projectile outside the wall. A shot
+ * that already started well outside this room belongs to the room it was
+ * fired in, so it is left to the out-of-room cleanup instead of being snapped
+ * onto this room's wall.
+ */
+function hitWallFace(
+  world: GameWorld,
+  projectile: {
+    x: number;
+    y: number;
+    prevX: number;
+    prevY: number;
+    radius: number;
+  },
+) {
+  const bounds = roomBounds(world);
+  const r = projectile.radius;
+  if (wallOverflow(bounds, projectile.x, projectile.y, r) <= 0) return false;
+  if (
+    wallOverflow(bounds, projectile.prevX, projectile.prevY, r) >
+    WALL_SPAWN_TOLERANCE
+  ) {
+    return false;
+  }
+  projectile.x = clamp(projectile.x, bounds.left + r, bounds.right - r);
+  projectile.y = clamp(projectile.y, bounds.top + r, bounds.bottom - r);
+  return true;
+}
+
+/** Wall flavour for a shot spent on the wall: sparks, a bubble pop or a blast. */
+function spawnWallImpact(world: GameWorld, bullet: Bullet) {
+  if (bullet.bubble) {
+    spawnBurst(world, bullet.x, bullet.y, bullet.color, 4, 80, 0.2);
+  } else {
+    spawnBurst(world, bullet.x, bullet.y, bullet.color, 3, 90, 0.16);
+  }
+  if (bullet.blast) {
+    detonateBlast(
+      world,
+      bullet.x,
+      bullet.y,
+      bullet.blast,
+      bullet.color,
+      undefined,
+      bullet.round,
+    );
+  }
 }
 
 /** Room-edge reactions: recall, shock burst, fission burst and ricochet. */
@@ -736,6 +812,14 @@ export function updateEnemyBullets(world: GameWorld, dt: number) {
         world.enemyBullets.splice(i, 1);
         continue;
       }
+    }
+
+    // Plain hostile shots stop on the inner wall face too, so none of them
+    // can draw inside the wall band.
+    if (hitWallFace(world, bullet)) {
+      spawnBurst(world, bullet.x, bullet.y, bullet.color, 2, 70, 0.14);
+      world.enemyBullets.splice(i, 1);
+      continue;
     }
 
     if (bullet.life <= 0 || outOfRoom(world, bullet.x, bullet.y, 18)) {
