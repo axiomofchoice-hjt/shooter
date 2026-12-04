@@ -15,6 +15,13 @@
 - 只有用户说「发版」时才执行发版，一次做完：把 `## [Unreleased]` 改名为 `## [x.y.z] - YYYY-MM-DD`、bump `package.json`（`npm install --package-lock-only` 同步 lockfile）、新建空的 `## [Unreleased]`、单独提交 `chore(release): x.y.z <一句话主题>`、`git tag vX.Y.Z`（tag 同样不自动推送）。
 - 版本号选择：`feat` 提 minor，`fix` / `tune` / `perf` 提 patch，破坏性改动提 major；`docs` / `chore` 不改版本号。
 
+## 用户记录
+
+- 用户每次提出或修改游戏设计、数值设计时，**先更新 `docs/user-notes/`**，再改代码和文档。
+- 只记要点，不记原话、不解释；不记 UI、操作与视觉、文档结构、提交流程、版本维护等项目维护内容。
+- 新要求替代旧要求时，直接改写或删除对应旧条目，不保留过时内容。
+- 用户记录与当次改动放在同一个提交；记录规则见 `docs/user-notes/README.md`。
+
 ## 代码
 
 - 游戏数值和敌人配置集中在 `src/game/core/config.ts` 与 `src/game/core/enemyDefs.ts`；武器数值在 `src/game/weapons.ts`。
