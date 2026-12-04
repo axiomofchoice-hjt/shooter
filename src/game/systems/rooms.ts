@@ -70,7 +70,6 @@ function createPlayer(world: GameWorld): Player {
     secondary: world.secondary,
     secondaryCooldown: 0,
     dodgeShotWindow: 0,
-    heavyShotCount: 0,
     emberShotCount: 0,
     critBank: 0,
     pendingDoubleShot: 0,

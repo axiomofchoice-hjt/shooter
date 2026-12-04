@@ -24,8 +24,6 @@ export interface Player {
   secondaryCooldown: number;
   /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
   dodgeShotWindow: number;
-  /** Firings since the heavy-round module last upgraded a bullet. */
-  heavyShotCount: number;
   /** Firings since the ember module last marked a fire-ring bullet. */
   emberShotCount: number;
   /** Crit pity bank, in chance points; positive after misses, negative after a crit. */

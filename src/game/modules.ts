@@ -45,11 +45,9 @@ export interface ModuleSpec {
     /** The boss cannot be finished, so its window is this much wider. */
     bossHitMultiplier: number;
   };
-  /** Heavy round: every Nth firing upgrades one of its bullets to a fixed damage. */
+  /** Heavy round: the firing's bullets carry this fixed total damage. */
   heavyShot?: {
-    /** Firings between heavy rounds. */
-    every: number;
-    /** Damage the chosen bullet is raised to; tougher bullets are left alone. */
+    /** Fixed damage per firing, split evenly across its bullets. */
     damage: number;
   };
   /** Every Nth firing carries one fire-ring bullet. */
@@ -90,7 +88,6 @@ export const AOE_DAMAGE = 4;
 export const EFFECT_SECONDARY_SPEED = 0.2;
 
 /** Heavy-round module: cadence, fixed damage and the round's colour. */
-export const HEAVY_SHOT_EVERY = 5;
 export const HEAVY_SHOT_DAMAGE = 8;
 export const HEAVY_COLOR = '#ff6ad5';
 
@@ -168,11 +165,10 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '重弹模块',
     tag: 'SLUG',
     color: HEAVY_COLOR,
-    description: `每 ${HEAVY_SHOT_EVERY} 次开火，随机让这一轮的一颗子弹伤害提升到 ${HEAVY_SHOT_DAMAGE} 点（子弹伤害已不低于 ${HEAVY_SHOT_DAMAGE} 时不生效；多弹丸武器随机挑一颗），重弹变大并带粉色光环；特效等级 +1（副武器攻速 +${Math.round(EFFECT_SECONDARY_SPEED * 100)}%）`,
+    description: `主武器和副武器的子弹伤害改为固定 ${HEAVY_SHOT_DAMAGE} 点；一次开火有多颗子弹时，${HEAVY_SHOT_DAMAGE} 点平分后向下取整（子弹多于 ${HEAVY_SHOT_DAMAGE} 颗时每颗为 0）；重弹变大并带粉色光环；特效等级 +1（副武器攻速 +${Math.round(EFFECT_SECONDARY_SPEED * 100)}%）`,
     critDamage: 0,
     effectLevel: 1,
     heavyShot: {
-      every: HEAVY_SHOT_EVERY,
       damage: HEAVY_SHOT_DAMAGE,
     },
   },

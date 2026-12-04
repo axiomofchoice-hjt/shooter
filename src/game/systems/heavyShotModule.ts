@@ -1,29 +1,31 @@
-/** The heavy-round module: one upgraded bullet every few firings. */
+/** The heavy-round module: fixed damage split across one firing's bullets. */
 
-import { rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { MODULES, moduleHeavyShot } from '../modules';
 import { spawnBurst } from './fx';
 
 /**
- * Upgrade one random bullet of this firing to a fixed damage. Runs before the
- * multi-shot arrows are appended, so only the weapon's own pellets can carry
- * the round; a firing that produced no bullets never advances the counter, and
- * a bullet that already hits at least as hard is left untouched.
+ * Rewrite this firing's bullet damage to a fixed total, split evenly across
+ * the bullets and rounded down. One bullet carries the whole value; a
+ * multi-pellet firing divides it (and a firing with more bullets than damage
+ * points ends up at 0 per bullet). Every affected bullet is flagged `heavy`
+ * for its pink halo.
  */
-export function advanceHeavyShot(world: GameWorld, bulletStart: number) {
+export function applyHeavyRound(world: GameWorld, bulletStart: number) {
   const heavy = moduleHeavyShot(world.player.module);
   if (!heavy) return;
   const count = world.bullets.length - bulletStart;
   if (count <= 0) return;
-  const player = world.player;
-  player.heavyShotCount += 1;
-  if (player.heavyShotCount < heavy.every) return;
-  player.heavyShotCount = 0;
-  const bullet = world.bullets[bulletStart + Math.floor(rand(0, count))];
-  if (!bullet || bullet.damage >= heavy.damage) return;
-  bullet.damage = heavy.damage;
-  bullet.heavy = true;
-  bullet.color = MODULES.heavy.color;
-  spawnBurst(world, bullet.x, bullet.y, MODULES.heavy.color, 5, 110, 0.22);
+  const share = Math.floor(heavy.damage / count);
+  for (let i = bulletStart; i < world.bullets.length; i++) {
+    const bullet = world.bullets[i];
+    if (!bullet) continue;
+    bullet.damage = share;
+    bullet.heavy = true;
+    bullet.color = MODULES.heavy.color;
+  }
+  const first = world.bullets[bulletStart];
+  if (first) {
+    spawnBurst(world, first.x, first.y, MODULES.heavy.color, 5, 110, 0.22);
+  }
 }

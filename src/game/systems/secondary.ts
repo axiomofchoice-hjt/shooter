@@ -5,6 +5,7 @@ import { TAU, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { EFFECT_SECONDARY_SPEED, moduleEffectLevel } from '../modules';
 import { SECONDARIES, type SecondarySpec } from '../secondaries';
+import { applyHeavyRound } from './heavyShotModule';
 import { spawnBurst } from './fx';
 import { findNearestEnemy, roomBounds } from './world';
 
@@ -30,8 +31,12 @@ export function fireSecondary(world: GameWorld, offset: number) {
   const spec = player.secondary ? SECONDARIES[player.secondary] : null;
   if (!spec || player.secondaryCooldown > 0) return;
   player.secondaryCooldown = spec.cooldown / (1 + secondarySpeed(world));
+  const bulletStart = world.bullets.length;
   if (spec.id === 'coop') fireCoopSecondary(world, spec);
   else fireMultiSecondary(world, spec, offset);
+  // The heavy module covers the secondary too, splitting its fixed damage
+  // across the arrows this shot produced.
+  applyHeavyRound(world, bulletStart);
 }
 
 /** Two fixed arrows off to either side of the aim line. */

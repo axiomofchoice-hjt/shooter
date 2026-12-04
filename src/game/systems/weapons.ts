@@ -15,7 +15,7 @@ import { knockbackResistance } from './combat';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
 import { advanceEmberShot } from './emberModule';
-import { advanceHeavyShot } from './heavyShotModule';
+import { applyHeavyRound } from './heavyShotModule';
 import { launchBomber, spawnStormDart } from './weaponItems';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
@@ -65,7 +65,7 @@ export function firePlayerBullet(
   for (let i = stormStart; i < world.stormDarts.length; i++) {
     world.stormDarts[i].round = round;
   }
-  advanceHeavyShot(world, bulletStart);
+  applyHeavyRound(world, bulletStart);
   advanceEmberShot(world, bulletStart);
   spawnMuzzleParticles(world, weapon, offset);
   world.shake = Math.max(world.shake, shotShake(weapon));
