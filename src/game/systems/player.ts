@@ -27,7 +27,7 @@ import { WEAPON_CAP, WEAPONS } from '../weapons';
 import { updateArmor } from './armor';
 import { updateFlamer } from './flamer';
 import { spawnBurst } from './fx';
-import { clearFunnels, updateFunnels } from './funnels';
+import { updateFunnels } from './funnels';
 import { emitHud } from './hud';
 import { readMoveInput } from './input';
 import { updateOrbit } from './orbit';
@@ -553,9 +553,8 @@ function equipWeapon(world: GameWorld, weapon: WeaponId, slot: number) {
   world.volleyFiring = false;
   // A half-finished suppression burst belongs to the gun that opened it.
   cancelBarrage(world);
-  // Drones belong to the gun that launched them; the next frame spawns a
-  // fresh pair if the new weapon is the funnel gun.
-  clearFunnels(world);
+  // The off-hand drone stays in the air across a swap: only the gun it fires
+  // changes, and its 2s/6s clock keeps running.
   const spec = WEAPONS[weapon];
   world.floaters.push({
     x: world.player.x,

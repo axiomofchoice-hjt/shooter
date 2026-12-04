@@ -51,7 +51,7 @@ export function ensureCoopDrone(world: GameWorld): CoopDrone | null {
     angle: Math.atan2(player.y - y, player.x - x),
     seed: rand(0, TAU),
     muzzle: 0,
-    cycle: 0,
+    cycle: world.droneCycle,
   };
   world.coopDrone = drone;
   return drone;
@@ -89,6 +89,7 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
   // The clock runs every frame and is never reset by events: a lost lock, an
   // empty room or a room change still has to finish the current rest.
   const burning = advanceCycle(drone, dt);
+  world.droneCycle = drone.cycle;
 
   const bounds = roomBounds(world);
   if (

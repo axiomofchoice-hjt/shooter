@@ -186,6 +186,8 @@ export class GameWorld {
   bomberCooldown = 0;
   /** Seconds until the escort drone's off-hand gun fires again. */
   droneCooldown = 0;
+  /** Seconds into the off-hand 2s fire / 6s rest clock; survives swaps. */
+  droneCycle = 0;
   flameTick = 0;
   laserCharge = 0;
   // Suppression cannon: seconds left in the committed burst, the heading it
