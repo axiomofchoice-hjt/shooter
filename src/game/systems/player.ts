@@ -97,6 +97,119 @@ export function beginDodge(world: GameWorld) {
   emitHud(world, true);
 }
 
+/**
+ * Walls are solid rectangles `WALL_THICK` wide, centred on the room edges.
+ * The doorway is the only gap; when a door is closed the gate fills it, so the
+ * whole edge collides. Resolving against these rectangles keeps the hull on
+ * the wall face instead of letting a sideways push clamp it back to the room.
+ */
+function collideRoomWalls(world: GameWorld) {
+  const player = world.player;
+  const rect = roomRect(world.roomIndex);
+  const exits = NEIGHBOURS[world.roomIndex] ?? {};
+  const open = isDoorOpen(world);
+  const walls: Array<[number, number, number, number]> = [];
+
+  const leftDoor = open ? exits.left?.door : undefined;
+  if (leftDoor) {
+    const x0 = rect.left - WALL_PAD;
+    const x1 = rect.left + WALL_PAD;
+    walls.push([x0, rect.top, x1, leftDoor.y - DOOR_HALF]);
+    walls.push([x0, leftDoor.y + DOOR_HALF, x1, rect.bottom]);
+  } else {
+    walls.push([
+      rect.left - WALL_PAD,
+      rect.top,
+      rect.left + WALL_PAD,
+      rect.bottom,
+    ]);
+  }
+
+  const rightDoor = open ? exits.right?.door : undefined;
+  if (rightDoor) {
+    const x0 = rect.right - WALL_PAD;
+    const x1 = rect.right + WALL_PAD;
+    walls.push([x0, rect.top, x1, rightDoor.y - DOOR_HALF]);
+    walls.push([x0, rightDoor.y + DOOR_HALF, x1, rect.bottom]);
+  } else {
+    walls.push([
+      rect.right - WALL_PAD,
+      rect.top,
+      rect.right + WALL_PAD,
+      rect.bottom,
+    ]);
+  }
+
+  const upDoor = open ? exits.up?.door : undefined;
+  if (upDoor) {
+    const y0 = rect.top - WALL_PAD;
+    const y1 = rect.top + WALL_PAD;
+    walls.push([rect.left, y0, upDoor.x - DOOR_HALF, y1]);
+    walls.push([upDoor.x + DOOR_HALF, y0, rect.right, y1]);
+  } else {
+    walls.push([
+      rect.left,
+      rect.top - WALL_PAD,
+      rect.right,
+      rect.top + WALL_PAD,
+    ]);
+  }
+
+  const downDoor = open ? exits.down?.door : undefined;
+  if (downDoor) {
+    const y0 = rect.bottom - WALL_PAD;
+    const y1 = rect.bottom + WALL_PAD;
+    walls.push([rect.left, y0, downDoor.x - DOOR_HALF, y1]);
+    walls.push([downDoor.x + DOOR_HALF, y0, rect.right, y1]);
+  } else {
+    walls.push([
+      rect.left,
+      rect.bottom - WALL_PAD,
+      rect.right,
+      rect.bottom + WALL_PAD,
+    ]);
+  }
+
+  for (const [x0, y0, x1, y1] of walls) {
+    pushCircleOutOfRect(player, x0, y0, x1, y1);
+  }
+}
+
+function pushCircleOutOfRect(
+  player: Player,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+) {
+  const radius = player.radius;
+  const closestX = clamp(player.x, x0, x1);
+  const closestY = clamp(player.y, y0, y1);
+  const dx = player.x - closestX;
+  const dy = player.y - closestY;
+  const distanceSq = dx * dx + dy * dy;
+  if (distanceSq >= radius * radius) return;
+
+  if (distanceSq > 1e-8) {
+    const distance = Math.sqrt(distanceSq);
+    const push = radius - distance;
+    player.x += (dx / distance) * push;
+    player.y += (dy / distance) * push;
+    return;
+  }
+
+  // Centre inside the wall: leave through the nearest face.
+  const toLeft = player.x - x0;
+  const toRight = x1 - player.x;
+  const toTop = player.y - y0;
+  const toBottom = y1 - player.y;
+  const nearest = Math.min(toLeft, toRight, toTop, toBottom);
+  if (nearest === toLeft) player.x = x0 - radius;
+  else if (nearest === toRight) player.x = x1 + radius;
+  else if (nearest === toTop) player.y = y0 - radius;
+  else player.y = y1 + radius;
+}
+
 function confinePlayer(world: GameWorld) {
   const player = world.player;
   if (isArenaMode(world.mode)) {
@@ -105,6 +218,10 @@ function confinePlayer(world: GameWorld) {
     player.y = clamp(player.y, bounds.top + 24, bounds.bottom - 24);
     return;
   }
+
+  // Resolve against the solid wall rectangles before the doorway test: a hull
+  // sliding along a wall now stops at the jamb instead of snapping inward.
+  collideRoomWalls(world);
 
   const rect = roomRect(world.roomIndex);
   const left = rect.left + WALL_PAD + player.radius;
