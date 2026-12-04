@@ -85,6 +85,20 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
   drone.muzzle = Math.max(0, drone.muzzle - dt);
   world.droneCooldown = Math.max(0, world.droneCooldown - dt);
 
+  const bounds = roomBounds(world);
+  if (
+    drone.x < bounds.left ||
+    drone.x > bounds.right ||
+    drone.y < bounds.top ||
+    drone.y > bounds.bottom
+  ) {
+    // Left behind in the previous room: fly straight through the walls to the
+    // player, without shooting, and resume the fight once back inside.
+    drone.cycle = 0;
+    escortPlayer(world, drone, dt, 0);
+    return;
+  }
+
   const target = pickTarget(world, drone.x, drone.y);
   if (!target) {
     // Nobody to fight: start the next engagement on a fresh burst and escort.
@@ -113,7 +127,6 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
     }
   }
 
-  const bounds = roomBounds(world);
   drone.x = clamp(drone.x, bounds.left + 18, bounds.right - 18);
   drone.y = clamp(drone.y, bounds.top + 18, bounds.bottom - 18);
 }
@@ -148,14 +161,19 @@ function approachTarget(
   drone.y += ny * step;
 }
 
-/** Trail the player, keeping KEEP_DISTANCE unless already that close. */
-function escortPlayer(world: GameWorld, drone: CoopDrone, dt: number) {
+/** Trail the player, stopping `keep` px short unless already that close. */
+function escortPlayer(
+  world: GameWorld,
+  drone: CoopDrone,
+  dt: number,
+  keep = KEEP_DISTANCE,
+) {
   const player = world.player;
   const dx = player.x - drone.x;
   const dy = player.y - drone.y;
   const d = Math.hypot(dx, dy);
-  if (d > KEEP_DISTANCE) {
-    const step = Math.min(d - KEEP_DISTANCE, DRONE_SPEED * dt);
+  if (d > keep) {
+    const step = Math.min(d - keep, DRONE_SPEED * dt);
     const nx = dx / d;
     const ny = dy / d;
     drone.vx = nx * DRONE_SPEED;

@@ -183,9 +183,8 @@ function enterRoom(world: GameWorld, room: number) {
   removeDummy(world);
   // Turrets belong to the room they were left in.
   world.turrets = [];
-  // Funnels reform around the player in the new room instead of flying
-  // through the wall.
-  clearFunnels(world);
+  // The off-hand drone can pass through walls: leave it where it is and let it
+  // fly over instead of teleporting it beside the player in the new room.
   resetCameraBias(world);
   clampCamera(world);
 }
