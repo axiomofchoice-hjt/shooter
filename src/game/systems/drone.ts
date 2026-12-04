@@ -183,8 +183,9 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
     }
   }
 
-  drone.x = clamp(drone.x, bounds.left + 18, bounds.right - 18);
-  drone.y = clamp(drone.y, bounds.top + 18, bounds.bottom - 18);
+  // No wall clamp: the escort is a flying unit and is deliberately free to
+  // cross room walls. The catch-up branch above already handles re-entering
+  // the current room through a wall without firing.
 }
 
 /** Advance the 2s fire / 6s rest clock; true while the burst is firing. */
