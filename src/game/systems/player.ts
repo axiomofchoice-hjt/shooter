@@ -6,8 +6,6 @@ import {
   DASH_TIME,
   DODGE_COOLDOWN,
   DOOR_HALF,
-  FLAMER_BURN_TIME,
-  FLAMER_REST_TIME,
   PLAYER_COLOR,
   TRAVEL_SPEED_SCALE,
   WALL_PAD,
@@ -459,18 +457,15 @@ function updateTrigger(world: GameWorld, player: Player, dt: number) {
     return;
   }
   if (activeWeapon.flame) {
-    // 2s of flame, then a 6s cool-down; the cycle keeps running while the
-    // trigger is held so tapping cannot skip the rest phase.
-    world.flameCycle += dt;
-    const phase = world.flameCycle % (FLAMER_BURN_TIME + FLAMER_REST_TIME);
-    if (!firing || phase >= FLAMER_BURN_TIME) {
+    // Held fire keeps spraying: no burn/rest cycle, so the cone stays on as
+    // long as the trigger is down.
+    if (!firing) {
       world.flameTick = 0;
       return;
     }
     updateFlamer(world, dt);
     return;
   }
-  world.flameCycle = 0;
   if (!firing) {
     // Let the next held burst start on a fresh tick instead of waiting out
     // the remainder of the last one.

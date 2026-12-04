@@ -189,8 +189,6 @@ export class GameWorld {
   /** Seconds until the escort drone's off-hand gun fires again. */
   droneCooldown = 0;
   flameTick = 0;
-  /** Seconds into the flamer's 2s burn / 6s rest cycle. */
-  flameCycle = 0;
   laserCharge = 0;
   // Suppression cannon: seconds left in the committed burst, the heading it
   // locked at the pull, and seconds until the next bullet inside that burst.

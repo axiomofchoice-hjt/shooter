@@ -154,10 +154,6 @@ export const ENEMY_LASER_RANGE = 1000;
 // Flamer damage is applied on fixed ticks so its DPS does not depend on fps.
 export const FLAME_TICK = 0.05;
 
-// Flamer duty cycle: two seconds of flame, then six seconds of cool-down.
-export const FLAMER_BURN_TIME = 2;
-export const FLAMER_REST_TIME = 6;
-
 // Storm dart zaps at 90%, 95%, 100%, 105% and 110% of the target distance.
 export const STORM_PULSE_COUNT = 5;
 

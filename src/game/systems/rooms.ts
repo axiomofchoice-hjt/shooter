@@ -177,7 +177,6 @@ function resetRunState(world: GameWorld) {
   world.interactTarget = null;
   world.interactDown = false;
   world.flameTick = 0;
-  world.flameCycle = 0;
 }
 
 export function beginBossRoom(world: GameWorld) {
