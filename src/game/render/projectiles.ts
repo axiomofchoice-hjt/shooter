@@ -29,11 +29,15 @@ export function drawBullets(world: GameWorld) {
       continue;
     }
     const speed = Math.hypot(bullet.vx, bullet.vy) || 1;
-    const tailLength = bullet.split
+    const baseTail = bullet.split
       ? 42
       : bullet.pierce > 0 || bullet.hitIds.length > 0
         ? 62
         : 27;
+    // Clip the streak to the distance flown since the muzzle: a fresh shot
+    // must never paint a tail reaching back behind its shooter. This showed
+    // up as a pink rail streak poking out from behind the off-hand drone.
+    const tailLength = Math.min(baseTail, bullet.traveled ?? baseTail);
     const tailX = bullet.x - (bullet.vx / speed) * tailLength;
     const tailY = bullet.y - (bullet.vy / speed) * tailLength;
     ctx.strokeStyle = withAlpha(bullet.color, 0.22);

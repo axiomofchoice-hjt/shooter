@@ -204,6 +204,13 @@ export interface Bullet {
   };
   /** Short curved trail, so the visual offset reads as a homing turn. */
   trail?: Array<{ x: number; y: number }>;
+  /**
+   * Distance flown since the muzzle. The drawn streak is capped by it, so a
+   * freshly fired shot never trails back behind the shooter — with the
+   * off-hand drone's short muzzle offset a piercing rail streak used to poke
+   * out from behind the hull for the first frame.
+   */
+  traveled?: number;
   /** Trigger pull shared by every projectile from one attack. */
   round?: ShotRound;
   /** Cooperative-funnel shot: fixed damage, no crit, execute or other bonuses. */

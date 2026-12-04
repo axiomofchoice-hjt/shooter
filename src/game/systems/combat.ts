@@ -59,6 +59,11 @@ function updateBullet(world: GameWorld, bullet: Bullet, dt: number) {
   bullet.x += bullet.vx * dt;
   bullet.y += bullet.vy * dt;
   bullet.life -= dt;
+  // Measured after steering, so the render can cap a fresh shot's streak at
+  // the distance it has actually flown since leaving the muzzle.
+  bullet.traveled =
+    (bullet.traveled ?? 0) +
+    Math.hypot(bullet.x - bullet.prevX, bullet.y - bullet.prevY);
 
   // Homeward leg: nothing hurts it and walls do not stop it, it only has
   // to reach the player. Reaching them is what recycles the shot.
