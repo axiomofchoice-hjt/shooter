@@ -446,6 +446,18 @@ function clearRoom(world: GameWorld) {
  */
 export function clearCurrentRoom(world: GameWorld) {
   if (world.phase !== 'playing') return;
+  const room = world.roomIndex;
+  const clearingCombatRoom =
+    world.mode === 'dungeon' && isCombatRoom(room) && !world.roomCleared[room];
+  // F1 can be pressed during the spawn window, before the first enemy of the
+  // room is on the floor. Keep one pending spawn so the encounter still has a
+  // last kill that can drop the room reward at a normal spawn spot; the rest
+  // of the queue is cancelled.
+  const pending: EnemyKind[] = [
+    ...world.telegraphs.map((telegraph) => telegraph.kind),
+    ...world.spawnQueue,
+  ];
+  const rewardsBefore = world.pickups.length;
   // Empty the queue first: otherwise the last kill would not count as a room
   // clear and the reward drop (and gate opening) would have to wait for the
   // rest of the encounter to spawn.
@@ -464,6 +476,29 @@ export function clearCurrentRoom(world: GameWorld) {
       true,
     );
   }
+  if (!clearingCombatRoom) return;
+  // Nothing alive produced the room reward: settle the encounter with one
+  // random queued enemy as the final kill, so the reward drops where it would
+  // have fallen naturally.
+  if (world.pickups.length === rewardsBefore && pending.length > 0) {
+    const kind = pending[Math.floor(Math.random() * pending.length)];
+    const point = pickSpawnPoint(world);
+    spawnEnemy(world, kind, point.x, point.y);
+    const lastKill = world.enemies[world.enemies.length - 1];
+    damageEnemy(
+      world,
+      lastKill,
+      Math.max(1, lastKill.hp + 1),
+      lastKill.x,
+      lastKill.y,
+      true,
+      undefined,
+      true,
+    );
+  }
+  // Finish the room right here instead of waiting for the next encounter tick,
+  // so a second F1 press cannot hand out another reward.
+  clearRoom(world);
 }
 
 function updatePortal(world: GameWorld) {
