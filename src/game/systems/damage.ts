@@ -151,7 +151,6 @@ function killBurstCount(enemy: Enemy) {
 export function triggerAoe(world: GameWorld, enemy: Enemy) {
   const aoe = moduleAoe(world.player.modules);
   if (!aoe) return;
-  if (enemy.dummy) return;
 
   const x = enemy.x;
   const y = enemy.y;
@@ -225,6 +224,12 @@ export function damageEnemy(
   const dealt = crit ? damage * (1 + critInfo.bonus) : damage;
   if (enemy.dummy) {
     damageDummy(world, enemy, dealt, hitX, hitY, quiet, crit);
+    // The dummy never dies, but crit-driven effects still go off on it so the
+    // practice target can show what a build does.
+    if (crit && !plain) {
+      const aoe = moduleAoe(world.player.modules);
+      if (aoe) triggerAoe(world, enemy);
+    }
     return crit;
   }
   enemy.hp -= dealt;

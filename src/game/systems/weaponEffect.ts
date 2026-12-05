@@ -26,7 +26,7 @@ export function maybeTriggerWeaponEffect(
   enemy: Enemy,
 ) {
   const rate = bullet.effectChance ?? 0;
-  if (rate <= 0 || enemy.dummy) return;
+  if (rate <= 0) return;
 
   const player = world.player;
   const effect = moduleEffectProc(player.modules);
