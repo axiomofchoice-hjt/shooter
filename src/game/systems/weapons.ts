@@ -7,11 +7,14 @@ import type { GameWorld } from '../core/world';
 import type { WeaponSpec } from '../weapons';
 import { TURRET, WEAPONS } from '../weapons';
 import {
+  advanceCritPity,
   canDoubleShot,
+  critChanceWithPity,
+  critStats,
   moduleDoubleShot,
   moduleRangeBonus,
 } from '../modules';
-import { knockbackResistance } from './combat';
+import { armCritPierce, knockbackResistance } from './combat';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
 import { advanceEmberShot } from './emberModule';
@@ -102,9 +105,14 @@ export function firePlayerBullet(
 
 /**
  * Close one firing: stamp every bullet it added with the gun's round and
- * effect chance, then run the per-firing modules (heavy round, ember carrier).
- * Both the main hand and the off-hand drone go through here, so a shot rolls
- * its crit and modules identically wherever it came from.
+ * effect chance, roll its crit once, arm crit-pierce, then run the per-firing
+ * modules (heavy round, ember carrier). Both the main hand and the off-hand
+ * drone go through here, so a shot rolls its crit and modules identically
+ * wherever it came from.
+ *
+ * Grinding darts and concussion shells skip the pre-roll: their contact is a
+ * tick or an explosion resolved by their own damage path, so they keep their
+ * per-hit crit rules.
  */
 export function finishFiring(
   world: GameWorld,
@@ -112,9 +120,29 @@ export function finishFiring(
   round: ShotRound,
   bulletStart: number,
 ) {
+  const critInfo = critStats(weapon, world.player.modules);
   for (let i = bulletStart; i < world.bullets.length; i++) {
-    world.bullets[i].round = round;
-    world.bullets[i].effectChance = weapon.effectChance;
+    const bullet = world.bullets[i];
+    bullet.round = round;
+    bullet.effectChance = weapon.effectChance;
+    if (
+      round.bulletRound &&
+      !bullet.plain &&
+      !bullet.dart &&
+      !bullet.shock
+    ) {
+      const chance = critChanceWithPity(
+        critInfo.chance,
+        world.player.critBank,
+      );
+      bullet.crit = Math.random() < chance;
+      world.player.critBank = advanceCritPity(
+        critInfo.chance,
+        world.player.critBank,
+        bullet.crit,
+      );
+      armCritPierce(world, bullet);
+    }
   }
   applyHeavyRound(world, bulletStart);
   advanceEmberShot(world, bulletStart);

@@ -213,6 +213,12 @@ export interface Bullet {
   traveled?: number;
   /** Trigger pull shared by every projectile from one attack. */
   round?: ShotRound;
+  /**
+   * Crit result, rolled once when this bullet is fired. Every hit from the
+   * same bullet reuses it; absent means the hit rolls for itself (contact
+   * damage and bullets spawned outside the normal firing path).
+   */
+  crit?: boolean;
   /** Cooperative-funnel shot: fixed damage, no crit, execute or other bonuses. */
   plain?: boolean;
   /** Chance for this weapon's hit proc; 0 or absent means it never procs. */
@@ -245,8 +251,8 @@ export interface Bullet {
     left: number;
   };
   /**
-   * Crit-pierce module: this shot landed a crit, so enemy contacts no longer
-   * consume it and it keeps the wall bounces granted by that first crit.
+   * Crit-pierce module: this bullet rolled a crit at fire, so enemy contacts
+   * no longer consume it and it keeps the two wall bounces granted at fire.
    */
   critPierce?: boolean;
   /** Mother shot: bursts into children on the first enemy or wall it hits. */

@@ -461,6 +461,7 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
       false,
       bullet.round,
       bullet.plain,
+      bullet.crit,
     );
     maybeSpawnEmberRing(world, bullet, enemy);
     maybeTriggerWeaponEffect(world, bullet, enemy);
@@ -510,20 +511,9 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
   return false;
 }
 
-/**
- * Crit-pierce module: the first crit a bullet lands turns it into a round that
- * every enemy lets through. It also banks two wall bounces, so the shot can
- * keep going after the room edge; a gun that already has its own bounce rule
- * (the ricochet ring) keeps that count untouched. Projectiles with their own
- * contact resolution — blasts, splits, mines, salvage returns, homing missiles
- * — stay on their own rules and are never converted.
- */
-function maybeBecomeCritPierce(
-  world: GameWorld,
-  bullet: Bullet,
-  crit: boolean,
-): boolean {
-  if (
+/** Bullet kinds that resolve contact themselves and never become crit-pierce. */
+function canPierceOnCrit(bullet: Bullet): boolean {
+  return !(
     bullet.dart ||
     bullet.missile ||
     bullet.recycle ||
@@ -531,9 +521,35 @@ function maybeBecomeCritPierce(
     bullet.split ||
     bullet.minefield ||
     bullet.blast
-  ) {
-    return false;
-  }
+  );
+}
+
+/**
+ * Crit-pierce module: a bullet that rolled a crit when it was fired is armed
+ * immediately. Its two wall bounces are therefore available even if it never
+ * touches an enemy. Guns with their own bounce rule (the ricochet ring) keep
+ * their own count. Projectiles with their own contact resolution — blasts,
+ * splits, mines, salvage returns, homing missiles — stay on their own rules.
+ */
+export function armCritPierce(world: GameWorld, bullet: Bullet) {
+  if (!bullet.crit || !canPierceOnCrit(bullet)) return;
+  const pierce = moduleCritPierce(world.player.modules);
+  if (!pierce) return;
+  bullet.critPierce = true;
+  if (!bullet.bounce) bullet.bounce = { left: pierce.bounces };
+}
+
+/**
+ * Fallback for bullets that did not get their crit rolled at fire (split
+ * children and other mid-flight spawns): the first crit hit converts them and
+ * grants the two wall bounces.
+ */
+function maybeBecomeCritPierce(
+  world: GameWorld,
+  bullet: Bullet,
+  crit: boolean,
+): boolean {
+  if (!canPierceOnCrit(bullet)) return false;
   const pierce = moduleCritPierce(world.player.modules);
   if (!pierce) return false;
   if (bullet.critPierce) return true;

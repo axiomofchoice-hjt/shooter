@@ -198,22 +198,30 @@ export function damageEnemy(
   quiet = false,
   round?: ShotRound,
   plain = false,
+  forcedCrit?: boolean,
 ): boolean {
   // A corpse can be clipped by several effects in the same frame; only the
   // first hit that kills it may award the kill (and the room reward).
   if (enemy.dead) return false;
   // A round that names its gun (every bullet and direct attack, including the
   // off-hand drone's) crits on that gun's rate; the held gun is the fallback.
+  // Bullets carry a fire-time result, so their hits reuse it; direct attacks
+  // and area damage leave it undefined and roll here.
   const critInfo = critStats(
     WEAPONS[round?.weapon ?? world.player.weapon],
     world.player.modules,
   );
   let crit = false;
   if (!plain) {
-    const player = world.player;
-    const chance = critChanceWithPity(critInfo.chance, player.critBank);
-    crit = Math.random() < chance;
-    player.critBank = advanceCritPity(critInfo.chance, player.critBank, crit);
+    if (forcedCrit !== undefined) {
+      // Bullets roll their crit once at fire; every hit reuses that result.
+      crit = forcedCrit;
+    } else {
+      const player = world.player;
+      const chance = critChanceWithPity(critInfo.chance, player.critBank);
+      crit = Math.random() < chance;
+      player.critBank = advanceCritPity(critInfo.chance, player.critBank, crit);
+    }
   }
   const dealt = crit ? damage * (1 + critInfo.bonus) : damage;
   if (enemy.dummy) {
@@ -324,8 +332,8 @@ export function damageEnemy(
     if (aoe) triggerAoe(world, enemy);
   }
 
-  // Returned so a bullet can react to its own hit: the crit-pierce module
-  // turns a crit into a shot that keeps flying.
+  // Returned so a bullet can react to its own hit; fire-time crit-pierce
+  // bullets are already armed, and this also covers the fallback path.
   return crit;
 }
 
