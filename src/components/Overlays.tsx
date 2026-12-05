@@ -259,7 +259,6 @@ interface TestRoomSetupProps {
   onToggleEnemy: (kind: TestEnemyKind) => void;
   onSelectArmor: (id: ArmorId) => void;
   onToggleModule: (id: ModuleId) => void;
-  onClearModules: () => void;
   onStart: () => void;
   onClose: () => void;
 }
@@ -309,7 +308,6 @@ export function TestRoomSetup({
   onToggleEnemy,
   onSelectArmor,
   onToggleModule,
-  onClearModules,
   onStart,
   onClose,
 }: TestRoomSetupProps) {
@@ -382,16 +380,9 @@ export function TestRoomSetup({
         <div className="setup-group">
           <div className="setup-group-head">
             <h3>模块 <span>{modules.length} 件</span></h3>
-            <span>多选 · 被动加成，可以不带</span>
+            <span>多选 · 再点一次取消，可以一个都不选</span>
           </div>
           <div className="setup-chips">
-            <SetupChip
-              name="无"
-              tag="NONE"
-              selected={modules.length === 0}
-              color="#6f7f8c"
-              onClick={onClearModules}
-            />
             {ALL_MODULES.map((id) => {
               const spec = MODULES[id];
               const selected = modules.includes(id);

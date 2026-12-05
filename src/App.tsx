@@ -172,10 +172,6 @@ export default function App() {
     });
   }, []);
 
-  const clearTestModules = useCallback(() => {
-    setTestConfig((prev) => ({ ...prev, modules: [] }));
-  }, []);
-
   const toggleTestEnemy = useCallback((kind: TestEnemyKind) => {
     setTestConfig((prev) => {
       if (prev.enemies.includes(kind)) {
@@ -562,7 +558,6 @@ export default function App() {
           onToggleEnemy={toggleTestEnemy}
           onSelectArmor={selectTestArmor}
           onToggleModule={toggleTestModule}
-          onClearModules={clearTestModules}
           onStart={startTestGame}
           onClose={closeTestSetup}
         />
