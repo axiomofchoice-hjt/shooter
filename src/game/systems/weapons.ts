@@ -18,7 +18,6 @@ import { armCritPierce, knockbackResistance } from './combat';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
 import { advanceEmberShot } from './emberModule';
-import { applyHeavyRound } from './heavyShotModule';
 import { flameTick } from './flamer';
 import { launchBomber, spawnStormDart } from './weaponItems';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
@@ -106,7 +105,7 @@ export function firePlayerBullet(
 /**
  * Close one firing: stamp every bullet it added with the gun's round and
  * effect chance, roll its crit once, arm crit-pierce, then run the per-firing
- * modules (heavy round, ember carrier). Both the main hand and the off-hand
+ * module (ember carrier). Both the main hand and the off-hand
  * drone go through here, so a shot rolls its crit and modules identically
  * wherever it came from.
  *
@@ -144,7 +143,6 @@ export function finishFiring(
       armCritPierce(world, bullet);
     }
   }
-  applyHeavyRound(world, bulletStart);
   advanceEmberShot(world, bulletStart);
 }
 

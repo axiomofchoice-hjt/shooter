@@ -45,11 +45,6 @@ export interface ModuleSpec {
     /** The boss cannot be finished, so its window is this much wider. */
     bossHitMultiplier: number;
   };
-  /** Heavy round: the firing's bullets carry this fixed total damage. */
-  heavyShot?: {
-    /** Fixed damage per firing, split evenly across its bullets. */
-    damage: number;
-  };
   /** Crit bullets stop being consumed by enemies and gain wall bounces. */
   critPierce?: {
     /** Wall bounces a crit bullet is guaranteed, on top of any it already has. */
@@ -96,10 +91,6 @@ export const EXECUTE_BOSS_HIT_MULTIPLIER = 6;
 /** Circular-burst module: damage radius and fixed damage. */
 export const AOE_RADIUS = 80;
 export const AOE_DAMAGE = 4;
-
-/** Heavy-round module: every firing's bullets carry the fixed damage. */
-export const HEAVY_SHOT_DAMAGE = 8;
-export const HEAVY_COLOR = '#ff6ad5';
 
 /** Crit-pierce module: crit bullets keep flying and reflect off walls. */
 export const CRIT_PIERCE_COLOR = '#c7ff5c';
@@ -190,17 +181,6 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       tickDamage: EMBER_TICK_DAMAGE,
     },
   },
-  heavy: {
-    id: 'heavy',
-    name: '重弹模块',
-    tag: 'SLUG',
-    color: HEAVY_COLOR,
-    description: `主武器和副武器的子弹伤害改为固定 ${HEAVY_SHOT_DAMAGE} 点；一次开火有多颗子弹时，${HEAVY_SHOT_DAMAGE} 点平分后向下取整（子弹多于 ${HEAVY_SHOT_DAMAGE} 颗时每颗为 0）`,
-    critDamage: 0,
-    heavyShot: {
-      damage: HEAVY_SHOT_DAMAGE,
-    },
-  },
   aoe: {
     id: 'aoe',
     name: '爆裂模块',
@@ -248,7 +228,6 @@ export const ALL_MODULES: ModuleId[] = [
   'execute',
   'dodge',
   'ember',
-  'heavy',
   'aoe',
   'effect',
 ];
@@ -289,7 +268,7 @@ export function advanceCritPity(base: number, bank: number, crit: boolean) {
 /**
  * Every module is pure data; helpers below read the selected list instead of
  * a single slot, so the test room can stack passives. Effects that only make
- * sense once (aoe, dodge, execute, heavy, ember, pierce, effect) return the
+ * sense once (aoe, dodge, execute, ember, pierce, effect) return the
  * first module that declares them; numeric bonuses add up.
  */
 function findModule<T>(
@@ -367,11 +346,6 @@ export function moduleDoubleShot(modules: readonly ModuleId[]) {
 /** Execute rules from the selected modules, or null when none has them. */
 export function moduleExecute(modules: readonly ModuleId[]) {
   return findModule(modules, (spec) => spec.execute);
-}
-
-/** Heavy-round rules from the selected modules, or null. */
-export function moduleHeavyShot(modules: readonly ModuleId[]) {
-  return findModule(modules, (spec) => spec.heavyShot);
 }
 
 /** Crit-pierce rules from the selected modules, or null. */

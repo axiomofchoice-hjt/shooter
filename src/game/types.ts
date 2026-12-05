@@ -53,7 +53,6 @@ export type ModuleId =
   | 'execute'
   | 'dodge'
   | 'ember'
-  | 'heavy'
   | 'aoe'
   | 'effect';
 

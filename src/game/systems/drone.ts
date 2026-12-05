@@ -354,8 +354,7 @@ function fireDroneWeapon(
     drone.barrageAngle = angle;
   }
   // Same post-shot bookkeeping as the main hand: every new bullet knows its
-  // gun, the heavy module rewrites the fixed damage, and the fire-ring module
-  // gets the same chance to mark a carrier.
+  // gun, and the fire-ring module gets the same chance to mark a carrier.
   finishFiring(world, weapon, round, start);
   drone.angle = angle;
   drone.muzzle = weapon.laser || weapon.ram ? 0.12 : 0.09;
