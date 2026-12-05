@@ -245,7 +245,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
   },
   effect: {
     id: 'effect',
-    name: '重放模块',
+    name: '双重打击模块',
     tag: 'PROC',
     color: EFFECT_COLOR,
     description: `特效等级 +1（实际武器特效触发率 = 武器特效触发率 × 特效等级，上限 100%）；每 ${EFFECT_COPY_EVERY} 次武器特效触发，复制一次该次特效（${EFFECT_COPY_DELAY} 秒后再炸一次），并使特效等级再 +1`,
