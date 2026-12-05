@@ -4,7 +4,7 @@ import type { Bullet, Enemy, EnemyBullet } from '../core/entities';
 import { SCORCH_RING_SPACING } from '../core/config';
 import { TAU, angleDelta, clamp, dist, segmentCircleHit } from '../core/math';
 import type { GameWorld } from '../core/world';
-import { areaRadiusScale, moduleCritPierce, moduleEmber } from '../modules';
+import { moduleCritPierce, moduleEmber } from '../modules';
 import { TURRET } from '../weapons';
 import {
   damageEnemy,
@@ -689,7 +689,7 @@ function detonateBlast(
   excludeId?: number,
   round?: Bullet['round'],
 ) {
-  const radius = blast.radius * areaRadiusScale(world.player.modules);
+  const radius = blast.radius;
   world.shockwaves.push({
     x,
     y,
@@ -727,7 +727,7 @@ function detonateShock(
 ) {
   const shock = bullet.shock;
   if (!shock) return;
-  const radius = shock.blastRadius * areaRadiusScale(world.player.modules);
+  const radius = shock.blastRadius;
   world.shockwaves.push({
     x,
     y,

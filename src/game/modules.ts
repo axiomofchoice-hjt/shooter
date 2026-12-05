@@ -18,8 +18,6 @@ export interface ModuleSpec {
   effectLevel?: number;
   /** Added crit damage bonus, as a 0..1 fraction (0.5 = +50%). */
   critDamage: number;
-  /** Adds one range level; every level widens explosions and fire rings 20%. */
-  rangeLevel?: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
   /** Circular burst triggered by every crit that lands. */
@@ -168,9 +166,8 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '火圈模块',
     tag: 'EMBER',
     color: EMBER_RING_COLOR,
-    description: `每 ${EMBER_EVERY} 次开火，随机让一颗子弹成为火圈子弹；命中时在命中处留下火圈，半径随该子弹伤害提升（${EMBER_RADIUS_MIN}~${EMBER_RADIUS_MAX}px）；持续 ${EMBER_LIFE} 秒，每 ${EMBER_TICK_INTERVAL} 秒灼烧 ${EMBER_TICK_DAMAGE} 点（不吃任何加成）；范围等级 +1（所有玩家爆炸和火圈半径 +20%）`,
+    description: `每 ${EMBER_EVERY} 次开火，随机让一颗子弹成为火圈子弹；命中时在命中处留下火圈，半径随该子弹伤害提升（${EMBER_RADIUS_MIN}~${EMBER_RADIUS_MAX}px）；持续 ${EMBER_LIFE} 秒，每 ${EMBER_TICK_INTERVAL} 秒灼烧 ${EMBER_TICK_DAMAGE} 点（不吃任何加成）`,
     critDamage: 0,
-    rangeLevel: 1,
     ember: {
       every: EMBER_EVERY,
       radiusMin: EMBER_RADIUS_MIN,
@@ -186,9 +183,8 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '爆裂模块',
     tag: 'AOE',
     color: '#ffb454',
-    description: `暴击命中时在命中处触发半径 ${AOE_RADIUS} 的圆形范围伤害，固定 ${AOE_DAMAGE} 点，不吃任何加成；范围等级 +1（所有玩家爆炸和火圈半径 +20%）`,
+    description: `暴击命中时在命中处触发半径 ${AOE_RADIUS} 的圆形范围伤害，固定 ${AOE_DAMAGE} 点，不吃任何加成`,
     critDamage: 0,
-    rangeLevel: 1,
     aoe: {
       radius: AOE_RADIUS,
       damage: AOE_DAMAGE,
@@ -315,22 +311,6 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
     // A second pull would restart a burst that is already paid for.
     !weapon.barrage
   );
-}
-
-/** Each range level widens every player explosion and fire ring by 20%. */
-export const RANGE_LEVEL_STEP = 0.2;
-
-/** Range levels the selected modules add (aoe and ember each add one). */
-export function moduleRangeLevel(modules: readonly ModuleId[]) {
-  return modules.reduce(
-    (sum, id) => sum + (MODULES[id].rangeLevel ?? 0),
-    0,
-  );
-}
-
-/** Shared radius multiplier for player explosions and fire rings. */
-export function areaRadiusScale(modules: readonly ModuleId[]) {
-  return 1 + moduleRangeLevel(modules) * RANGE_LEVEL_STEP;
 }
 
 /** Circular-burst rules from the selected modules, or null. */

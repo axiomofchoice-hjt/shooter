@@ -39,7 +39,7 @@
 | 玩家、闪避、瞄准、武器槽 | `src/game/systems/player.ts` |
 | 武器数值与特性 | `src/game/weapons.ts` |
 | 装甲 | `src/game/armors.ts` |
-| 模块、暴击与范围等级 | `src/game/modules.ts` |
+| 模块与暴击 | `src/game/modules.ts` |
 | 敌人属性与行为 | `src/game/core/enemyDefs.ts`、`src/game/systems/enemies.ts` |
 | 地牢房间、门、坐标 | `src/game/core/dungeon.ts` |
 | 全局数值、镜头、奖励 | `src/game/core/config.ts` |

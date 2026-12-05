@@ -4,7 +4,6 @@ import type { Bullet, Enemy } from '../core/entities';
 import { rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import {
-  areaRadiusScale,
   effectChanceAtLevel,
   moduleEffectProc,
 } from '../modules';
@@ -50,7 +49,7 @@ export function maybeTriggerWeaponEffect(
 
 /** One burst of the weapon's default effect at the impact point. */
 function burst(world: GameWorld, bullet: Bullet, x: number, y: number) {
-  const radius = WEAPON_EFFECT_RADIUS * areaRadiusScale(world.player.modules);
+  const radius = WEAPON_EFFECT_RADIUS;
   world.shockwaves.push({
     x,
     y,

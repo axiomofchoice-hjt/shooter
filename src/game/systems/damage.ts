@@ -3,7 +3,6 @@
 import { armorOf } from '../armors';
 import {
   advanceCritPity,
-  areaRadiusScale,
   critChanceWithPity,
   critStats,
   MODULES,
@@ -146,7 +145,7 @@ function killBurstCount(enemy: Enemy) {
 
 /**
  * The circular burst carried by one bullet of a firing. The damage is fixed
- * and applied through `plain`, so crit, execute, range and every other player
+ * and applied through `plain`, so crit, execute and every other player
  * bonus stay out of it. It also cannot retrigger itself.
  */
 export function triggerAoe(world: GameWorld, enemy: Enemy) {
@@ -157,7 +156,7 @@ export function triggerAoe(world: GameWorld, enemy: Enemy) {
   const x = enemy.x;
   const y = enemy.y;
   const color = MODULES.aoe.color;
-  const radius = aoe.radius * areaRadiusScale(world.player.modules);
+  const radius = aoe.radius;
   world.shockwaves.push({
     x,
     y,
