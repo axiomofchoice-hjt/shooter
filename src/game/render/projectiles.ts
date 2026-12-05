@@ -56,6 +56,15 @@ export function drawBullets(world: GameWorld) {
     ctx.beginPath();
     ctx.arc(bullet.x, bullet.y, bullet.split ? 4.6 : 2.8, 0, TAU);
     ctx.fill();
+    if (bullet.critPierce) {
+      // Crit-pierce rounds wear the module's ring so a passing shot is
+      // readable as an endless piercing bullet, not a stray tracer.
+      ctx.strokeStyle = withAlpha(MODULES.pierce.color, 0.75);
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(bullet.x, bullet.y, bullet.radius + 3.4, 0, TAU);
+      ctx.stroke();
+    }
     if (bullet.split) {
       ctx.strokeStyle = withAlpha(bullet.color, 0.75);
       ctx.lineWidth = 1.4;

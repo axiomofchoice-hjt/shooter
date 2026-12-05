@@ -198,10 +198,10 @@ export function damageEnemy(
   quiet = false,
   round?: ShotRound,
   plain = false,
-) {
+): boolean {
   // A corpse can be clipped by several effects in the same frame; only the
   // first hit that kills it may award the kill (and the room reward).
-  if (enemy.dead) return;
+  if (enemy.dead) return false;
   // A round that names its gun (every bullet and direct attack, including the
   // off-hand drone's) crits on that gun's rate; the held gun is the fallback.
   const critInfo = critStats(
@@ -218,7 +218,7 @@ export function damageEnemy(
   const dealt = crit ? damage * (1 + critInfo.bonus) : damage;
   if (enemy.dummy) {
     damageDummy(world, enemy, dealt, hitX, hitY, quiet, crit);
-    return;
+    return crit;
   }
   enemy.hp -= dealt;
   enemy.hitFlash = 0.09;
@@ -323,6 +323,10 @@ export function damageEnemy(
     const aoe = moduleAoe(world.player.module);
     if (aoe) triggerAoe(world, enemy);
   }
+
+  // Returned so a bullet can react to its own hit: the crit-pierce module
+  // turns a crit into a shot that keeps flying.
+  return crit;
 }
 
 /**

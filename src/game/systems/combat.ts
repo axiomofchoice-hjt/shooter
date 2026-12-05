@@ -4,7 +4,7 @@ import type { Bullet, Enemy, EnemyBullet } from '../core/entities';
 import { SCORCH_RING_SPACING } from '../core/config';
 import { TAU, angleDelta, clamp, dist, segmentCircleHit } from '../core/math';
 import type { GameWorld } from '../core/world';
-import { areaRadiusScale, moduleEmber } from '../modules';
+import { areaRadiusScale, moduleCritPierce, moduleEmber } from '../modules';
 import { TURRET } from '../weapons';
 import {
   damageEnemy,
@@ -452,7 +452,7 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
       return true;
     }
 
-    damageEnemy(
+    const crit = damageEnemy(
       world,
       enemy,
       bullet.damage,
@@ -496,6 +496,10 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
       spawnSplitBullets(world, bullet, enemy.id);
       return true;
     }
+    if (maybeBecomeCritPierce(world, bullet, crit)) {
+      bullet.hitIds.push(enemy.id);
+      continue;
+    }
     if (bullet.pierce > 0) {
       bullet.pierce -= 1;
       bullet.hitIds.push(enemy.id);
@@ -504,6 +508,40 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
     }
   }
   return false;
+}
+
+/**
+ * Crit-pierce module: the first crit a bullet lands turns it into a round that
+ * every enemy lets through. It also banks two wall bounces, so the shot can
+ * keep going after the room edge; a gun that already has its own bounce rule
+ * (the ricochet ring) keeps that count untouched. Projectiles with their own
+ * contact resolution — blasts, splits, mines, salvage returns, homing missiles
+ * — stay on their own rules and are never converted.
+ */
+function maybeBecomeCritPierce(
+  world: GameWorld,
+  bullet: Bullet,
+  crit: boolean,
+): boolean {
+  if (
+    bullet.dart ||
+    bullet.missile ||
+    bullet.recycle ||
+    bullet.shock ||
+    bullet.split ||
+    bullet.minefield ||
+    bullet.blast
+  ) {
+    return false;
+  }
+  const pierce = moduleCritPierce(world.player.module);
+  if (!pierce) return false;
+  if (bullet.critPierce) return true;
+  if (!crit) return false;
+  bullet.critPierce = true;
+  if (!bullet.bounce) bullet.bounce = { left: pierce.bounces };
+  spawnBurst(world, bullet.x, bullet.y, bullet.color, 5, 140, 0.28);
+  return true;
 }
 
 function turnRecycleBoltAtWall(world: GameWorld, bullet: Bullet) {

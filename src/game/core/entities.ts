@@ -244,6 +244,11 @@ export interface Bullet {
   bounce?: {
     left: number;
   };
+  /**
+   * Crit-pierce module: this shot landed a crit, so enemy contacts no longer
+   * consume it and it keeps the wall bounces granted by that first crit.
+   */
+  critPierce?: boolean;
   /** Mother shot: bursts into children on the first enemy or wall it hits. */
   split?: {
     count: number;

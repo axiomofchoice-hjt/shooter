@@ -48,6 +48,11 @@ export interface ModuleSpec {
     /** Fixed damage per firing, split evenly across its bullets. */
     damage: number;
   };
+  /** Crit bullets stop being consumed by enemies and gain wall bounces. */
+  critPierce?: {
+    /** Wall bounces a crit bullet is guaranteed, on top of any it already has. */
+    bounces: number;
+  };
   /** Every Nth firing carries one fire-ring bullet. */
   ember?: {
     /** Firings between fire-ring bullets. */
@@ -86,6 +91,10 @@ export const AOE_DAMAGE = 4;
 export const HEAVY_SHOT_DAMAGE = 8;
 export const HEAVY_COLOR = '#ff6ad5';
 
+/** Crit-pierce module: crit bullets keep flying and reflect off walls. */
+export const CRIT_PIERCE_COLOR = '#c7ff5c';
+export const CRIT_PIERCE_BOUNCES = 2;
+
 /** Ember ring colour, shared by the module and its rings. */
 export const EMBER_RING_COLOR = '#ff7a3c';
 
@@ -113,6 +122,18 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     description: '暴击等级 +1（暴击率 = 武器暴击率 × 等级），暴击伤害 +50%',
     critLevel: 1,
     critDamage: 0.5,
+  },
+  pierce: {
+    id: 'pierce',
+    name: '穿透模块',
+    tag: 'PIERCE',
+    color: CRIT_PIERCE_COLOR,
+    description: `暴击等级 +1，暴击的子弹可以无限穿透，并反弹 ${CRIT_PIERCE_BOUNCES} 次墙壁`,
+    critLevel: 1,
+    critDamage: 0,
+    critPierce: {
+      bounces: CRIT_PIERCE_BOUNCES,
+    },
   },
   scope: {
     id: 'scope',
@@ -196,6 +217,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
 
 export const ALL_MODULES: ModuleId[] = [
   'crit',
+  'pierce',
   'scope',
   'execute',
   'dodge',
@@ -304,6 +326,11 @@ export function moduleExecute(module: ModuleId | null | undefined) {
 /** Heavy-round rules for the equipped module, or null. */
 export function moduleHeavyShot(module: ModuleId | null | undefined) {
   return module ? MODULES[module].heavyShot ?? null : null;
+}
+
+/** Crit-pierce rules for the equipped module, or null. */
+export function moduleCritPierce(module: ModuleId | null | undefined) {
+  return module ? MODULES[module].critPierce ?? null : null;
 }
 
 /** Ember-ring rules for the equipped module, or null. */

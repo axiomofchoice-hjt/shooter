@@ -48,6 +48,7 @@ export type ArmorId = 'shield' | 'guard' | 'slowfield' | 'overheal';
 /** Passive module slot: one pick, like armor. */
 export type ModuleId =
   | 'crit'
+  | 'pierce'
   | 'scope'
   | 'execute'
   | 'dodge'
