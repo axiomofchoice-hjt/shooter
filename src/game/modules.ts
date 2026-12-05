@@ -117,10 +117,10 @@ export const DOUBLE_SHOT_INTERVAL = 0.2;
 export const DOUBLE_SHOT_MIN_COOLDOWN = 0.2;
 
 export const MODULES: Record<ModuleId, ModuleSpec> = {
-  crit: {
-    id: 'crit',
-    name: '暴击模块',
-    tag: 'CRIT',
+  heavy: {
+    id: 'heavy',
+    name: '重炮模块',
+    tag: 'HEAVY',
     color: '#ffd166',
     description: '暴击等级 +1（暴击率 = 武器暴击率 × 等级），暴击伤害 +50%',
     critLevel: 1,
@@ -218,7 +218,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
 };
 
 export const ALL_MODULES: ModuleId[] = [
-  'crit',
+  'heavy',
   'pierce',
   'scope',
   'execute',

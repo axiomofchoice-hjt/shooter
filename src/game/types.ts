@@ -47,7 +47,7 @@ export type ArmorId = 'shield' | 'guard' | 'slowfield' | 'overheal';
 
 /** Passive module pick. The test room can select several at once. */
 export type ModuleId =
-  | 'crit'
+  | 'heavy'
   | 'pierce'
   | 'scope'
   | 'execute'
