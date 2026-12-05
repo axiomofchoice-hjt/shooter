@@ -150,14 +150,14 @@ function killBurstCount(enemy: Enemy) {
  * bonus stay out of it. It also cannot retrigger itself.
  */
 export function triggerAoe(world: GameWorld, enemy: Enemy) {
-  const aoe = moduleAoe(world.player.module);
+  const aoe = moduleAoe(world.player.modules);
   if (!aoe) return;
   if (enemy.dummy) return;
 
   const x = enemy.x;
   const y = enemy.y;
   const color = MODULES.aoe.color;
-  const radius = aoe.radius * areaRadiusScale(world.player.module);
+  const radius = aoe.radius * areaRadiusScale(world.player.modules);
   world.shockwaves.push({
     x,
     y,
@@ -206,7 +206,7 @@ export function damageEnemy(
   // off-hand drone's) crits on that gun's rate; the held gun is the fallback.
   const critInfo = critStats(
     WEAPONS[round?.weapon ?? world.player.weapon],
-    world.player.module,
+    world.player.modules,
   );
   let crit = false;
   if (!plain) {
@@ -248,7 +248,7 @@ export function damageEnemy(
   // only finishes what it almost killed anyway. A boss is not exempt: its
   // window is twice as wide (6x) and a qualifying hit finishes it too. Every
   // qualifying hit triggers.
-  const execute = moduleExecute(world.player.module);
+  const execute = moduleExecute(world.player.modules);
   if (!plain && execute && enemy.hp > 0) {
     const boss = enemy.kind === 'boss';
     const window =
@@ -320,7 +320,7 @@ export function damageEnemy(
   // Circular-burst module: every crit explodes where it lands. The burst is
   // plain damage, so it never rolls its own crit and cannot chain.
   if (crit && !plain) {
-    const aoe = moduleAoe(world.player.module);
+    const aoe = moduleAoe(world.player.modules);
     if (aoe) triggerAoe(world, enemy);
   }
 

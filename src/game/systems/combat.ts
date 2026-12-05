@@ -534,7 +534,7 @@ function maybeBecomeCritPierce(
   ) {
     return false;
   }
-  const pierce = moduleCritPierce(world.player.module);
+  const pierce = moduleCritPierce(world.player.modules);
   if (!pierce) return false;
   if (bullet.critPierce) return true;
   if (!crit) return false;
@@ -673,7 +673,7 @@ function detonateBlast(
   excludeId?: number,
   round?: Bullet['round'],
 ) {
-  const radius = blast.radius * areaRadiusScale(world.player.module);
+  const radius = blast.radius * areaRadiusScale(world.player.modules);
   world.shockwaves.push({
     x,
     y,
@@ -711,7 +711,7 @@ function detonateShock(
 ) {
   const shock = bullet.shock;
   if (!shock) return;
-  const radius = shock.blastRadius * areaRadiusScale(world.player.module);
+  const radius = shock.blastRadius * areaRadiusScale(world.player.modules);
   world.shockwaves.push({
     x,
     y,
@@ -937,7 +937,7 @@ function resolveRicochetWall(world: GameWorld, bullet: EnemyBullet): boolean {
 function maybeSpawnEmberRing(world: GameWorld, bullet: Bullet, enemy: Enemy) {
   if (!bullet.ember) return;
   bullet.ember = false;
-  const ember = moduleEmber(world.player.module);
+  const ember = moduleEmber(world.player.modules);
   if (!ember) return;
   spawnEmberRing(world, enemy.x, enemy.y, bullet.damage, ember);
 }

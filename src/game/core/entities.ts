@@ -16,8 +16,8 @@ export interface Player {
   maxHp: number;
   /** Single armor slot; only one armor can be worn at a time. */
   armor: ArmorId;
-  /** Passive module in its single slot, if any. */
-  module: ModuleId | null;
+  /** Passive modules carried this run; empty in the dungeon and boss room. */
+  modules: ModuleId[];
   /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
   dodgeShotWindow: number;
   /** Firings since the ember module last marked a fire-ring bullet. */

@@ -9,7 +9,7 @@ import { moduleEmber } from '../modules';
  * are appended, so the fixed arrows can never carry the ring.
  */
 export function advanceEmberShot(world: GameWorld, bulletStart: number) {
-  const ember = moduleEmber(world.player.module);
+  const ember = moduleEmber(world.player.modules);
   if (!ember) return;
   const bullets = world.bullets
     .slice(bulletStart)

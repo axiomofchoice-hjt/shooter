@@ -551,7 +551,7 @@ function updateDash(world: GameWorld, player: Player, dt: number) {
     // The cooldown (and its HUD sweep) only starts once the slide is over,
     // so the button reads as ready during the dash itself.
     world.dodgeCooldown = DODGE_COOLDOWN;
-    const doubleShot = moduleDoubleShot(player.module);
+    const doubleShot = moduleDoubleShot(player.modules);
     if (doubleShot) player.dodgeShotWindow = doubleShot.window;
     if (world.dashTrail.life === 0) {
       world.dashTrail.x1 = world.dashRing.x;
@@ -640,7 +640,7 @@ function updateAim(
   // range cap (laser, arc, dart, ...) keep their unrestricted aim.
   const aimRange =
     equipped.range !== undefined
-      ? equipped.range + moduleRangeBonus(player.module)
+      ? equipped.range + moduleRangeBonus(player.modules)
       : equipped.recycle
         ? Infinity
         : AUTOAIM_RANGE;

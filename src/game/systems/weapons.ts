@@ -47,7 +47,7 @@ function playerShotOrigin(world: GameWorld): ShotOrigin {
     x: player.x,
     y: player.y,
     angle: player.angle,
-    rangeBonus: moduleRangeBonus(player.module),
+    rangeBonus: moduleRangeBonus(player.modules),
     radius: player.radius,
     laserCharge: world.laserCharge,
     consumeLaserCharge: true,
@@ -164,7 +164,7 @@ export function cancelBarrage(world: GameWorld) {
 function armDodgeDoubleShot(player: Player, weapon: WeaponSpec) {
   if (player.dodgeShotWindow <= 0) return;
   player.dodgeShotWindow = 0;
-  const doubleShot = moduleDoubleShot(player.module);
+  const doubleShot = moduleDoubleShot(player.modules);
   if (!doubleShot) return;
   if (!canDoubleShot(weapon, doubleShot.minCooldown)) return;
   player.pendingDoubleShot = doubleShot.interval;

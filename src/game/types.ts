@@ -45,7 +45,7 @@ export type WeaponId =
 /** Armor slot. The player carries exactly one of these at a time. */
 export type ArmorId = 'shield' | 'guard' | 'slowfield' | 'overheal';
 
-/** Passive module slot: one pick, like armor. */
+/** Passive module pick. The test room can select several at once. */
 export type ModuleId =
   | 'crit'
   | 'pierce'
@@ -93,8 +93,8 @@ export interface TestRoomConfig {
   enemies: TestEnemyKind[];
   /** One armor slot; omitted means the default shield. */
   armor?: ArmorId;
-  /** One module slot; omitted means no module. */
-  module?: ModuleId | null;
+  /** Modules to carry; omitted or empty means none. */
+  modules?: ModuleId[];
 }
 
 /** The main line is start ↔ combat ↔ portal; special rooms hang off it. */
@@ -110,8 +110,8 @@ export interface HudSnapshot {
   shieldMax: number;
   /** Armor in the single slot, so the HUD can name it. */
   armor: ArmorId;
-  /** Passive module in its single slot, if any. */
-  module: ModuleId | null;
+  /** Passive modules currently carried; empty in the dungeon and boss room. */
+  modules: ModuleId[];
   /** The gun on the escort drone (the slot not in hand), if any. */
   offhand: WeaponId | null;
   /** Interaction the fire key offers right now (gun pickup or shop item). */
@@ -190,7 +190,7 @@ export const INITIAL_HUD: HudSnapshot = {
   shield: 0,
   shieldMax: 0,
   armor: 'shield',
-  module: null,
+  modules: [],
   critChance: 0.09,
   critLevel: 1,
   critMult: 1.5,

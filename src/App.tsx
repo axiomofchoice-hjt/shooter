@@ -21,6 +21,7 @@ import { Hud } from './components/Hud';
 import { TouchControls } from './components/TouchControls';
 import { WeaponSwitch } from './components/WeaponSwitch';
 import { ALL_WEAPONS, WEAPON_CAP } from './game/weapons';
+import { ALL_MODULES } from './game/modules';
 import {
   GameOverOverlay,
   PauseOverlay,
@@ -58,7 +59,7 @@ export default function App() {
     weapons: ['pulse'],
     enemies: ['grunt'],
     armor: 'shield',
-    module: null,
+    modules: [],
   }));
   const [testSetupOpen, setTestSetupOpen] = useState(false);
   const [fullscreenSupported] = useState(() => {
@@ -155,9 +156,24 @@ export default function App() {
     setTestConfig((prev) => ({ ...prev, armor: id }));
   }, []);
 
-  const selectTestModule = useCallback((id: ModuleId | null) => {
-    // One slot; null is a valid "no module" choice for the test room.
-    setTestConfig((prev) => ({ ...prev, module: id }));
+  const toggleTestModule = useCallback((id: ModuleId) => {
+    // Any number of modules can be active; store them in canonical order.
+    setTestConfig((prev) => {
+      const modules = prev.modules ?? [];
+      if (modules.includes(id)) {
+        return { ...prev, modules: modules.filter((module) => module !== id) };
+      }
+      return {
+        ...prev,
+        modules: ALL_MODULES.filter(
+          (module) => module === id || modules.includes(module),
+        ),
+      };
+    });
+  }, []);
+
+  const clearTestModules = useCallback(() => {
+    setTestConfig((prev) => ({ ...prev, modules: [] }));
   }, []);
 
   const toggleTestEnemy = useCallback((kind: TestEnemyKind) => {
@@ -545,7 +561,8 @@ export default function App() {
           onToggleWeapon={toggleTestWeapon}
           onToggleEnemy={toggleTestEnemy}
           onSelectArmor={selectTestArmor}
-          onSelectModule={selectTestModule}
+          onToggleModule={toggleTestModule}
+          onClearModules={clearTestModules}
           onStart={startTestGame}
           onClose={closeTestSetup}
         />

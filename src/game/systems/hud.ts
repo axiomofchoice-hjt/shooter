@@ -12,7 +12,7 @@ import { WEAPONS } from '../weapons';
 // ------------------------------------------------------------------ helpers
 export function emitHud(world: GameWorld, force = false) {
   if (!force && world.hudTimer > 0) return;
-  const crit = critStats(WEAPONS[world.player.weapon], world.player.module);
+  const crit = critStats(WEAPONS[world.player.weapon], world.player.modules);
   const boss = world.boss;
   const bossHp = boss ? Math.max(0, Math.ceil(boss.hp)) : 0;
   // Test-room roster: one pass over the live enemies, then read the counts in
@@ -37,7 +37,7 @@ export function emitHud(world: GameWorld, force = false) {
     shield: Math.ceil(world.player.shield),
     shieldMax: world.player.shieldMax,
     armor: world.player.armor,
-    module: world.player.module,
+    modules: world.player.modules,
     interact: world.interactTarget
       ? {
           action: world.interactTarget.action,

@@ -226,8 +226,8 @@ export const ALL_MODULES: ModuleId[] = [
   'aoe',
 ];
 
-/** The dungeon and boss room start without a module; the test room picks one. */
-export const DUNGEON_MODULE: ModuleId | null = null;
+/** The dungeon and boss room carry no modules; the test room picks any. */
+export const DUNGEON_MODULES: ModuleId[] = [];
 
 export const BASE_CRIT_DAMAGE = 0.5;
 /** Each consecutive non-crit adds this much crit chance (5 percentage points). */
@@ -259,17 +259,39 @@ export function advanceCritPity(base: number, bank: number, crit: boolean) {
   return bank + CRIT_PITY_STEP;
 }
 
-/** Crit chance and damage bonus for one weapon and module slot. */
+/**
+ * Every module is pure data; helpers below read the selected list instead of
+ * a single slot, so the test room can stack passives. Effects that only make
+ * sense once (aoe, dodge, execute, heavy, ember, pierce) return the first
+ * module that declares them; numeric bonuses add up.
+ */
+function findModule<T>(
+  modules: readonly ModuleId[],
+  pick: (spec: ModuleSpec) => T | undefined,
+): T | null {
+  for (const id of modules) {
+    const value = pick(MODULES[id]);
+    if (value !== undefined) return value;
+  }
+  return null;
+}
+
+/** Crit chance and damage bonus for one weapon and the selected modules. */
 export function critStats(
   weapon: WeaponSpec,
-  module: ModuleId | null | undefined,
+  modules: readonly ModuleId[],
 ) {
-  const spec = module ? MODULES[module] : null;
-  const level = 1 + (spec?.critLevel ?? 0);
+  let level = 1;
+  let bonus = BASE_CRIT_DAMAGE;
+  for (const id of modules) {
+    const spec = MODULES[id];
+    level += spec.critLevel ?? 0;
+    bonus += spec.critDamage;
+  }
   return {
     level,
     chance: Math.min(1, weapon.critRate * level),
-    bonus: BASE_CRIT_DAMAGE + (spec?.critDamage ?? 0),
+    bonus,
   };
 }
 
@@ -292,56 +314,56 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
 /** Each range level widens every player explosion and fire ring by 20%. */
 export const RANGE_LEVEL_STEP = 0.2;
 
-/** Range levels the equipped module adds (aoe and ember each add one). */
-export function moduleRangeLevel(module: ModuleId | null | undefined) {
-  return module ? (MODULES[module].rangeLevel ?? 0) : 0;
+/** Range levels the selected modules add (aoe and ember each add one). */
+export function moduleRangeLevel(modules: readonly ModuleId[]) {
+  return modules.reduce(
+    (sum, id) => sum + (MODULES[id].rangeLevel ?? 0),
+    0,
+  );
 }
 
 /** Shared radius multiplier for player explosions and fire rings. */
-export function areaRadiusScale(module: ModuleId | null | undefined) {
-  return 1 + moduleRangeLevel(module) * RANGE_LEVEL_STEP;
+export function areaRadiusScale(modules: readonly ModuleId[]) {
+  return 1 + moduleRangeLevel(modules) * RANGE_LEVEL_STEP;
 }
 
-/** Setup copy of a module's description (no extra stat suffix). */
-export function moduleDescription(module: ModuleId | null | undefined) {
-  return module ? MODULES[module].description : '';
+/** Circular-burst rules from the selected modules, or null. */
+export function moduleAoe(modules: readonly ModuleId[]) {
+  return findModule(modules, (spec) => spec.aoe);
 }
 
-/** Circular-burst rules for the equipped module, or null. */
-export function moduleAoe(module: ModuleId | null | undefined) {
-  const spec = module ? MODULES[module] : null;
-  return spec?.aoe ?? null;
+/** Dodge double-shot rules from the selected modules, or null. */
+export function moduleDoubleShot(modules: readonly ModuleId[]) {
+  return findModule(modules, (spec) => spec.doubleShot);
 }
 
-/** Dodge double-shot rules for the equipped module, or null. */
-export function moduleDoubleShot(module: ModuleId | null | undefined) {
-  return module ? MODULES[module].doubleShot ?? null : null;
+/** Execute rules from the selected modules, or null when none has them. */
+export function moduleExecute(modules: readonly ModuleId[]) {
+  return findModule(modules, (spec) => spec.execute);
 }
 
-/** Execute rules for the equipped module, or null when it has none. */
-export function moduleExecute(module: ModuleId | null | undefined) {
-  return module ? MODULES[module].execute ?? null : null;
+/** Heavy-round rules from the selected modules, or null. */
+export function moduleHeavyShot(modules: readonly ModuleId[]) {
+  return findModule(modules, (spec) => spec.heavyShot);
 }
 
-/** Heavy-round rules for the equipped module, or null. */
-export function moduleHeavyShot(module: ModuleId | null | undefined) {
-  return module ? MODULES[module].heavyShot ?? null : null;
+/** Crit-pierce rules from the selected modules, or null. */
+export function moduleCritPierce(modules: readonly ModuleId[]) {
+  return findModule(modules, (spec) => spec.critPierce);
 }
 
-/** Crit-pierce rules for the equipped module, or null. */
-export function moduleCritPierce(module: ModuleId | null | undefined) {
-  return module ? MODULES[module].critPierce ?? null : null;
-}
-
-/** Ember-ring rules for the equipped module, or null. */
-export function moduleEmber(module: ModuleId | null | undefined) {
-  return module ? MODULES[module].ember ?? null : null;
+/** Ember-ring rules from the selected modules, or null. */
+export function moduleEmber(modules: readonly ModuleId[]) {
+  return findModule(modules, (spec) => spec.ember);
 }
 
 /**
  * Scope-style reach increase. It only applies to weapons that declare their
  * own `range`; guns with no range cap (laser, arc, dart, ...) stay untouched.
  */
-export function moduleRangeBonus(module: ModuleId | null | undefined): number {
-  return module ? (MODULES[module].rangeBonus ?? 0) : 0;
+export function moduleRangeBonus(modules: readonly ModuleId[]): number {
+  return modules.reduce(
+    (sum, id) => sum + (MODULES[id].rangeBonus ?? 0),
+    0,
+  );
 }

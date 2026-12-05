@@ -9,7 +9,7 @@ import type {
 } from '../game/types';
 import { ENEMY_LABELS, TEST_ENEMY_KINDS } from '../game/types';
 import { ALL_ARMORS, ARMORS } from '../game/armors';
-import { ALL_MODULES, MODULES, moduleDescription } from '../game/modules';
+import { ALL_MODULES, MODULES } from '../game/modules';
 import { ALL_WEAPONS, WEAPON_CAP, WEAPONS } from '../game/weapons';
 import {
   ArrowIcon,
@@ -258,7 +258,8 @@ interface TestRoomSetupProps {
   onToggleWeapon: (id: WeaponId) => void;
   onToggleEnemy: (kind: TestEnemyKind) => void;
   onSelectArmor: (id: ArmorId) => void;
-  onSelectModule: (id: ModuleId | null) => void;
+  onToggleModule: (id: ModuleId) => void;
+  onClearModules: () => void;
   onStart: () => void;
   onClose: () => void;
 }
@@ -307,10 +308,12 @@ export function TestRoomSetup({
   onToggleWeapon,
   onToggleEnemy,
   onSelectArmor,
-  onSelectModule,
+  onToggleModule,
+  onClearModules,
   onStart,
   onClose,
 }: TestRoomSetupProps) {
+  const modules = config.modules ?? [];
   return (
     <div className="overlay modal-overlay setup-overlay">
       <section
@@ -325,7 +328,7 @@ export function TestRoomSetup({
         </h2>
         <p className="modal-copy">
           勾选要带进测试房的武器和要刷新的敌人；可以全部取消，但各至少选一项才能开始。
-          清空一波后 1.6 秒自动续波；装甲只有一个槽位，只能选一件。
+          清空一波后 1.6 秒自动续波；装甲只能选一件，模块可以多选。
         </p>
 
         <div className="setup-group">
@@ -378,20 +381,20 @@ export function TestRoomSetup({
 
         <div className="setup-group">
           <div className="setup-group-head">
-            <h3>模块 <span>1 件</span></h3>
-            <span>单选 · 被动加成，可以不带</span>
+            <h3>模块 <span>{modules.length} 件</span></h3>
+            <span>多选 · 被动加成，可以不带</span>
           </div>
           <div className="setup-chips">
             <SetupChip
               name="无"
               tag="NONE"
-              selected={!config.module}
+              selected={modules.length === 0}
               color="#6f7f8c"
-              onClick={() => onSelectModule(null)}
+              onClick={onClearModules}
             />
             {ALL_MODULES.map((id) => {
               const spec = MODULES[id];
-              const selected = config.module === id;
+              const selected = modules.includes(id);
               return (
                 <SetupChip
                   key={id}
@@ -399,16 +402,22 @@ export function TestRoomSetup({
                   tag={spec.tag}
                   selected={selected}
                   color={spec.color}
-                  onClick={() => onSelectModule(id)}
+                  onClick={() => onToggleModule(id)}
                 />
               );
             })}
           </div>
-          <p className="setup-note">
-            {config.module
-              ? moduleDescription(config.module)
-              : '不带模块：基础暴击 25% / ×1.5'}
-          </p>
+          {modules.length > 0 ? (
+            modules.map((id) => (
+              <p className="setup-note" key={id}>
+                {MODULES[id].name}：{MODULES[id].description}
+              </p>
+            ))
+          ) : (
+            <p className="setup-note">
+              不带模块：暴击按武器自身暴击率计算
+            </p>
+          )}
         </div>
 
         <div className="setup-group">

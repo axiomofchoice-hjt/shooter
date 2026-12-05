@@ -24,7 +24,7 @@ export function maybeTriggerWeaponEffect(
 
   const x = enemy.x;
   const y = enemy.y;
-  const radius = WEAPON_EFFECT_RADIUS * areaRadiusScale(world.player.module);
+  const radius = WEAPON_EFFECT_RADIUS * areaRadiusScale(world.player.modules);
   world.shockwaves.push({
     x,
     y,

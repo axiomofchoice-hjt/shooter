@@ -258,7 +258,7 @@ export function drawFlamer(world: GameWorld) {
   // Reach comes from this weapon's own spec; no fallback to a shared value.
   const baseRange = spec.range;
   if (baseRange === undefined) return;
-  const range = baseRange + moduleRangeBonus(player.module);
+  const range = baseRange + moduleRangeBonus(player.modules);
   const half = spec.cone ?? 0.4;
   const ctx = world.ctx;
   const time = world.ambientTime;

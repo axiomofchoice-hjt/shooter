@@ -10,7 +10,7 @@ import { moduleHeavyShot } from '../modules';
  * points ends up at 0 per bullet).
  */
 export function applyHeavyRound(world: GameWorld, bulletStart: number) {
-  const heavy = moduleHeavyShot(world.player.module);
+  const heavy = moduleHeavyShot(world.player.modules);
   if (!heavy) return;
   const count = world.bullets.length - bulletStart;
   if (count <= 0) return;

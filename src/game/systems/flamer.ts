@@ -31,7 +31,7 @@ export function updateFlamer(world: GameWorld, dt: number) {
       x: player.x,
       y: player.y,
       angle: player.angle,
-      rangeBonus: moduleRangeBonus(player.module),
+      rangeBonus: moduleRangeBonus(player.modules),
     });
   }
 }

@@ -58,7 +58,7 @@ export function spawnEmberRing(
       spec.radiusMin + damage * spec.radiusPerDamage,
       spec.radiusMin,
       spec.radiusMax,
-    ) * areaRadiusScale(world.player.module);
+    ) * areaRadiusScale(world.player.modules);
   world.fireRings.push({
     x,
     y,

@@ -20,10 +20,15 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
       : 0;
   const shieldUp = hud.shieldMax > 0 && hud.shield >= hud.shieldMax;
   const armor = ARMORS[hud.armor];
-  const moduleSpec = hud.module ? MODULES[hud.module] : null;
-  const moduleRange = moduleSpec?.rangeBonus ?? 0;
+  const moduleSpecs = hud.modules.map((id) => MODULES[id]);
+  const moduleNames = moduleSpecs.map((spec) => spec.name).join(' · ');
+  const moduleColor = moduleSpecs[0]?.color ?? 'rgba(151, 209, 222, 0.55)';
+  const moduleRange = moduleSpecs.reduce(
+    (sum, spec) => sum + (spec.rangeBonus ?? 0),
+    0,
+  );
   const showRange = moduleRange > 0 && WEAPONS[hud.weapon].range !== undefined;
-  const doubleShot = moduleSpec?.doubleShot;
+  const doubleShot = moduleSpecs.find((spec) => spec.doubleShot)?.doubleShot;
   const dodgeEligible =
     doubleShot !== undefined &&
     canDoubleShot(WEAPONS[hud.weapon], doubleShot.minCooldown);
@@ -154,11 +159,10 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
           <div className="armor-row module-row">
             <span className="hud-label">MODULE</span>
             <strong
-              style={{
-                color: moduleSpec?.color ?? 'rgba(151, 209, 222, 0.55)',
-              }}
+              style={{ color: moduleColor }}
+              title={moduleNames || undefined}
             >
-              {moduleSpec?.name ?? '空'}
+              {moduleNames || '空'}
             </strong>
             <em>{`暴击 Lv${hud.critLevel} ${Math.round(hud.critChance * 100)}% · x${hud.critMult.toFixed(1)}${showRange ? ` · 射程 +${moduleRange}` : ''}${dodgeText}`}</em>
           </div>

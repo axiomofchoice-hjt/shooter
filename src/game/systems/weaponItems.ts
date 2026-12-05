@@ -326,7 +326,7 @@ function dropBomb(world: GameWorld, bomber: Bomber, x: number, y: number) {
 
 function explodeBomb(world: GameWorld, bomb: Bomb) {
   const spec = bomb.spec;
-  const scale = areaRadiusScale(world.player.module);
+  const scale = areaRadiusScale(world.player.modules);
   const blastRadius = spec.blastRadius * scale;
   world.shockwaves.push({
     x: bomb.x,

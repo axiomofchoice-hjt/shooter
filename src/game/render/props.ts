@@ -26,7 +26,7 @@ export function drawWeaponRange(world: GameWorld) {
   // telegraphed on the floor.
   const baseRange = spec.range;
   if (spec.ram || !baseRange) return;
-  const range = baseRange + moduleRangeBonus(player.module);
+  const range = baseRange + moduleRangeBonus(player.modules);
   ctx.save();
   ctx.fillStyle = withAlpha(spec.color, 0.025);
   ctx.strokeStyle = withAlpha(spec.color, 0.2 + breathe * 0.08);

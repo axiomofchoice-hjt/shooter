@@ -111,7 +111,7 @@ function findTrigger(world: GameWorld, mine: Mine) {
  */
 function detonateMine(world: GameWorld, mine: Mine, trigger: Enemy) {
   const blastRadius =
-    mine.blastRadius * areaRadiusScale(world.player.module);
+    mine.blastRadius * areaRadiusScale(world.player.modules);
   world.shockwaves.push({
     x: mine.x,
     y: mine.y,

@@ -173,7 +173,7 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
     const fireRange =
       weapon.range === undefined
         ? Infinity
-        : weapon.range + moduleRangeBonus(world.player.module);
+        : weapon.range + moduleRangeBonus(world.player.modules);
     const distance = Math.hypot(target.x - drone.x, target.y - drone.y);
     drone.angle = Math.atan2(target.y - drone.y, target.x - drone.x);
     if (distance > fireRange) {
@@ -275,7 +275,7 @@ function releaseDroneVolley(
       y: drone.y,
       angle: drone.angle,
       target: findNearestEnemy(world, drone.x, drone.y, Infinity),
-      rangeBonus: moduleRangeBonus(world.player.module),
+      rangeBonus: moduleRangeBonus(world.player.modules),
       radius: 10,
       laserCharge: 0,
       consumeLaserCharge: false,
@@ -337,7 +337,7 @@ function fireDroneWeapon(
     y: drone.y,
     angle,
     target,
-    rangeBonus: moduleRangeBonus(world.player.module),
+    rangeBonus: moduleRangeBonus(world.player.modules),
     radius: 10,
     // The off-hand keeps its own charge; never touch the player's meter.
     laserCharge: weapon.laser ? drone.laserCharge : 0,

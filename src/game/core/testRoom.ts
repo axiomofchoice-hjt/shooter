@@ -35,7 +35,8 @@ export const pickTestArmor = (id?: ArmorId): ArmorId => {
   return id && ALL_ARMORS.includes(id) ? id : DUNGEON_ARMOR;
 };
 
-/** Modules are a single slot; "none" is a valid test-room pick. */
-export const pickTestModule = (id?: ModuleId | null): ModuleId | null => {
-  return id && ALL_MODULES.includes(id) ? id : null;
+/** Several modules can be carried at once; "none" is a valid test-room pick. */
+export const pickTestModules = (list?: ModuleId[]): ModuleId[] => {
+  const selected = list ?? [];
+  return ALL_MODULES.filter((id) => selected.includes(id));
 };

@@ -293,6 +293,12 @@ svg {
   color: #ffb26b;
 }
 
+.module-row strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .module-row em {
   color: rgba(255, 209, 102, 0.72);
 }

@@ -138,7 +138,7 @@ export class GameWorld {
   weaponPool: WeaponId[] = [...DUNGEON_LOADOUT];
   /** The single armor slot; a run only ever wears one. */
   armor: ArmorId = DUNGEON_ARMOR;
-  module: ModuleId | null = null;
+  modules: ModuleId[] = [];
 
   readonly input: InputState = {
     keys: new Set(),
