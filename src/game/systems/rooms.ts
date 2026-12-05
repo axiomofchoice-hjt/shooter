@@ -118,6 +118,7 @@ function resetCombatState(world: GameWorld) {
   world.blasts = [];
   world.arcs = [];
   world.shockwaves = [];
+  world.effectCopies = [];
   world.ramBlasts = [];
   world.stormDarts = [];
   world.mines = [];
@@ -537,6 +538,7 @@ function nextFloor(world: GameWorld) {
   world.blasts = [];
   world.arcs = [];
   world.shockwaves = [];
+  world.effectCopies = [];
   world.ramBlasts = [];
   world.stormDarts = [];
   world.mines = [];

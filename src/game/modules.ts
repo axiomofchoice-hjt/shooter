@@ -96,6 +96,11 @@ export const CRIT_PIERCE_BOUNCES = 2;
 
 /** Effect module: procs between a copied weapon effect and one effect level. */
 export const EFFECT_COPY_EVERY = 4;
+/**
+ * Gap before the copied burst goes off. Firing both bursts in the same frame
+ * reads as a single, bigger one, so the copy is held back a beat.
+ */
+export const EFFECT_COPY_DELAY = 0.2;
 export const EFFECT_COLOR = '#ffb703';
 
 /** Ember ring colour, shared by the module and its rings. */
@@ -195,7 +200,7 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
     name: '特效模块',
     tag: 'PROC',
     color: EFFECT_COLOR,
-    description: `特效等级 +1（实际武器特效触发率 = 武器特效触发率 × 特效等级，上限 100%）；每 ${EFFECT_COPY_EVERY} 次武器特效触发，复制一次该次特效，并使特效等级再 +1`,
+    description: `特效等级 +1（实际武器特效触发率 = 武器特效触发率 × 特效等级，上限 100%）；每 ${EFFECT_COPY_EVERY} 次武器特效触发，复制一次该次特效（${EFFECT_COPY_DELAY} 秒后再炸一次），并使特效等级再 +1`,
     critDamage: 0,
     effectLevel: 1,
     effectProc: {

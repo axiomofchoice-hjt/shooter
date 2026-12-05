@@ -88,6 +88,8 @@ export function applyLoadout(world: GameWorld, loadout: RunLoadout) {
     player.dodgeShotWindow = 0;
     player.pendingDoubleShot = 0;
     player.pendingDoubleWeapon = null;
+    // A copied burst still in flight belongs to the build being replaced.
+    world.effectCopies = [];
   }
 
   emitHud(world, true);

@@ -17,6 +17,7 @@ import { updatePlayer } from './player';
 import { updateDungeon, updateTestRoom } from './rooms';
 import { updateTurrets } from './turrets';
 import { updateBombers, updateStormDarts } from './weaponItems';
+import { updateEffectCopies } from './weaponEffect';
 import { updateCamera } from './world';
 
 /**
@@ -46,6 +47,7 @@ export function update(world: GameWorld, dt: number) {
   updateInteraction(world);
   updatePlayer(world, dt);
   updateBullets(world, dt);
+  updateEffectCopies(world, dt);
   updateStormDarts(world, dt);
   updateMines(world, dt);
   updateBombers(world, dt);

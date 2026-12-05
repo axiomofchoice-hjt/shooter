@@ -534,6 +534,16 @@ export interface Shockwave {
   color: string;
 }
 
+// Effect module's copied weapon-effect burst: the proc fires at once and this
+// record lands the same burst a beat later, so the two read as two.
+export interface EffectCopy {
+  x: number;
+  y: number;
+  color: string;
+  /** Seconds left before the copied burst goes off. */
+  delay: number;
+}
+
 // Rectangular shove from the impact cannon: the area is resolved instantly,
 // this record only keeps the flash alive for a couple of frames.
 export interface RamBlast {

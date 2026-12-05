@@ -29,6 +29,7 @@ import type {
   Bullet,
   DashGhost,
   Decoration,
+  EffectCopy,
   Enemy,
   EnemyBullet,
   EnemyHoming,
@@ -89,6 +90,8 @@ export class GameWorld {
   // ~11 frames and allocating a fresh point list each one was pure GC churn.
   arcPoints: number[] = [];
   shockwaves: Shockwave[] = [];
+  /** Copied weapon-effect bursts still waiting out their short delay. */
+  effectCopies: EffectCopy[] = [];
   ramBlasts: RamBlast[] = [];
   stormDarts: StormDart[] = [];
   mines: Mine[] = [];
