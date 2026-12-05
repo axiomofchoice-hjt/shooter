@@ -52,6 +52,7 @@ export type ModuleId =
   | 'scope'
   | 'execute'
   | 'dodge'
+  | 'missile'
   | 'ember'
   | 'aoe'
   | 'effect';

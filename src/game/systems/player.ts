@@ -24,6 +24,7 @@ import { armorOf } from '../armors';
 import { moduleDoubleShot, moduleRangeBonus } from '../modules';
 import { WEAPON_CAP, WEAPONS } from '../weapons';
 import { updateArmor } from './armor';
+import { launchDodgeMissiles } from './dodgeMissile';
 import { updateFlamer } from './flamer';
 import { spawnBurst } from './fx';
 import { updateFunnels } from './funnels';
@@ -553,6 +554,9 @@ function updateDash(world: GameWorld, player: Player, dt: number) {
     world.dodgeCooldown = DODGE_COOLDOWN;
     const doubleShot = moduleDoubleShot(player.modules);
     if (doubleShot) player.dodgeShotWindow = doubleShot.window;
+    // The missile salvo leaves from the point the slide ended, after the
+    // i-frames stop, so the launch never hides under the dash itself.
+    launchDodgeMissiles(world);
     if (world.dashTrail.life === 0) {
       world.dashTrail.x1 = world.dashRing.x;
       world.dashTrail.y1 = world.dashRing.y;

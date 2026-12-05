@@ -36,6 +36,21 @@ export interface ModuleSpec {
     /** Weapons with a shorter cooldown do not get the second shot. */
     minCooldown: number;
   };
+  /** Dodge-missile salvo: homing bolts launched when the dash ends. */
+  missiles?: {
+    /** Missiles per dodge. */
+    count: number;
+    /** Fixed direct damage per missile. */
+    damage: number;
+    /** Flight speed in px/s. */
+    speed: number;
+    /** Steering rate in rad/s. */
+    turnRate: number;
+    /** Hit radius in world px. */
+    radius: number;
+    /** Longest flight time; near targets get a tighter timer. */
+    maxLife: number;
+  };
   /** Execute low-health minions on hit, with a shared cooldown. */
   execute?: {
     /** A minion left below this many hits' worth of HP is executed. */
@@ -121,6 +136,22 @@ export const DOUBLE_SHOT_WINDOW = 1;
 export const DOUBLE_SHOT_INTERVAL = 0.2;
 export const DOUBLE_SHOT_MIN_COOLDOWN = 0.2;
 
+/**
+ * Dodge-missile module: six bolts leave the hull when the dash ends. Each one
+ * locks a single enemy and flies straight at where that enemy last was, so a
+ * salvo never piles every bolt onto one target while others stand nearby.
+ */
+export const MISSILE_COUNT = 6;
+/** Fixed damage per bolt; the proc is the bonus, not the damage. */
+export const MISSILE_DAMAGE = 6;
+export const MISSILE_SPEED = 720;
+export const MISSILE_TURN_RATE = 7;
+export const MISSILE_RADIUS = 4;
+export const MISSILE_MAX_LIFE = 2.4;
+
+/** Dodge-missile colour, shared by the module chip and its launch flash. */
+export const MISSILE_COLOR = '#ff7bd5';
+
 export const MODULES: Record<ModuleId, ModuleSpec> = {
   heavy: {
     id: 'heavy',
@@ -164,6 +195,23 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       window: DOUBLE_SHOT_WINDOW,
       interval: DOUBLE_SHOT_INTERVAL,
       minCooldown: DOUBLE_SHOT_MIN_COOLDOWN,
+    },
+  },
+  missile: {
+    id: 'missile',
+    name: '闪避飞弹模块',
+    tag: 'SALVO',
+    color: MISSILE_COLOR,
+    description: `特效等级 +1；闪避结束后发射 ${MISSILE_COUNT} 枚初始角度均匀的追踪飞弹，尽量平均分散到多个敌人；每枚只锁定一个目标且不换目标，造成 ${MISSILE_DAMAGE} 点固定伤害，命中时 100% 触发当前武器的特效`,
+    critDamage: 0,
+    effectLevel: 1,
+    missiles: {
+      count: MISSILE_COUNT,
+      damage: MISSILE_DAMAGE,
+      speed: MISSILE_SPEED,
+      turnRate: MISSILE_TURN_RATE,
+      radius: MISSILE_RADIUS,
+      maxLife: MISSILE_MAX_LIFE,
     },
   },
   ember: {
@@ -228,6 +276,7 @@ export const ALL_MODULES: ModuleId[] = [
   'scope',
   'execute',
   'dodge',
+  'missile',
   'ember',
   'aoe',
   'effect',
@@ -269,7 +318,7 @@ export function advanceCritPity(base: number, bank: number, crit: boolean) {
 /**
  * Every module is pure data; helpers below read the selected list instead of
  * a single slot, so the test room can stack passives. Effects that only make
- * sense once (aoe, dodge, execute, ember, pierce, effect) return the
+ * sense once (aoe, dodge, missile, execute, ember, pierce, effect) return the
  * first module that declares them; numeric bonuses add up.
  */
 function findModule<T>(
@@ -326,6 +375,11 @@ export function moduleAoe(modules: readonly ModuleId[]) {
 /** Dodge double-shot rules from the selected modules, or null. */
 export function moduleDoubleShot(modules: readonly ModuleId[]) {
   return findModule(modules, (spec) => spec.doubleShot);
+}
+
+/** Dodge-missile salvo rules from the selected modules, or null. */
+export function moduleDodgeMissiles(modules: readonly ModuleId[]) {
+  return findModule(modules, (spec) => spec.missiles);
 }
 
 /** Execute rules from the selected modules, or null when none has them. */
