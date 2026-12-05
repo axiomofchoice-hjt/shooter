@@ -14,6 +14,8 @@ export interface ModuleSpec {
   description: string;
   /** Adds one crit level; a weapon's crit chance is its rate times the level. */
   critLevel?: number;
+  /** Adds one effect level; a weapon's effect chance is its rate times the level. */
+  effectLevel?: number;
   /** Added crit damage bonus, as a 0..1 fraction (0.5 = +50%). */
   critDamage: number;
   /** Adds one range level; every level widens explosions and fire rings 20%. */
@@ -52,6 +54,14 @@ export interface ModuleSpec {
   critPierce?: {
     /** Wall bounces a crit bullet is guaranteed, on top of any it already has. */
     bounces: number;
+  };
+  /**
+   * Effect-type module: weapon-effect procs raise the effect level, and every
+   * Nth proc copies that effect once more.
+   */
+  effectProc?: {
+    /** Procs between one copied effect and one effect level. */
+    every: number;
   };
   /** Every Nth firing carries one fire-ring bullet. */
   ember?: {
@@ -94,6 +104,10 @@ export const HEAVY_COLOR = '#ff6ad5';
 /** Crit-pierce module: crit bullets keep flying and reflect off walls. */
 export const CRIT_PIERCE_COLOR = '#c7ff5c';
 export const CRIT_PIERCE_BOUNCES = 2;
+
+/** Effect module: procs between a copied weapon effect and one effect level. */
+export const EFFECT_COPY_EVERY = 4;
+export const EFFECT_COLOR = '#ffb703';
 
 /** Ember ring colour, shared by the module and its rings. */
 export const EMBER_RING_COLOR = '#ff7a3c';
@@ -200,6 +214,18 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       damage: AOE_DAMAGE,
     },
   },
+  effect: {
+    id: 'effect',
+    name: '特效模块',
+    tag: 'PROC',
+    color: EFFECT_COLOR,
+    description: `特效等级 +1（实际武器特效触发率 = 武器特效触发率 × 特效等级，上限 100%）；每 ${EFFECT_COPY_EVERY} 次武器特效触发，复制一次该次特效，并使特效等级再 +1`,
+    critDamage: 0,
+    effectLevel: 1,
+    effectProc: {
+      every: EFFECT_COPY_EVERY,
+    },
+  },
   execute: {
     id: 'execute',
     name: '处决模块',
@@ -224,6 +250,7 @@ export const ALL_MODULES: ModuleId[] = [
   'ember',
   'heavy',
   'aoe',
+  'effect',
 ];
 
 /** The dungeon and boss room carry no modules; the test room picks any. */
@@ -262,8 +289,8 @@ export function advanceCritPity(base: number, bank: number, crit: boolean) {
 /**
  * Every module is pure data; helpers below read the selected list instead of
  * a single slot, so the test room can stack passives. Effects that only make
- * sense once (aoe, dodge, execute, heavy, ember, pierce) return the first
- * module that declares them; numeric bonuses add up.
+ * sense once (aoe, dodge, execute, heavy, ember, pierce, effect) return the
+ * first module that declares them; numeric bonuses add up.
  */
 function findModule<T>(
   modules: readonly ModuleId[],
@@ -355,6 +382,30 @@ export function moduleCritPierce(modules: readonly ModuleId[]) {
 /** Ember-ring rules from the selected modules, or null. */
 export function moduleEmber(modules: readonly ModuleId[]) {
   return findModule(modules, (spec) => spec.ember);
+}
+
+/** Effect-level rules from the selected modules, or null. */
+export function moduleEffectProc(modules: readonly ModuleId[]) {
+  return findModule(modules, (spec) => spec.effectProc);
+}
+
+/**
+ * Starting effect level: the base 1 plus every effect-type module's bonus.
+ * The effect module's own proc mechanic then adds to it as the run goes.
+ */
+export function baseEffectLevel(modules: readonly ModuleId[]) {
+  return modules.reduce(
+    (sum, id) => sum + (MODULES[id].effectLevel ?? 0),
+    1,
+  );
+}
+
+/**
+ * Actual weapon-effect trigger chance. The weapon's panel rate is its level-1
+ * chance; the current effect level multiplies it, capped at 100%.
+ */
+export function effectChanceAtLevel(rate: number, level: number) {
+  return Math.min(1, Math.max(0, rate * level));
 }
 
 /**

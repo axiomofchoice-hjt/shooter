@@ -54,7 +54,8 @@ export type ModuleId =
   | 'dodge'
   | 'ember'
   | 'heavy'
-  | 'aoe';
+  | 'aoe'
+  | 'effect';
 
 /** Everything the test room can spawn; the dungeon boss stays out of it. */
 export type TestEnemyKind = Exclude<EnemyKind, 'boss'>;
@@ -122,6 +123,10 @@ export interface HudSnapshot {
   critLevel: number;
   /** Crit damage multiplier (1.5 means a crit deals 150%). */
   critMult: number;
+  /** Effect level: base 1 + effect-type module bonuses + copied-effect levels. */
+  effectLevel: number;
+  /** Actual weapon-effect trigger chance for the held gun (rate x level). */
+  effectChance: number;
   /** Remaining dodge double-shot window, in seconds. */
   dodgeWindow: number;
   /** Movement-direction guard is currently up (guard armor only). */
@@ -194,6 +199,8 @@ export const INITIAL_HUD: HudSnapshot = {
   critChance: 0.09,
   critLevel: 1,
   critMult: 1.5,
+  effectLevel: 1,
+  effectChance: 0.11,
   dodgeWindow: 0,
   guardUp: false,
   slowCount: 0,

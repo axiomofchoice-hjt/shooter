@@ -22,6 +22,10 @@ export interface Player {
   dodgeShotWindow: number;
   /** Firings since the ember module last marked a fire-ring bullet. */
   emberShotCount: number;
+  /** Effect level: base 1 + effect-type module bonuses + copied-effect levels. */
+  effectLevel: number;
+  /** Original weapon-effect procs since the last copied effect (0..N-1). */
+  effectProcCount: number;
   /** Crit pity bank, in chance points; positive after misses, negative after a crit. */
   critBank: number;
   /** Seconds until the queued second shot; 0 means no queued shot. */

@@ -26,6 +26,7 @@ import { armorOf } from '../armors';
 import type { Player } from '../core/entities';
 import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
+import { baseEffectLevel } from '../modules';
 import type { EnemyKind } from '../types';
 import { ENEMY_LABELS, isArenaMode } from '../types';
 import { damageEnemy } from './damage';
@@ -70,6 +71,8 @@ function createPlayer(world: GameWorld): Player {
     modules: [...world.modules],
     dodgeShotWindow: 0,
     emberShotCount: 0,
+    effectLevel: baseEffectLevel(world.modules),
+    effectProcCount: 0,
     critBank: 0,
     pendingDoubleShot: 0,
     pendingDoubleWeapon: null,
