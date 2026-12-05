@@ -13,6 +13,7 @@ import {
   type GameStats,
   type ModuleId,
   type HudSnapshot,
+  type RunLoadout,
   type TestEnemyKind,
   type TestRoomConfig,
   type WeaponId,
@@ -26,11 +27,33 @@ import {
   GameOverOverlay,
   PauseOverlay,
   RotateOverlay,
+  RunLoadoutOverlay,
   StartScreen,
   TestRoomSetup,
 } from './components/Overlays';
 
 type Phase = 'menu' | 'playing' | 'paused' | 'gameover';
+
+function nextWeaponPick(selected: WeaponId[], id: WeaponId): WeaponId[] {
+  if (selected.includes(id)) {
+    return selected.filter((weapon) => weapon !== id);
+  }
+  // Two slots: one in hand, one on the escort drone.
+  if (selected.length >= WEAPON_CAP) return selected;
+  return ALL_WEAPONS.filter(
+    (weapon) => weapon === id || selected.includes(weapon),
+  );
+}
+
+function nextModulePick(selected: ModuleId[], id: ModuleId): ModuleId[] {
+  if (selected.includes(id)) {
+    return selected.filter((module) => module !== id);
+  }
+  // Any number of modules can be active; store them in canonical order.
+  return ALL_MODULES.filter(
+    (module) => module === id || selected.includes(module),
+  );
+}
 
 function detectTouchDevice() {
   if (typeof window === 'undefined') return false;
@@ -62,6 +85,14 @@ export default function App() {
     modules: [],
   }));
   const [testSetupOpen, setTestSetupOpen] = useState(false);
+  // The F2 panel edits the run in progress, so this is its own draft rather
+  // than the test-room config that seeds future runs.
+  const [loadoutOpen, setLoadoutOpen] = useState(false);
+  const [loadoutDraft, setLoadoutDraft] = useState<RunLoadout>(() => ({
+    weapons: ['pulse'],
+    armor: 'shield',
+    modules: [],
+  }));
   const [fullscreenSupported] = useState(() => {
     if (typeof document === 'undefined') return false;
     const doc = document as Document & { webkitFullscreenEnabled?: boolean };
@@ -135,20 +166,10 @@ export default function App() {
   }, []);
 
   const toggleTestWeapon = useCallback((id: WeaponId) => {
-    setTestConfig((prev) => {
-      if (prev.weapons.includes(id)) {
-        return { ...prev, weapons: prev.weapons.filter((weapon) => weapon !== id) };
-      }
-      // Two slots: one in hand, one on the escort drone.
-      if (prev.weapons.length >= WEAPON_CAP) return prev;
-      return {
-        ...prev,
-        // Store in canonical order so the starting gun and the cycle are stable.
-        weapons: ALL_WEAPONS.filter(
-          (weapon) => weapon === id || prev.weapons.includes(weapon),
-        ),
-      };
-    });
+    setTestConfig((prev) => ({
+      ...prev,
+      weapons: nextWeaponPick(prev.weapons, id),
+    }));
   }, []);
 
   const selectTestArmor = useCallback((id: ArmorId) => {
@@ -157,19 +178,10 @@ export default function App() {
   }, []);
 
   const toggleTestModule = useCallback((id: ModuleId) => {
-    // Any number of modules can be active; store them in canonical order.
-    setTestConfig((prev) => {
-      const modules = prev.modules ?? [];
-      if (modules.includes(id)) {
-        return { ...prev, modules: modules.filter((module) => module !== id) };
-      }
-      return {
-        ...prev,
-        modules: ALL_MODULES.filter(
-          (module) => module === id || modules.includes(module),
-        ),
-      };
-    });
+    setTestConfig((prev) => ({
+      ...prev,
+      modules: nextModulePick(prev.modules ?? [], id),
+    }));
   }, []);
 
   const toggleTestEnemy = useCallback((kind: TestEnemyKind) => {
@@ -204,6 +216,51 @@ export default function App() {
     commitPhase('paused');
   }, [commitPhase]);
 
+  const openLoadout = useCallback(() => {
+    const game = gameRef.current;
+    if (!game) return;
+    if (phaseRef.current === 'playing') pauseGame();
+    else if (phaseRef.current !== 'paused') return;
+    const current = game.getLoadout();
+    setLoadoutDraft({
+      weapons: ALL_WEAPONS.filter((id) => current.weapons.includes(id)),
+      armor: current.armor,
+      modules: [...current.modules],
+    });
+    setLoadoutOpen(true);
+  }, [pauseGame]);
+
+  /** Close the panel without touching the run; it is still paused. */
+  const closeLoadout = useCallback(() => {
+    setLoadoutOpen(false);
+  }, []);
+
+  const toggleLoadoutWeapon = useCallback((id: WeaponId) => {
+    setLoadoutDraft((prev) => ({
+      ...prev,
+      weapons: nextWeaponPick(prev.weapons, id),
+    }));
+  }, []);
+
+  const selectLoadoutArmor = useCallback((id: ArmorId) => {
+    setLoadoutDraft((prev) => ({ ...prev, armor: id }));
+  }, []);
+
+  const toggleLoadoutModule = useCallback((id: ModuleId) => {
+    setLoadoutDraft((prev) => ({
+      ...prev,
+      modules: nextModulePick(prev.modules, id),
+    }));
+  }, []);
+
+  const applyLoadout = useCallback(() => {
+    if (phaseRef.current !== 'paused') return;
+    if (loadoutDraft.weapons.length === 0) return;
+    gameRef.current?.applyLoadout(loadoutDraft);
+    setLoadoutOpen(false);
+    resumeGame();
+  }, [loadoutDraft, resumeGame]);
+
   const togglePause = useCallback(() => {
     if (phaseRef.current === 'playing') pauseGame();
     else if (phaseRef.current === 'paused') resumeGame();
@@ -213,6 +270,7 @@ export default function App() {
     gameRef.current?.toMenu();
     setStats(null);
     setVictory(false);
+    setLoadoutOpen(false);
     commitPhase('menu');
   }, [commitPhase]);
 
@@ -340,6 +398,18 @@ export default function App() {
         event.preventDefault();
       }
 
+      if (
+        event.code === 'F2' &&
+        (phaseRef.current === 'playing' || phaseRef.current === 'paused')
+      ) {
+        event.preventDefault();
+        if (!event.repeat) {
+          if (loadoutOpen) closeLoadout();
+          else openLoadout();
+        }
+        return;
+      }
+
       if (phaseRef.current === 'playing') {
         // Tab is a game control while a run is live, so it must never move
         // focus to the HUD buttons. F1 would otherwise open browser help.
@@ -355,6 +425,29 @@ export default function App() {
             // Tab cycles forward, Shift+Tab back, matching pad LB / RB.
             game.cycleWeapon(event.shiftKey ? -1 : 1);
           }
+        }
+      }
+
+      if (loadoutOpen) {
+        if (
+          event.code === 'Escape' ||
+          event.code === 'KeyP' ||
+          event.code === 'KeyB'
+        ) {
+          event.preventDefault();
+          // Back out to the pause overlay; the run stays frozen.
+          closeLoadout();
+          return;
+        }
+        if (event.code === 'Enter') {
+          // A focused chip handles Enter itself; everything else applies.
+          const onControl =
+            event.target instanceof Element && event.target.closest('button');
+          if (!onControl) {
+            event.preventDefault();
+            applyLoadout();
+          }
+          return;
         }
       }
 
@@ -421,7 +514,7 @@ export default function App() {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [closeTestSetup, openTestSetup, retryGame, startTestGame, startBossRoom, startGame, testSetupOpen, togglePause]);
+  }, [applyLoadout, closeLoadout, closeTestSetup, loadoutOpen, openLoadout, openTestSetup, retryGame, startTestGame, startBossRoom, startGame, testSetupOpen, togglePause]);
 
   useEffect(() => {
     let raf = 0;
@@ -443,6 +536,20 @@ export default function App() {
           game.setGamepadMove(0, 0);
           game.setGamepadFire(false);
         }
+      }
+
+      if (loadoutOpen) {
+        // A / Start applies the draft and resumes, B backs out to the pause
+        // overlay. The chips themselves still need a pointer or keyboard.
+        if (pad.pressed.has(PAD_BUTTON.back)) closeLoadout();
+        else if (
+          pad.pressed.has(PAD_BUTTON.pause) ||
+          pad.pressed.has(PAD_BUTTON.dodge)
+        ) {
+          applyLoadout();
+        }
+        raf = requestAnimationFrame(tick);
+        return;
       }
 
       if (testSetupOpen) {
@@ -472,6 +579,9 @@ export default function App() {
       if (pad.pressed.has(PAD_BUTTON.testRoom) && phase === 'menu') {
         openTestSetup();
       }
+      if (pad.pressed.has(PAD_BUTTON.testRoom) && phase === 'paused') {
+        openLoadout();
+      }
       if (pad.pressed.has(PAD_BUTTON.back)) {
         if (phase === 'menu') startBossRoom();
         else if (phase === 'paused' || phase === 'gameover') returnToMenu();
@@ -483,7 +593,11 @@ export default function App() {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [
+    applyLoadout,
+    closeLoadout,
     closeTestSetup,
+    loadoutOpen,
+    openLoadout,
     openTestSetup,
     retryGame,
     resumeGame,
@@ -563,8 +677,23 @@ export default function App() {
         />
       )}
 
-      {phase === 'paused' && (
-        <PauseOverlay onResume={resumeGame} onMenu={returnToMenu} />
+      {phase === 'paused' && !loadoutOpen && (
+        <PauseOverlay
+          onResume={resumeGame}
+          onLoadout={openLoadout}
+          onMenu={returnToMenu}
+        />
+      )}
+
+      {phase === 'paused' && loadoutOpen && (
+        <RunLoadoutOverlay
+          loadout={loadoutDraft}
+          onToggleWeapon={toggleLoadoutWeapon}
+          onSelectArmor={selectLoadoutArmor}
+          onToggleModule={toggleLoadoutModule}
+          onApply={applyLoadout}
+          onCancel={closeLoadout}
+        />
       )}
 
       {phase === 'gameover' && stats && (

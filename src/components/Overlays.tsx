@@ -196,6 +196,11 @@ export function StartScreen({
                 <kbd className="key-wide">F1</kbd>
                 <em>击杀当前房间敌人</em>
               </div>
+              <div className="control-row">
+                <span>局内装备</span>
+                <kbd className="key-wide">F2</kbd>
+                <em>暂停调整武器 / 装甲 / 模块</em>
+              </div>
             </article>
 
             <article className={`control-card mobile-card ${isTouch ? 'is-current' : ''}`}>
@@ -246,7 +251,7 @@ export function StartScreen({
 
         <footer className="menu-footer">
           <span>SECTOR 07 · SIGNAL LOST</span>
-          <span>WASD 移动 &nbsp;·&nbsp; J 开火 &nbsp;·&nbsp; L 闪避 &nbsp;·&nbsp; TAB 换武器 &nbsp;·&nbsp; F1 清空 &nbsp;·&nbsp; T 测试房 &nbsp;·&nbsp; B BOSS 房</span>
+          <span>WASD 移动 &nbsp;·&nbsp; J 开火 &nbsp;·&nbsp; L 闪避 &nbsp;·&nbsp; TAB 换武器 &nbsp;·&nbsp; F1 清空 &nbsp;·&nbsp; F2 局内装备 &nbsp;·&nbsp; T 测试房 &nbsp;·&nbsp; B BOSS 房</span>
         </footer>
       </main>
     </div>
@@ -302,6 +307,110 @@ function SetupChip({
   );
 }
 
+/** The three picker groups shared by the test-room setup and the F2 panel. */
+type LoadoutSelection = Pick<TestRoomConfig, 'weapons' | 'armor' | 'modules'>;
+
+interface LoadoutPickerProps {
+  selection: LoadoutSelection;
+  onToggleWeapon: (id: WeaponId) => void;
+  onSelectArmor: (id: ArmorId) => void;
+  onToggleModule: (id: ModuleId) => void;
+}
+
+function LoadoutPicker({
+  selection,
+  onToggleWeapon,
+  onSelectArmor,
+  onToggleModule,
+}: LoadoutPickerProps) {
+  const modules = selection.modules ?? [];
+  return (
+    <>
+      <div className="setup-group">
+        <div className="setup-group-head">
+          <h3>
+            武器 <span>{selection.weapons.length} / {WEAPON_CAP}</span>
+          </h3>
+          <span>最多 2 把：手里一把，另一把挂在副武器浮游炮上；TAB 切换</span>
+        </div>
+        <div className="setup-chips">
+          {ALL_WEAPONS.map((id) => {
+            const spec = WEAPONS[id];
+            const selected = selection.weapons.includes(id);
+            return (
+              <SetupChip
+                key={id}
+                name={spec.name}
+                tag={spec.tag}
+                selected={selected}
+                color={spec.color}
+                onClick={() => onToggleWeapon(id)}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="setup-group">
+        <div className="setup-group-head">
+          <h3>装甲 <span>1 件</span></h3>
+          <span>单选 · 同一时间只能装备一件</span>
+        </div>
+        <div className="setup-chips">
+          {ALL_ARMORS.map((id) => {
+            const spec = ARMORS[id];
+            const selected = (selection.armor ?? 'shield') === id;
+            return (
+              <SetupChip
+                key={id}
+                name={spec.name}
+                tag={spec.tag}
+                selected={selected}
+                color={spec.color}
+                onClick={() => onSelectArmor(id)}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="setup-group">
+        <div className="setup-group-head">
+          <h3>模块 <span>{modules.length} 件</span></h3>
+          <span>多选 · 再点一次取消，可以一个都不选</span>
+        </div>
+        <div className="setup-chips">
+          {ALL_MODULES.map((id) => {
+            const spec = MODULES[id];
+            const selected = modules.includes(id);
+            return (
+              <SetupChip
+                key={id}
+                name={spec.name}
+                tag={spec.tag}
+                selected={selected}
+                color={spec.color}
+                onClick={() => onToggleModule(id)}
+              />
+            );
+          })}
+        </div>
+        {modules.length > 0 ? (
+          modules.map((id) => (
+            <p className="setup-note" key={id}>
+              {MODULES[id].name}：{MODULES[id].description}
+            </p>
+          ))
+        ) : (
+          <p className="setup-note">
+            不带模块：暴击按武器自身暴击率计算
+          </p>
+        )}
+      </div>
+    </>
+  );
+}
+
 export function TestRoomSetup({
   config,
   onToggleWeapon,
@@ -311,7 +420,6 @@ export function TestRoomSetup({
   onStart,
   onClose,
 }: TestRoomSetupProps) {
-  const modules = config.modules ?? [];
   return (
     <div className="overlay modal-overlay setup-overlay">
       <section
@@ -329,87 +437,12 @@ export function TestRoomSetup({
           清空一波后 1.6 秒自动续波；装甲只能选一件，模块可以多选。
         </p>
 
-        <div className="setup-group">
-          <div className="setup-group-head">
-            <h3>
-              武器 <span>{config.weapons.length} / {WEAPON_CAP}</span>
-            </h3>
-            <span>最多 2 把：手里一把，另一把挂在副武器浮游炮上；TAB 切换</span>
-          </div>
-          <div className="setup-chips">
-            {ALL_WEAPONS.map((id) => {
-              const spec = WEAPONS[id];
-              const selected = config.weapons.includes(id);
-              return (
-                <SetupChip
-                  key={id}
-                  name={spec.name}
-                  tag={spec.tag}
-                  selected={selected}
-                  color={spec.color}
-                  onClick={() => onToggleWeapon(id)}
-                />
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="setup-group">
-          <div className="setup-group-head">
-            <h3>装甲 <span>1 件</span></h3>
-            <span>单选 · 同一时间只能装备一件</span>
-          </div>
-          <div className="setup-chips">
-            {ALL_ARMORS.map((id) => {
-              const spec = ARMORS[id];
-              const selected = (config.armor ?? 'shield') === id;
-              return (
-                <SetupChip
-                  key={id}
-                  name={spec.name}
-                  tag={spec.tag}
-                  selected={selected}
-                  color={spec.color}
-                  onClick={() => onSelectArmor(id)}
-                />
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="setup-group">
-          <div className="setup-group-head">
-            <h3>模块 <span>{modules.length} 件</span></h3>
-            <span>多选 · 再点一次取消，可以一个都不选</span>
-          </div>
-          <div className="setup-chips">
-            {ALL_MODULES.map((id) => {
-              const spec = MODULES[id];
-              const selected = modules.includes(id);
-              return (
-                <SetupChip
-                  key={id}
-                  name={spec.name}
-                  tag={spec.tag}
-                  selected={selected}
-                  color={spec.color}
-                  onClick={() => onToggleModule(id)}
-                />
-              );
-            })}
-          </div>
-          {modules.length > 0 ? (
-            modules.map((id) => (
-              <p className="setup-note" key={id}>
-                {MODULES[id].name}：{MODULES[id].description}
-              </p>
-            ))
-          ) : (
-            <p className="setup-note">
-              不带模块：暴击按武器自身暴击率计算
-            </p>
-          )}
-        </div>
+        <LoadoutPicker
+          selection={config}
+          onToggleWeapon={onToggleWeapon}
+          onSelectArmor={onSelectArmor}
+          onToggleModule={onToggleModule}
+        />
 
         <div className="setup-group">
           <div className="setup-group-head">
@@ -458,12 +491,78 @@ export function TestRoomSetup({
   );
 }
 
+interface RunLoadoutOverlayProps {
+  loadout: LoadoutSelection;
+  onToggleWeapon: (id: WeaponId) => void;
+  onSelectArmor: (id: ArmorId) => void;
+  onToggleModule: (id: ModuleId) => void;
+  onApply: () => void;
+  onCancel: () => void;
+}
+
+/** F2 panel: rewrite the gear of the run that is currently paused. */
+export function RunLoadoutOverlay({
+  loadout,
+  onToggleWeapon,
+  onSelectArmor,
+  onToggleModule,
+  onApply,
+  onCancel,
+}: RunLoadoutOverlayProps) {
+  return (
+    <div className="overlay modal-overlay setup-overlay">
+      <section
+        className="modal-panel setup-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="run-loadout-title"
+      >
+        <span className="modal-eyebrow">FIELD LOADOUT · PAUSED</span>
+        <h2 id="run-loadout-title" className="modal-title">
+          局内装备
+        </h2>
+        <p className="modal-copy">
+          战斗已冻结。勾选本局携带的武器、装甲与模块，应用后立即生效并继续战斗；
+          同名武器会合并成一个枪位。
+        </p>
+
+        <LoadoutPicker
+          selection={loadout}
+          onToggleWeapon={onToggleWeapon}
+          onSelectArmor={onSelectArmor}
+          onToggleModule={onToggleModule}
+        />
+
+        <div className="modal-actions row-actions">
+          <button
+            type="button"
+            tabIndex={-1}
+            className="primary-button"
+            onClick={onApply}
+            disabled={loadout.weapons.length === 0}
+          >
+            <PlayIcon />
+            应用并继续
+          </button>
+          <button type="button" tabIndex={-1} className="ghost-button" onClick={onCancel}>
+            取消
+          </button>
+        </div>
+        <span className="modal-hint">
+          Enter 应用 · Esc / F2 取消 · 武器至少选 1 把
+        </span>
+      </section>
+    </div>
+  );
+}
+
 interface PauseOverlayProps {
   onResume: () => void;
+  onLoadout: () => void;
   onMenu: () => void;
 }
 
-export function PauseOverlay({ onResume, onMenu }: PauseOverlayProps) {
+export function PauseOverlay({ onResume, onLoadout, onMenu }: PauseOverlayProps) {
   return (
     <div className="overlay modal-overlay">
       <section className="modal-panel" role="dialog" aria-modal="true" aria-labelledby="pause-title">
@@ -482,11 +581,14 @@ export function PauseOverlay({ onResume, onMenu }: PauseOverlayProps) {
             <PlayIcon />
             继续战斗
           </button>
+          <button type="button" tabIndex={-1} className="ghost-button" onClick={onLoadout}>
+            更换装备
+          </button>
           <button type="button" tabIndex={-1} className="ghost-button" onClick={onMenu}>
             返回主界面
           </button>
         </div>
-        <span className="modal-hint">点击继续 · 按 P / ESC 也可恢复</span>
+        <span className="modal-hint">点击继续 · 按 P / ESC 也可恢复 · F2 更换装备</span>
       </section>
     </div>
   );

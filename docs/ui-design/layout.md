@@ -10,7 +10,7 @@
   <Hud>                            顶部三栏
   <WeaponSwitch>                   左侧中部（桌面）
   <TouchControls>                  左右下角（触屏）
-  <Overlay>                        主界面 / 暂停 / 结算 / 设置
+  <Overlay>                        主界面 / 暂停 / 结算 / 设置 / 局内装备
   <RotateOverlay>                  竖屏提示
 </div>
 ```
@@ -32,7 +32,7 @@
 | 20 | `.touch-ui` | 全屏 | 触屏摇杆 / FIRE / 闪避 / 换枪 |
 | 30 | `.overlay` | 全屏 | 通用弹层基类；当前菜单用 40、模态用 50 覆盖 |
 | 40 | `.menu-overlay` | 全屏 | 主界面 |
-| 50 | `.modal-overlay` | 全屏 | 模态框（暂停 / 结算 / 设置） |
+| 50 | `.modal-overlay` | 全屏 | 模态框（暂停 / 结算 / 测试房设置 / 局内装备） |
 | 100 | `.rotate-overlay` | 全屏 | 竖屏提示，最高优先级 |
 
 规则：
@@ -85,6 +85,7 @@ padding: 14px + safe-top, 18px + safe-right, 0, 18px + safe-left;
 | --- | --- | --- | --- |
 | 主界面 `.menu-panel` | `min(1140px, 100%)` | 垂直居中 | 面板内部不滚，整层可滚 |
 | 测试房设置 `.setup-panel` | `min(760px, 100%)` | 顶部对齐 | 整层纵向滚动 |
+| 局内装备 `.setup-panel` | `min(760px, 100%)` | 顶部对齐 | 整层纵向滚动 |
 | 暂停 / 结算 `.modal-panel` | `min(520px, 100%)` | 垂直居中 | 整层纵向滚动 |
 | 横屏提示 `.rotate-panel` | 内容宽 | 居中 | 不滚动 |
 
@@ -103,7 +104,7 @@ padding: 14px + safe-top, 18px + safe-right, 0, 18px + safe-left;
 - HUD、暗角、扫描线、BOSS 血条：`pointer-events: none`。
 - 声音 / 暂停、换枪、触屏按钮：单个控件恢复 `pointer-events: auto`。
 - 游戏按钮统一 `tabIndex={-1}` 并移除 focus ring：这是游戏，不是表单；键盘操作走全局热键。
-- 设置页的芯片保留 `tabIndex={0}` 与 `aria-pressed`，方便键盘 / 读屏在模态内选择。
+- 设置页与局内装备的芯片保留 `tabIndex={0}` 与 `aria-pressed`，方便键盘 / 读屏在模态内选择。
 - 没有鼠标锁定、没有自定义鼠标指针、没有 hover 才能触发的功能。
 
 ## 相关文档

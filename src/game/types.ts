@@ -97,6 +97,13 @@ export interface TestRoomConfig {
   modules?: ModuleId[];
 }
 
+/** The gear a live run carries; the F2 panel rewrites this mid-run. */
+export interface RunLoadout {
+  weapons: WeaponId[];
+  armor: ArmorId;
+  modules: ModuleId[];
+}
+
 /** The main line is start ↔ combat ↔ portal; special rooms hang off it. */
 export type RoomKind = 'start' | 'combat' | 'portal' | 'special';
 

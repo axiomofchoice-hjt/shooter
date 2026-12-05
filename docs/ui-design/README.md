@@ -77,6 +77,7 @@ HULL → ARMOR/SHIELD → MODULE → SCORE → WEAPON → INTERACT
 | 主界面 | DOM 全屏 | `menu` | [界面与流程](screens.md) |
 | 测试房设置 | DOM 模态 | 主界面打开设置 | [界面与流程](screens.md) |
 | 暂停 | DOM 模态 | `paused` | [界面与流程](screens.md) |
+| 局内装备 | DOM 模态 | `paused` 之上（F2 / 更换装备） | [界面与流程](screens.md) |
 | 结算 | DOM 模态 | `gameover` | [界面与流程](screens.md) |
 | 横屏提示 | DOM 全屏 | 触屏 + 竖屏 | [响应式](responsive.md) |
 
@@ -86,7 +87,8 @@ HULL → ARMOR/SHIELD → MODULE → SCORE → WEAPON → INTERACT
 | --- | --- | --- | --- | --- | --- |
 | `menu` | 主界面背景（菜单层覆盖） | 隐藏 | 隐藏 | 主界面 | 菜单热键 / 手柄 / 点击 |
 | `playing` | 实时 | 显示 | 触屏设备显示 | 无 | 游戏输入 |
-| `paused` | 冻结 | 仍显示 | 隐藏（卸载） | 暂停 | 恢复 / 回主菜单 |
+| `paused` | 冻结 | 仍显示 | 隐藏（卸载） | 暂停 | 恢复 / 更换装备 / 回主菜单 |
+| `paused` + 局内装备 | 冻结 | 仍显示 | 隐藏 | 局内装备 | 芯片选择 / 应用 / 取消 |
 | `gameover` | 冻结 | 隐藏（结算层覆盖） | 隐藏 | 结算 | 重试 / 回主菜单 |
 | 竖屏（触屏） | 冻结 | 暂停时保留 | 隐藏 | 横屏提示（z100） | 仅旋转 |
 | 测试房设置 | 主界面背景 | 隐藏 | 隐藏 | 设置模态 | 选择 / 开始 / 返回 |

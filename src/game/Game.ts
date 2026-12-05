@@ -2,12 +2,21 @@ import { GameWorld } from './core/world';
 import { render } from './render/render';
 import { emitHud } from './systems/hud';
 import { resetInputState } from './systems/input';
+import {
+  applyLoadout as applyRunLoadout,
+  currentLoadout,
+} from './systems/loadout';
 import { sampleFps, update, updateAmbient } from './systems/loop';
 import { beginDodge, switchWeapon } from './systems/player';
 import { clearCurrentRoom as clearRoomEnemies, resetWorld } from './systems/rooms';
 import { resetToMenu, startRun } from './systems/session';
 import { buildDecorations, resize } from './systems/world';
-import type { GameCallbacks, GameMode, TestRoomConfig } from './types';
+import type {
+  GameCallbacks,
+  GameMode,
+  RunLoadout,
+  TestRoomConfig,
+} from './types';
 
 /**
  * User-facing facade for the game. All mutable state lives in `GameWorld`
@@ -99,6 +108,16 @@ export class ShooterGame {
 
   cycleWeapon(direction: 1 | -1 = 1) {
     switchWeapon(this.world, direction);
+  }
+
+  /** What the run is carrying right now, for the F2 loadout panel. */
+  getLoadout(): RunLoadout {
+    return currentLoadout(this.world);
+  }
+
+  /** Rewrite the live run's weapons, armor and modules. */
+  applyLoadout(loadout: RunLoadout) {
+    applyRunLoadout(this.world, loadout);
   }
 
   /** Clear the current room: kill every enemy and cancel queued spawns. */
