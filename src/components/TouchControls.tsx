@@ -10,7 +10,7 @@ interface TouchControlsProps {
   onDodge: () => void;
   weapon: WeaponId;
   dodgeCooldown: number;
-  interact: { action: 'take' | 'buy'; label: string } | null;
+  interact: { action: 'take' | 'buy' | 'enter'; label: string } | null;
 }
 
 // 视觉圆盘（.joystick-base）半径是 pad 宽度的 0.42 倍；
@@ -27,6 +27,13 @@ export function TouchControls({
   interact,
 }: TouchControlsProps) {
   const weaponSpec = WEAPONS[weapon];
+  const interactLabel = interact
+    ? interact.action === 'buy'
+      ? '购买'
+      : interact.action === 'enter'
+        ? '传送'
+        : '拾取'
+    : 'FIRE';
   const padRef = useRef<HTMLDivElement>(null);
   const knobRef = useRef<HTMLDivElement>(null);
   const stickPointer = useRef<number | null>(null);
@@ -144,9 +151,7 @@ export function TouchControls({
           <span className="fire-crosshair">
             <span />
           </span>
-          <span className="fire-label">
-            {interact ? (interact.action === 'buy' ? '购买' : '拾取') : 'FIRE'}
-          </span>
+          <span className="fire-label">{interactLabel}</span>
           <span className="fire-sub">
             {interact ? '点按交互' : '按住连射'}
           </span>

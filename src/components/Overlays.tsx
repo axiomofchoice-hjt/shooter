@@ -79,8 +79,8 @@ export function StartScreen({
             <p className="hero-kicker">地牢 · 房间推进</p>
             <h1 className="menu-title">SHOOTER</h1>
             <p className="hero-lead">
-              禁区信号失控。从起始房出发，清空三个战斗房，踏入最右侧的传送门继续下潜；
-              也可以直接进入 BOSS 房单挑压制核心。
+              禁区信号失控。从起始房出发，清空三个战斗房，走到最右侧的传送门上按开火 /
+              交互键继续下潜；也可以直接进入 BOSS 房单挑压制核心。
             </p>
 
             <button

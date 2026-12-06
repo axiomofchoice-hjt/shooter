@@ -739,11 +739,11 @@ export interface ShopItem {
 
 /**
  * What the fire key would interact with while the player stands on it. The
- * key turns into a take/buy button until the player walks away.
+ * key turns into a take/buy/enter button until the player walks away.
  */
 export interface InteractTarget {
-  kind: 'weapon' | 'shop';
-  action: 'take' | 'buy';
+  kind: 'weapon' | 'shop' | 'portal';
+  action: 'take' | 'buy' | 'enter';
   label: string;
   x: number;
   y: number;

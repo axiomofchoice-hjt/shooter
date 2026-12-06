@@ -685,7 +685,7 @@ function updateAim(
 
 /** Firing, volley release, the orbit spin-up and funnels. */
 function updateTrigger(world: GameWorld, player: Player, dt: number) {
-  // Standing on a pickup or a shop pedestal turns the fire key into interact.
+  // Standing on a pickup, a shop pedestal or the portal turns fire into interact.
   const firing =
     !world.interactTarget &&
     !world.interactConsumed &&

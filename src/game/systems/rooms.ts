@@ -8,14 +8,10 @@ import {
   PLAYER_COLOR,
   PLAYER_SPEED,
   PLAYER_START_ANGLE,
-  PORTAL_RADIUS,
   TEST_COLOR,
 } from '../core/config';
 import {
   COMBAT_ROOMS,
-  PORTAL_ROOM,
-  PORTAL_X,
-  PORTAL_Y,
   ROOM_COUNT,
   START_ROOM,
   START_X,
@@ -24,7 +20,7 @@ import {
 } from '../core/dungeon';
 import { armorOf } from '../armors';
 import type { Player } from '../core/entities';
-import { TAU, clamp, dist, rand } from '../core/math';
+import { TAU, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { baseEffectLevel } from '../modules';
 import type { EnemyKind } from '../types';
@@ -310,7 +306,6 @@ export function updateDungeon(world: GameWorld, dt: number) {
   ) {
     startEncounter(world, world.roomIndex);
   }
-  updatePortal(world);
 }
 
 function startEncounter(world: GameWorld, room: number) {
@@ -510,16 +505,8 @@ export function clearCurrentRoom(world: GameWorld) {
   clearRoom(world);
 }
 
-function updatePortal(world: GameWorld) {
-  if (countCleared(world) < COMBAT_ROOMS.length) return;
-  if (world.roomIndex !== PORTAL_ROOM) return;
-  const reach = PORTAL_RADIUS + world.player.radius;
-  if (dist(world.player.x, world.player.y, PORTAL_X, PORTAL_Y) <= reach) {
-    nextFloor(world);
-  }
-}
-
-function nextFloor(world: GameWorld) {
+/** Carries the run into the next floor; triggered by the portal interaction. */
+export function nextFloor(world: GameWorld) {
   world.floor += 1;
   world.roomCleared = Array.from({ length: ROOM_COUNT }, () => false);
   world.roomIndex = 0;

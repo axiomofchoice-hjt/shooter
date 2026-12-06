@@ -1,6 +1,7 @@
-/** Fire-key interactions: pick up a gun or buy a shop item. */
+/** Fire-key interactions: pick up a gun, buy a shop item or enter the portal. */
 
-import { ROOM_REWARD, SHOP } from '../core/config';
+import { PORTAL_RADIUS, ROOM_REWARD, SHOP } from '../core/config';
+import { PORTAL_ROOM, PORTAL_X, PORTAL_Y } from '../core/dungeon';
 import type { InteractTarget } from '../core/entities';
 import { dist } from '../core/math';
 import type { GameWorld } from '../core/world';
@@ -10,13 +11,16 @@ import { spawnBurst } from './fx';
 import { emitHud } from './hud';
 import { dropWeaponPickup } from './pickups';
 import { grantWeapon } from './player';
+import { nextFloor } from './rooms';
 import { tryBuyShopItem } from './shop';
+import { portalUnlocked } from './world';
 
 /**
- * While the player stands on a gun or a shop pedestal, the fire key becomes
- * an interact key: holding it only offers the prompt, one press takes the
- * item. Taking a gun swaps it with the held gun; when the loadout is full the
- * old gun is dropped exactly where the new one was.
+ * While the player stands on a gun, a shop pedestal or the active portal, the
+ * fire key becomes an interact key: holding it only offers the prompt, one
+ * press takes the item or carries the run to the next floor. Taking a gun
+ * swaps it with the held gun; when the loadout is full the old gun is dropped
+ * exactly where the new one was.
  */
 export function updateInteraction(world: GameWorld) {
   const down =
@@ -27,8 +31,9 @@ export function updateInteraction(world: GameWorld) {
   world.interactTarget = world.player.dead ? null : findTarget(world);
   if (!pressed || !world.interactTarget) return;
 
-  // This press belongs to the interaction. When a purchase or pickup removes
-  // the prompt, the still-held key must not fall through to the weapon.
+  // This press belongs to the interaction. When the prompt is removed (a
+  // pickup, a purchase or a floor change), the still-held key must not fall
+  // through to the weapon.
   world.interactConsumed = true;
   const target = world.interactTarget;
   if (target.kind === 'weapon' && target.pickup) {
@@ -39,6 +44,8 @@ export function updateInteraction(world: GameWorld) {
     takeWeapon(world, pickup.x, pickup.y, pickup.weapon);
   } else if (target.kind === 'shop' && target.item) {
     tryBuyShopItem(world, target.item);
+  } else if (target.kind === 'portal') {
+    nextFloor(world);
   }
   // Re-resolve: a swap leaves the old gun at the same spot, so the prompt can
   // immediately offer to swap back.
@@ -63,6 +70,24 @@ function findTarget(world: GameWorld): InteractTarget | null {
       pickup,
     };
     bestDist = d;
+  }
+
+  if (
+    world.mode === 'dungeon' &&
+    world.roomIndex === PORTAL_ROOM &&
+    portalUnlocked(world)
+  ) {
+    const d = dist(PORTAL_X, PORTAL_Y, player.x, player.y);
+    if (d <= PORTAL_RADIUS + player.radius && d < bestDist) {
+      best = {
+        kind: 'portal',
+        action: 'enter',
+        label: `传送至第 ${world.floor + 1} 层`,
+        x: PORTAL_X,
+        y: PORTAL_Y,
+      };
+      bestDist = d;
+    }
   }
 
   if (world.mode === 'dungeon' && world.shopRoom === world.roomIndex) {
