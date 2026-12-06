@@ -7,6 +7,7 @@ import {
   EFFECT_COPY_DELAY,
   effectChanceAtLevel,
   moduleEffectProc,
+  moduleEffectRadius,
 } from '../modules';
 import { WEAPON_EFFECT_DAMAGE, WEAPON_EFFECT_RADIUS } from '../weapons';
 import { damageEnemy } from './damage';
@@ -22,7 +23,8 @@ import { spawnBurst } from './fx';
  * and on every Nth proc copies that effect once more while raising the level
  * by one. The copy is queued a beat later, otherwise both bursts would land in
  * the same frame and read as one. The flashbang module keeps the same burst
- * but also dazes every enemy it touches (see systems/flashbang.ts).
+ * but also dazes every enemy it touches (see systems/flashbang.ts), while the
+ * radius module widens that same burst.
  */
 export function maybeTriggerWeaponEffect(
   world: GameWorld,
@@ -71,7 +73,8 @@ export function updateEffectCopies(world: GameWorld, dt: number) {
 
 /** One burst of the weapon's default effect at the impact point. */
 function burst(world: GameWorld, color: string, x: number, y: number) {
-  const radius = WEAPON_EFFECT_RADIUS;
+  const radius =
+    WEAPON_EFFECT_RADIUS + moduleEffectRadius(world.player.modules);
   world.shockwaves.push({
     x,
     y,

@@ -20,6 +20,8 @@ export interface ModuleSpec {
   critDamage: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
+  /** Added radius for the weapon-effect burst, in world px. */
+  effectRadius?: number;
   /** Circular burst triggered by every crit that lands. */
   aoe?: {
     /** Damage radius in world px. */
@@ -104,6 +106,10 @@ export interface ModuleSpec {
 
 /** Fixed scope reach, shared by the spec and its description. */
 export const SCOPE_RANGE_BONUS = 80;
+
+/** Radius module: extra reach for every weapon-effect burst. */
+export const EFFECT_RADIUS_BONUS = 80;
+export const EFFECT_RADIUS_COLOR = '#7ee0b8';
 
 /**
  * Execute module: a hit finishes a minion left below this many hits' worth of
@@ -290,6 +296,16 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       bossHitMultiplier: EXECUTE_BOSS_HIT_MULTIPLIER,
     },
   },
+  radius: {
+    id: 'radius',
+    name: '范围模块',
+    tag: 'BLAST',
+    color: EFFECT_RADIUS_COLOR,
+    description: `特效等级 +1；武器特效的范围半径 +${EFFECT_RADIUS_BONUS}px（80→${80 + EFFECT_RADIUS_BONUS}px），范围伤害不变`,
+    critDamage: 0,
+    effectLevel: 1,
+    effectRadius: EFFECT_RADIUS_BONUS,
+  },
   flashbang: {
     id: 'flashbang',
     name: '闪光弹模块',
@@ -317,6 +333,7 @@ export const ALL_MODULES: ModuleId[] = [
   'aoe',
   'effect',
   'flashbang',
+  'radius',
 ];
 
 /** The dungeon and boss room carry no modules; the test room picks any. */
@@ -442,6 +459,14 @@ export function moduleEffectProc(modules: readonly ModuleId[]) {
 /** Flashbang rules from the selected modules, or null. */
 export function moduleFlashbang(modules: readonly ModuleId[]) {
   return findModule(modules, (spec) => spec.flashbang);
+}
+
+/** Extra weapon-effect burst radius from the selected modules. */
+export function moduleEffectRadius(modules: readonly ModuleId[]): number {
+  return modules.reduce(
+    (sum, id) => sum + (MODULES[id].effectRadius ?? 0),
+    0,
+  );
 }
 
 /**
