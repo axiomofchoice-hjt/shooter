@@ -8,6 +8,7 @@ import { START_ROOM, isCurrentOrAdjacent } from '../core/dungeon';
 import { TAU, clamp, withAlpha } from '../core/math';
 import { SWEEP_ARC_HALF } from '../core/config';
 import type { GameWorld } from '../core/world';
+import { FLASHBANG_COLOR } from '../modules';
 import { enemyLaserEnd } from '../systems/enemies';
 import { enemyAttackPoint } from '../systems/turrets';
 
@@ -542,6 +543,32 @@ function drawEnemyStatus(world: GameWorld, enemy: Enemy) {
     ctx.beginPath();
     ctx.arc(enemy.x, enemy.y, enemy.radius + 34 + pulse * 10, 0, TAU);
     ctx.stroke();
+    ctx.restore();
+  }
+
+  if (enemy.stunTime > 0) {
+    // Flashbang daze: a bright ring plus three circling sparks, so a frozen
+    // enemy reads even in a crowded room.
+    const pulse = 0.5 + Math.sin(world.ambientTime * 22) * 0.32;
+    ctx.save();
+    ctx.strokeStyle = withAlpha(FLASHBANG_COLOR, 0.85);
+    ctx.lineWidth = 2 / world.zoom;
+    ctx.beginPath();
+    ctx.arc(enemy.x, enemy.y, enemy.radius + 7 + pulse * 3, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = withAlpha('#ffffff', 0.9);
+    for (let i = 0; i < 3; i++) {
+      const angle = world.ambientTime * 5 + (i * TAU) / 3;
+      ctx.beginPath();
+      ctx.arc(
+        enemy.x + Math.cos(angle) * (enemy.radius + 11),
+        enemy.y + Math.sin(angle) * (enemy.radius + 11),
+        2.2 / world.zoom,
+        0,
+        TAU,
+      );
+      ctx.fill();
+    }
     ctx.restore();
   }
 

@@ -71,6 +71,18 @@ export interface ModuleSpec {
     /** Procs between one copied effect and one effect level. */
     every: number;
   };
+  /**
+   * Flashbang module: a weapon-effect burst leaves every enemy it touches
+   * briefly dazed. Each enemy runs its own immunity clock.
+   */
+  flashbang?: {
+    /** Seconds a non-boss enemy is dazed. */
+    stun: number;
+    /** Seconds the boss is dazed; it is far too heavy for the full flash. */
+    bossStun: number;
+    /** Seconds of immunity left after the daze ends, per enemy. */
+    immunity: number;
+  };
   /** Every Nth firing carries one fire-ring bullet. */
   ember?: {
     /** Firings between fire-ring bullets. */
@@ -120,6 +132,16 @@ export const EFFECT_COLOR = '#ffb703';
 
 /** Ember ring colour, shared by the module and its rings. */
 export const EMBER_RING_COLOR = '#ff7a3c';
+
+/**
+ * Flashbang module: the weapon-effect burst dazes its targets. A daze freezes
+ * the whole action loop, so it is deliberately short and every enemy carries
+ * its own gap: 1s daze, then 0.5s of immunity. The boss only takes 0.25s.
+ */
+export const FLASHBANG_STUN = 1;
+export const FLASHBANG_BOSS_STUN = 0.25;
+export const FLASHBANG_IMMUNITY = 0.5;
+export const FLASHBANG_COLOR = '#c9f4ff';
 
 /** Ember module: ring size follows the damage of the crit that dropped it. */
 /** Firings between fire-ring bullets. */
@@ -268,6 +290,20 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       bossHitMultiplier: EXECUTE_BOSS_HIT_MULTIPLIER,
     },
   },
+  flashbang: {
+    id: 'flashbang',
+    name: '闪光弹模块',
+    tag: 'FLASH',
+    color: FLASHBANG_COLOR,
+    description: `特效等级 +1；武器特效命中时震慑敌人 ${FLASHBANG_STUN} 秒（BOSS ${FLASHBANG_BOSS_STUN} 秒），震慑期间不能移动或攻击、所有行动都推迟；每个敌人独立冷却，震慑结束后 ${FLASHBANG_IMMUNITY} 秒内不再吃震慑`,
+    critDamage: 0,
+    effectLevel: 1,
+    flashbang: {
+      stun: FLASHBANG_STUN,
+      bossStun: FLASHBANG_BOSS_STUN,
+      immunity: FLASHBANG_IMMUNITY,
+    },
+  },
 };
 
 export const ALL_MODULES: ModuleId[] = [
@@ -280,6 +316,7 @@ export const ALL_MODULES: ModuleId[] = [
   'ember',
   'aoe',
   'effect',
+  'flashbang',
 ];
 
 /** The dungeon and boss room carry no modules; the test room picks any. */
@@ -318,8 +355,8 @@ export function advanceCritPity(base: number, bank: number, crit: boolean) {
 /**
  * Every module is pure data; helpers below read the selected list instead of
  * a single slot, so the test room can stack passives. Effects that only make
- * sense once (aoe, dodge, missile, execute, ember, pierce, effect) return the
- * first module that declares them; numeric bonuses add up.
+ * sense once (aoe, dodge, missile, execute, ember, pierce, effect, flashbang)
+ * return the first module that declares them; numeric bonuses add up.
  */
 function findModule<T>(
   modules: readonly ModuleId[],
@@ -400,6 +437,11 @@ export function moduleEmber(modules: readonly ModuleId[]) {
 /** Effect-level rules from the selected modules, or null. */
 export function moduleEffectProc(modules: readonly ModuleId[]) {
   return findModule(modules, (spec) => spec.effectProc);
+}
+
+/** Flashbang rules from the selected modules, or null. */
+export function moduleFlashbang(modules: readonly ModuleId[]) {
+  return findModule(modules, (spec) => spec.flashbang);
 }
 
 /**

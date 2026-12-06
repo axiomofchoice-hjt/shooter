@@ -10,6 +10,7 @@ import {
 } from '../modules';
 import { WEAPON_EFFECT_DAMAGE, WEAPON_EFFECT_RADIUS } from '../weapons';
 import { damageEnemy } from './damage';
+import { applyFlashbang } from './flashbang';
 import { spawnBurst } from './fx';
 
 /**
@@ -20,7 +21,8 @@ import { spawnBurst } from './fx';
  * The effect module adds its level on equip, scales the roll by that level,
  * and on every Nth proc copies that effect once more while raising the level
  * by one. The copy is queued a beat later, otherwise both bursts would land in
- * the same frame and read as one.
+ * the same frame and read as one. The flashbang module keeps the same burst
+ * but also dazes every enemy it touches (see systems/flashbang.ts).
  */
 export function maybeTriggerWeaponEffect(
   world: GameWorld,
@@ -95,5 +97,6 @@ function burst(world: GameWorld, color: string, x: number, y: number) {
       undefined,
       true,
     );
+    applyFlashbang(world, other);
   }
 }

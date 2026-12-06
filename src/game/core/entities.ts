@@ -156,6 +156,10 @@ export interface Enemy {
   angle: number;
   attackTimer: number;
   hitFlash: number;
+  /** Flashbang daze left, in seconds; while positive the enemy cannot act. */
+  stunTime: number;
+  /** Seconds until this enemy can be dazed again (also covers the daze). */
+  stunImmune: number;
   /** Seconds until the orbit weapon can hit this enemy again. */
   orbitCooldown: number;
   /** Hive-gun hits landed since the last turret summon. */

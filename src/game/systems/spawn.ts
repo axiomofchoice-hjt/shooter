@@ -60,6 +60,8 @@ export function spawnEnemy(world: GameWorld, kind: EnemyKind, x: number, y: numb
     angle: 0,
     attackTimer: rand(0.8, 2.2),
     hitFlash: 0,
+    stunTime: 0,
+    stunImmune: 0,
     orbitCooldown: 0,
     summonHits: 0,
     age: 0,

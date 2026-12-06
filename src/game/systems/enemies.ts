@@ -53,6 +53,7 @@ import { TURRET } from '../weapons';
 import { updateBossAttack } from './boss';
 import { compactEnemies } from './combat';
 import { damageTurret, playerHit } from './damage';
+import { tickEnemyStun } from './flashbang';
 import { spawnBurst } from './fx';
 import { enemyAttackPoint, findNearestTurret, turretById } from './turrets';
 import type { RoomBounds } from './world';
@@ -65,7 +66,19 @@ export function updateEnemies(world: GameWorld, dt: number) {
     if (enemy.dead) continue;
     enemy.age += dt;
     enemy.hitFlash = Math.max(0, enemy.hitFlash - dt);
+    tickEnemyStun(enemy, dt);
     if (enemy.dummy) continue;
+    if (enemy.stunTime > 0) {
+      // Dazed: no steering, no attack, no contact damage. The action queue,
+      // wind-up and attack cooldowns are simply not advanced, so every action
+      // resumes where it stopped once the flash wears off.
+      enemy.vx = 0;
+      enemy.vy = 0;
+      enemy.desiredX = 0;
+      enemy.desiredY = 0;
+      enemy.desiredSpeed = 0;
+      continue;
+    }
     updateEnemy(world, enemy, bounds, dt);
   }
   separateEnemies(world);
