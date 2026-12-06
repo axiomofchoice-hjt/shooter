@@ -4,7 +4,7 @@ import type { Bullet, Enemy, EnemyBullet } from '../core/entities';
 import { SCORCH_RING_SPACING } from '../core/config';
 import { TAU, angleDelta, clamp, dist, segmentCircleHit } from '../core/math';
 import type { GameWorld } from '../core/world';
-import { moduleCritPierce, moduleEmber } from '../modules';
+import { moduleCritPierce } from '../modules';
 import { TURRET } from '../weapons';
 import {
   damageEnemy,
@@ -12,7 +12,7 @@ import {
   playerHit,
 } from './damage';
 import { spawnBurst } from './fx';
-import { spawnEmberRing, spawnHostileFireRing } from './hazards';
+import { spawnHostileFireRing } from './hazards';
 import { plantMineRing } from './mines';
 import { maybeTriggerWeaponEffect } from './weaponEffect';
 import { registerSummonHit } from './turrets';
@@ -447,7 +447,6 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
         bullet.round,
         bullet.plain,
       );
-      maybeSpawnEmberRing(world, bullet, enemy);
       maybeTriggerWeaponEffect(world, bullet, enemy);
       return true;
     }
@@ -463,7 +462,6 @@ function collideWithEnemies(world: GameWorld, bullet: Bullet) {
       bullet.plain,
       bullet.crit,
     );
-    maybeSpawnEmberRing(world, bullet, enemy);
     maybeTriggerWeaponEffect(world, bullet, enemy);
     if (bullet.minefield) {
       // The ring goes down at the impact point, not on the enemy's centre,
@@ -943,17 +941,4 @@ function resolveRicochetWall(world: GameWorld, bullet: EnemyBullet): boolean {
   bullet.bouncesLeft = (bullet.bouncesLeft ?? 1) - 1;
   spawnBurst(world, bullet.x, bullet.y, bullet.color, 4, 80, 0.2);
   return false;
-}
-
-/**
- * Ember module: the fire-ring bullet of every fifth firing drops its ring on
- * its first hit, sized from that bullet's damage. Only one bullet per firing
- * carries it, and a miss simply wastes the cycle.
- */
-function maybeSpawnEmberRing(world: GameWorld, bullet: Bullet, enemy: Enemy) {
-  if (!bullet.ember) return;
-  bullet.ember = false;
-  const ember = moduleEmber(world.player.modules);
-  if (!ember) return;
-  spawnEmberRing(world, enemy.x, enemy.y, bullet.damage, ember);
 }

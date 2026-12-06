@@ -81,7 +81,6 @@ export function applyLoadout(world: GameWorld, loadout: RunLoadout) {
   if (modulesChanged) {
     // Proc counters, the grown effect level and the crit pity bank belong to
     // the build that was just replaced.
-    player.emberShotCount = 0;
     player.effectProcCount = 0;
     player.effectLevel = baseEffectLevel(modules);
     player.critBank = 0;

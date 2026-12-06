@@ -5,8 +5,6 @@ import {
   advanceCritPity,
   critChanceWithPity,
   critStats,
-  MODULES,
-  moduleAoe,
   moduleExecute,
 } from '../modules';
 import { PLAYER_COLOR } from '../core/config';
@@ -143,50 +141,6 @@ function killBurstCount(enemy: Enemy) {
   return 18;
 }
 
-/**
- * The circular burst carried by one bullet of a firing. The damage is fixed
- * and applied through `plain`, so crit, execute and every other player
- * bonus stay out of it. It also cannot retrigger itself.
- */
-export function triggerAoe(world: GameWorld, enemy: Enemy) {
-  const aoe = moduleAoe(world.player.modules);
-  if (!aoe) return;
-
-  const x = enemy.x;
-  const y = enemy.y;
-  const color = MODULES.aoe.color;
-  const radius = aoe.radius;
-  world.shockwaves.push({
-    x,
-    y,
-    maxRadius: radius * 1.12,
-    life: 0.36,
-    maxLife: 0.36,
-    color,
-  });
-  world.shake = Math.max(world.shake, 3.4);
-  world.sfx.play('blast');
-  spawnBurst(world, x, y, color, 10, 190, 0.4);
-  spawnBurst(world, x, y, '#ffffff', 4, 120, 0.25);
-
-  for (const other of world.enemies) {
-    if (other.dead) continue;
-    if (Math.hypot(other.x - x, other.y - y) > radius + other.radius) {
-      continue;
-    }
-    damageEnemy(
-      world,
-      other,
-      aoe.damage,
-      other.x,
-      other.y,
-      true,
-      undefined,
-      true,
-    );
-  }
-}
-
 export function damageEnemy(
   world: GameWorld,
   enemy: Enemy,
@@ -224,12 +178,8 @@ export function damageEnemy(
   const dealt = crit ? damage * (1 + critInfo.bonus) : damage;
   if (enemy.dummy) {
     damageDummy(world, enemy, dealt, hitX, hitY, quiet, crit);
-    // The dummy never dies, but crit-driven effects still go off on it so the
+    // The dummy never dies, but crits still print their gold numbers so the
     // practice target can show what a build does.
-    if (crit && !plain) {
-      const aoe = moduleAoe(world.player.modules);
-      if (aoe) triggerAoe(world, enemy);
-    }
     return crit;
   }
   enemy.hp -= dealt;
@@ -327,13 +277,6 @@ export function damageEnemy(
       // The last enemy of a combat room drops the room reward where it fell.
       dropRoomReward(world, enemy.x, enemy.y);
     }
-  }
-
-  // Circular-burst module: every crit explodes where it lands. The burst is
-  // plain damage, so it never rolls its own crit and cannot chain.
-  if (crit && !plain) {
-    const aoe = moduleAoe(world.player.modules);
-    if (aoe) triggerAoe(world, enemy);
   }
 
   // Returned so a bullet can react to its own hit; fire-time crit-pierce

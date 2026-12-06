@@ -20,8 +20,6 @@ export interface Player {
   modules: ModuleId[];
   /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
   dodgeShotWindow: number;
-  /** Firings since the ember module last marked a fire-ring bullet. */
-  emberShotCount: number;
   /** Effect level: base 1 + effect-type module bonuses + copied-effect levels. */
   effectLevel: number;
   /** Original weapon-effect procs since the last copied effect (0..N-1). */
@@ -231,8 +229,6 @@ export interface Bullet {
   plain?: boolean;
   /** Chance for this weapon's hit proc; 0 or absent means it never procs. */
   effectChance?: number;
-  /** Ember module: this bullet drops a burning ring on its first hit. */
-  ember?: boolean;
   /**
    * Salvage bolt: the gun cannot fire again until this shot is back at the
    * player. It flies out to its lock (or straight ahead), then turns around and
@@ -612,11 +608,6 @@ export interface FireRing {
   color: string;
   /** True for enemy fire: ticks damage the player and sentries, not enemies. */
   hostile?: boolean;
-  /**
-   * True for the ember module's ring: its burn is fixed damage that never
-   * crits, executes or triggers other modules, so rings cannot chain.
-   */
-  plain?: boolean;
 }
 
 // One chain-lightning zap, kept briefly so the bolt can be drawn.

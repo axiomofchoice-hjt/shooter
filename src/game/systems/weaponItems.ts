@@ -395,8 +395,7 @@ function tickFireRing(world: GameWorld, ring: FireRing) {
       continue;
     }
     // Quiet damage: a burn tick on every enemy in every ring at 2 Hz would
-    // drown the mix in hit sounds. Ember rings are plain, so their burn never
-    // crits and cannot retrigger the module that dropped them.
+    // drown the mix in hit sounds.
     damageEnemy(
       world,
       enemy,
@@ -404,8 +403,6 @@ function tickFireRing(world: GameWorld, ring: FireRing) {
       enemy.x,
       enemy.y,
       true,
-      undefined,
-      ring.plain,
     );
   }
 }

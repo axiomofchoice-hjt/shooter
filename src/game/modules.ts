@@ -22,13 +22,7 @@ export interface ModuleSpec {
   rangeBonus?: number;
   /** Added radius for the weapon-effect burst, in world px. */
   effectRadius?: number;
-  /** Circular burst triggered by every crit that lands. */
-  aoe?: {
-    /** Damage radius in world px. */
-    radius: number;
-    /** Fixed damage; the burst never uses player bonuses. */
-    damage: number;
-  };
+
   /** Dodge double-shot window, armed on the next shot after a dodge. */
   doubleShot?: {
     /** Seconds after the dodge during which the first shot doubles. */
@@ -85,23 +79,6 @@ export interface ModuleSpec {
     /** Seconds of immunity left after the daze ends, per enemy. */
     immunity: number;
   };
-  /** Every Nth firing carries one fire-ring bullet. */
-  ember?: {
-    /** Firings between fire-ring bullets. */
-    every: number;
-    /** Smallest ring radius, in world px. */
-    radiusMin: number;
-    /** Radius added per point of damage dealt by the carrier bullet. */
-    radiusPerDamage: number;
-    /** Largest ring radius, in world px. */
-    radiusMax: number;
-    /** Seconds the ring keeps burning. */
-    life: number;
-    /** Seconds between burn ticks. */
-    tickInterval: number;
-    /** Fixed damage per tick, applied without any player bonus. */
-    tickDamage: number;
-  };
 }
 
 /** Fixed scope reach, shared by the spec and its description. */
@@ -119,10 +96,6 @@ export const EFFECT_RADIUS_COLOR = '#7ee0b8';
 export const EXECUTE_HIT_MULTIPLIER = 3;
 export const EXECUTE_BOSS_HIT_MULTIPLIER = 6;
 
-/** Circular-burst module: damage radius and fixed damage. */
-export const AOE_RADIUS = 80;
-export const AOE_DAMAGE = 4;
-
 /** Crit-pierce module: crit bullets keep flying and reflect off walls. */
 export const CRIT_PIERCE_COLOR = '#c7ff5c';
 export const CRIT_PIERCE_BOUNCES = 2;
@@ -136,9 +109,6 @@ export const EFFECT_COPY_EVERY = 4;
 export const EFFECT_COPY_DELAY = 0.2;
 export const EFFECT_COLOR = '#ffb703';
 
-/** Ember ring colour, shared by the module and its rings. */
-export const EMBER_RING_COLOR = '#ff7a3c';
-
 /**
  * Flashbang module: the weapon-effect burst dazes its targets. A daze freezes
  * the whole action loop, so it is deliberately short and every enemy carries
@@ -148,16 +118,6 @@ export const FLASHBANG_STUN = 1;
 export const FLASHBANG_BOSS_STUN = 0.25;
 export const FLASHBANG_IMMUNITY = 0.5;
 export const FLASHBANG_COLOR = '#c9f4ff';
-
-/** Ember module: ring size follows the damage of the crit that dropped it. */
-/** Firings between fire-ring bullets. */
-export const EMBER_EVERY = 5;
-export const EMBER_RADIUS_MIN = 48;
-export const EMBER_RADIUS_PER_DAMAGE = 3;
-export const EMBER_RADIUS_MAX = 140;
-export const EMBER_LIFE = 2.2;
-export const EMBER_TICK_INTERVAL = 0.4;
-export const EMBER_TICK_DAMAGE = 2;
 
 /** Dodge module: window after the dash, burst gap, and the fast-gun cutoff. */
 export const DOUBLE_SHOT_WINDOW = 1;
@@ -242,35 +202,6 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       maxLife: MISSILE_MAX_LIFE,
     },
   },
-  ember: {
-    id: 'ember',
-    name: '火圈模块',
-    tag: 'EMBER',
-    color: EMBER_RING_COLOR,
-    description: `每 ${EMBER_EVERY} 次开火，随机让一颗子弹成为火圈子弹；命中时在命中处留下火圈，半径随该子弹伤害提升（${EMBER_RADIUS_MIN}~${EMBER_RADIUS_MAX}px）；持续 ${EMBER_LIFE} 秒，每 ${EMBER_TICK_INTERVAL} 秒灼烧 ${EMBER_TICK_DAMAGE} 点（不吃任何加成）`,
-    critDamage: 0,
-    ember: {
-      every: EMBER_EVERY,
-      radiusMin: EMBER_RADIUS_MIN,
-      radiusPerDamage: EMBER_RADIUS_PER_DAMAGE,
-      radiusMax: EMBER_RADIUS_MAX,
-      life: EMBER_LIFE,
-      tickInterval: EMBER_TICK_INTERVAL,
-      tickDamage: EMBER_TICK_DAMAGE,
-    },
-  },
-  aoe: {
-    id: 'aoe',
-    name: '爆裂模块',
-    tag: 'AOE',
-    color: '#ffb454',
-    description: `暴击命中时在命中处触发半径 ${AOE_RADIUS} 的圆形范围伤害，固定 ${AOE_DAMAGE} 点，不吃任何加成`,
-    critDamage: 0,
-    aoe: {
-      radius: AOE_RADIUS,
-      damage: AOE_DAMAGE,
-    },
-  },
   effect: {
     id: 'effect',
     name: '双重打击模块',
@@ -329,8 +260,6 @@ export const ALL_MODULES: ModuleId[] = [
   'execute',
   'dodge',
   'missile',
-  'ember',
-  'aoe',
   'effect',
   'flashbang',
   'radius',
@@ -372,7 +301,7 @@ export function advanceCritPity(base: number, bank: number, crit: boolean) {
 /**
  * Every module is pure data; helpers below read the selected list instead of
  * a single slot, so the test room can stack passives. Effects that only make
- * sense once (aoe, dodge, missile, execute, ember, pierce, effect, flashbang)
+ * sense once (dodge, missile, execute, pierce, effect, flashbang, radius)
  * return the first module that declares them; numeric bonuses add up.
  */
 function findModule<T>(
@@ -421,11 +350,6 @@ export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean 
   );
 }
 
-/** Circular-burst rules from the selected modules, or null. */
-export function moduleAoe(modules: readonly ModuleId[]) {
-  return findModule(modules, (spec) => spec.aoe);
-}
-
 /** Dodge double-shot rules from the selected modules, or null. */
 export function moduleDoubleShot(modules: readonly ModuleId[]) {
   return findModule(modules, (spec) => spec.doubleShot);
@@ -444,11 +368,6 @@ export function moduleExecute(modules: readonly ModuleId[]) {
 /** Crit-pierce rules from the selected modules, or null. */
 export function moduleCritPierce(modules: readonly ModuleId[]) {
   return findModule(modules, (spec) => spec.critPierce);
-}
-
-/** Ember-ring rules from the selected modules, or null. */
-export function moduleEmber(modules: readonly ModuleId[]) {
-  return findModule(modules, (spec) => spec.ember);
 }
 
 /** Effect-level rules from the selected modules, or null. */

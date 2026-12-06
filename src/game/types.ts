@@ -53,8 +53,6 @@ export type ModuleId =
   | 'execute'
   | 'dodge'
   | 'missile'
-  | 'ember'
-  | 'aoe'
   | 'effect'
   | 'flashbang'
   | 'radius';

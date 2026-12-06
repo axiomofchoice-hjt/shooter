@@ -70,7 +70,6 @@ function createPlayer(world: GameWorld): Player {
     armor: armor.id,
     modules: [...world.modules],
     dodgeShotWindow: 0,
-    emberShotCount: 0,
     effectLevel: baseEffectLevel(world.modules),
     effectProcCount: 0,
     critBank: 0,

@@ -17,7 +17,6 @@ import {
 import { armCritPierce, knockbackResistance } from './combat';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
-import { advanceEmberShot } from './emberModule';
 import { flameTick } from './flamer';
 import { launchBomber, spawnStormDart } from './weaponItems';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
@@ -104,10 +103,9 @@ export function firePlayerBullet(
 
 /**
  * Close one firing: stamp every bullet it added with the gun's round and
- * effect chance, roll its crit once, arm crit-pierce, then run the per-firing
- * module (ember carrier). Both the main hand and the off-hand
- * drone go through here, so a shot rolls its crit and modules identically
- * wherever it came from.
+ * effect chance, roll its crit once and arm crit-pierce. Both the main hand
+ * and the off-hand drone go through here, so a shot rolls its crit and modules
+ * identically wherever it came from.
  *
  * Grinding darts and concussion shells skip the pre-roll: their contact is a
  * tick or an explosion resolved by their own damage path, so they keep their
@@ -143,7 +141,6 @@ export function finishFiring(
       armCritPierce(world, bullet);
     }
   }
-  advanceEmberShot(world, bulletStart);
 }
 
 /**
