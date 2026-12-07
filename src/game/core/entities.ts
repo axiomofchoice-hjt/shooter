@@ -256,7 +256,7 @@ export interface Bullet {
   };
   /**
    * Crit-pierce module: this bullet rolled a crit at fire, so enemy contacts
-   * no longer consume it and it keeps the two wall bounces granted at fire.
+   * no longer consume it and it keeps the wall bounce granted at fire.
    */
   critPierce?: boolean;
   /** Mother shot: bursts into children on the first enemy or wall it hits. */

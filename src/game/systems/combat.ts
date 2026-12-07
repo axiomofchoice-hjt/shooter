@@ -524,7 +524,7 @@ function canPierceOnCrit(bullet: Bullet): boolean {
 
 /**
  * Crit-pierce module: a bullet that rolled a crit when it was fired is armed
- * immediately. Its two wall bounces are therefore available even if it never
+ * immediately. Its wall bounce is therefore available even if it never
  * touches an enemy. Guns with their own bounce rule (the ricochet ring) keep
  * their own count. Projectiles with their own contact resolution — blasts,
  * splits, mines, salvage returns, homing missiles — stay on their own rules.
@@ -540,7 +540,7 @@ export function armCritPierce(world: GameWorld, bullet: Bullet) {
 /**
  * Fallback for bullets that did not get their crit rolled at fire (split
  * children and other mid-flight spawns): the first crit hit converts them and
- * grants the two wall bounces.
+ * grants the wall bounce.
  */
 function maybeBecomeCritPierce(
   world: GameWorld,

@@ -98,7 +98,7 @@ export const EXECUTE_BOSS_HIT_MULTIPLIER = 6;
 
 /** Crit-pierce module: crit bullets keep flying and reflect off walls. */
 export const CRIT_PIERCE_COLOR = '#c7ff5c';
-export const CRIT_PIERCE_BOUNCES = 2;
+export const CRIT_PIERCE_BOUNCES = 1;
 
 /** Effect module: procs between a copied weapon effect and one effect level. */
 export const EFFECT_COPY_EVERY = 4;
