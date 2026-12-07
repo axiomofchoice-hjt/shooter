@@ -309,8 +309,11 @@ export function spawnWeaponRounds(
       weapon.pellets > 1
         ? (i / (weapon.pellets - 1) - 0.5) * weapon.spread
         : 0;
-    const jitter =
-      weapon.pellets > 1 ? weapon.spread * 0.08 : weapon.spread / 2;
+    const jitter = weapon.uniformSpread
+      ? 0
+      : weapon.pellets > 1
+        ? weapon.spread * 0.08
+        : weapon.spread / 2;
     const angle = weapon.ring
       ? origin.angle + (i / weapon.pellets) * TAU
       : origin.angle + fan + rand(-jitter, jitter);

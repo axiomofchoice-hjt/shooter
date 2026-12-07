@@ -71,6 +71,11 @@ export interface WeaponSpec {
   life: number;
   pellets: number;
   spread: number;
+  /**
+   * Even spread: pellets sit at fixed, equal angles across `spread` with no
+   * random jitter, so the fan is identical on every shot.
+   */
+  uniformSpread?: boolean;
   pierce: number;
   /**
    * Homing weapons lock a target at launch and steer toward it. `range` is the
@@ -423,6 +428,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     life: 0.72,
     pellets: 5,
     spread: 0.62,
+    uniformSpread: true,
     pierce: 0,
     droneStandoff: 190,
   },
