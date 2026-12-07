@@ -1,7 +1,7 @@
-/** Room-clear rewards and pickup collection. */
+/** Room-clear rewards, kill gold and pickup collection. */
 
-import { ROOM_REWARD } from '../core/config';
-import type { Pickup, PickupKind } from '../core/entities';
+import { GOLD_DROP, ROOM_REWARD } from '../core/config';
+import type { Pickup } from '../core/entities';
 import { clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { WeaponId } from '../types';
@@ -12,13 +12,16 @@ import { emitHud } from './hud';
 import { roomBounds } from './world';
 
 // ------------------------------------------------------------- room reward
+type RoomRewardKind = 'weapon' | 'medkit' | 'none';
+
 /**
- * Drops the one reward for finishing a combat room: a new gun, a medkit or a
- * pile of coins. Called at the death spot of the room's last enemy, so the
- * loot lies where the fight ended.
+ * Drops the reward for finishing a combat room: a new gun, a medkit or
+ * nothing. Called at the death spot of the room's last enemy, so the loot lies
+ * where the fight ended.
  */
 export function dropRoomReward(world: GameWorld, x: number, y: number) {
   const kind = rollRewardKind();
+  if (kind === 'none') return;
   const bounds = roomBounds(world);
   const pickup: Pickup = {
     kind,
@@ -27,13 +30,6 @@ export function dropRoomReward(world: GameWorld, x: number, y: number) {
     age: 0,
   };
   if (kind === 'weapon') pickup.weapon = rollRewardWeapon();
-  if (kind === 'gold') {
-    pickup.amount = Math.round(
-      ROOM_REWARD.goldBase +
-        world.floor * ROOM_REWARD.goldPerFloor +
-        rand(0, ROOM_REWARD.goldSpread),
-    );
-  }
   world.pickups.push(pickup);
   // A soft burst marks the spot so the reward is noticed after the last kill.
   spawnBurst(world, pickup.x, pickup.y, pickupColor(pickup), 14, 130, 0.5);
@@ -48,13 +44,34 @@ function rollRewardWeapon(): WeaponId {
   return ALL_WEAPONS[Math.floor(Math.random() * ALL_WEAPONS.length)];
 }
 
-function rollRewardKind(): PickupKind {
+function rollRewardKind(): RoomRewardKind {
   const roll = Math.random();
   if (roll < ROOM_REWARD.weaponChance) return 'weapon';
   if (roll < ROOM_REWARD.weaponChance + ROOM_REWARD.medkitChance) {
     return 'medkit';
   }
-  return 'gold';
+  return 'none';
+}
+
+/**
+ * Rolls the independent coin drop every dungeon kill gets, including the one
+ * that clears the room. Test-room and boss-room kills never pay out.
+ */
+export function maybeDropKillGold(world: GameWorld, x: number, y: number) {
+  if (world.mode !== 'dungeon') return;
+  if (Math.random() >= GOLD_DROP.chance) return;
+  const amount =
+    GOLD_DROP.min +
+    Math.floor(rand(0, GOLD_DROP.max - GOLD_DROP.min + 1));
+  const pickup: Pickup = {
+    kind: 'gold',
+    x: x + rand(-9, 9),
+    y: y + rand(-9, 9),
+    age: 0,
+    amount,
+  };
+  world.pickups.push(pickup);
+  spawnBurst(world, pickup.x, pickup.y, '#ffd166', 7, 100, 0.35);
 }
 
 /** Accent colour of a pickup, shared by the drop burst and the renderer. */
@@ -71,15 +88,41 @@ export function updatePickups(world: GameWorld, dt: number) {
   for (let i = world.pickups.length - 1; i >= 0; i--) {
     const pickup = world.pickups[i];
     pickup.age += dt;
-    // Guns wait for the fire key (now an interact key) to be pressed; coins
-    // and medkits are still collected on touch.
+    // Guns wait for the fire key (now an interact key) to be pressed.
     if (pickup.kind === 'weapon') continue;
+    if (pickup.kind === 'gold') {
+      // Coins rest for a moment, then fly to the player on their own.
+      if (pickup.age < GOLD_DROP.delay) continue;
+      updateFlyingGold(world, pickup, dt, i);
+      continue;
+    }
+    // Medkits are still collected on touch.
     const reach = ROOM_REWARD.radius + world.player.radius;
     if (dist(pickup.x, pickup.y, world.player.x, world.player.y) < reach) {
-      collectPickup(world, pickup);
+      collectMedkit(world, pickup);
       world.pickups.splice(i, 1);
     }
   }
+}
+
+function updateFlyingGold(
+  world: GameWorld,
+  pickup: Pickup,
+  dt: number,
+  index: number,
+) {
+  const dx = world.player.x - pickup.x;
+  const dy = world.player.y - pickup.y;
+  const distance = Math.hypot(dx, dy);
+  const reach = ROOM_REWARD.radius + world.player.radius;
+  if (distance <= reach) {
+    collectGold(world, pickup);
+    world.pickups.splice(index, 1);
+    return;
+  }
+  const step = Math.min(distance, GOLD_DROP.speed * dt);
+  pickup.x += (dx / distance) * step;
+  pickup.y += (dy / distance) * step;
 }
 
 /**
@@ -99,14 +142,6 @@ export function dropWeaponPickup(
     y,
     age: 0,
   });
-}
-
-function collectPickup(world: GameWorld, pickup: Pickup) {
-  if (pickup.kind === 'gold') {
-    collectGold(world, pickup);
-    return;
-  }
-  collectMedkit(world, pickup);
 }
 
 function collectMedkit(world: GameWorld, pickup: Pickup) {

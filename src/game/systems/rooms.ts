@@ -459,14 +459,15 @@ export function clearCurrentRoom(world: GameWorld) {
     ...world.telegraphs.map((telegraph) => telegraph.kind),
     ...world.spawnQueue,
   ];
-  const rewardsBefore = world.pickups.length;
   // Empty the queue first: otherwise the last kill would not count as a room
   // clear and the reward drop (and gate opening) would have to wait for the
   // rest of the encounter to spawn.
   world.spawnQueue = [];
   world.telegraphs = [];
+  let killedAny = false;
   for (const enemy of world.enemies) {
     if (enemy.dead || enemy.dummy) continue;
+    killedAny = true;
     damageEnemy(
       world,
       enemy,
@@ -479,10 +480,11 @@ export function clearCurrentRoom(world: GameWorld) {
     );
   }
   if (!clearingCombatRoom) return;
-  // Nothing alive produced the room reward: settle the encounter with one
+  // No live enemy produced the room reward: settle the encounter with one
   // random queued enemy as the final kill, so the reward drops where it would
-  // have fallen naturally.
-  if (world.pickups.length === rewardsBefore && pending.length > 0) {
+  // have fallen naturally. A room reward that rolls "nothing" still counts as
+  // the last kill's reward and must not spawn a second one.
+  if (!killedAny && pending.length > 0) {
     const kind = pending[Math.floor(Math.random() * pending.length)];
     const point = pickSpawnPoint(world);
     spawnEnemy(world, kind, point.x, point.y);

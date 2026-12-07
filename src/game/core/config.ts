@@ -11,21 +11,31 @@ export const PORTAL_RADIUS = 46;
 export const CLEAR_HEAL = 12;
 export const FLOOR_HEAL = 18;
 
-// Room-clear reward: the enemy that ends a combat room drops exactly one
-// pickup — a new gun, a medkit or a handful of coins. Ordinary kills no longer
-// drop anything, so this is the only loot in the dungeon.
+// Room-clear reward: the enemy that ends a combat room drops at most one
+// pickup — a new gun or a medkit. The rest of the table leaves no reward.
 export const ROOM_REWARD = {
   /** Relative odds of each reward. */
   weaponChance: 0.32,
   medkitChance: 0.34,
   /** HP restored by a medkit drop. */
   medkitHeal: 25,
-  /** Coins = goldBase + floor * goldPerFloor + rand(0, goldSpread), rounded. */
-  goldBase: 8,
-  goldPerFloor: 3,
-  goldSpread: 6,
   /** Pickup radius, in world px. */
   radius: 40,
+} as const;
+
+// Every dungeon enemy can leave a small pile of coins. The pile rests where it
+// fell for a couple of seconds, then flies to the player and is collected on
+// arrival, so coins need no pickup key and cannot be walked past.
+export const GOLD_DROP = {
+  /** Chance that a kill leaves a coin pile. */
+  chance: 0.3,
+  /** Coins per pile, inclusive. */
+  min: 1,
+  max: 2,
+  /** Seconds the pile rests before it starts moving. */
+  delay: 2.5,
+  /** Flight speed toward the player, in world px. */
+  speed: 950,
 } as const;
 
 export const SHOP = {

@@ -168,7 +168,7 @@ export class GameWorld {
   killFlash = 0;
 
   score = 0;
-  /** Coins banked this run; room rewards are the only source for now. */
+  /** Coins banked this run; dungeon kills are the source. */
   gold = 0;
   /** Special room turned into this floor's shop (null outside a dungeon). */
   shopRoom: number | null = null;

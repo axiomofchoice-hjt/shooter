@@ -16,7 +16,7 @@ import { spawnBurst } from './fx';
 import { clearFunnels } from './funnels';
 import { emitHud } from './hud';
 import { resetInputState } from './input';
-import { dropRoomReward } from './pickups';
+import { dropRoomReward, maybeDropKillGold } from './pickups';
 import { WEAPONS } from '../weapons';
 import { countCleared } from './world';
 
@@ -277,6 +277,8 @@ export function damageEnemy(
       // The last enemy of a combat room drops the room reward where it fell.
       dropRoomReward(world, enemy.x, enemy.y);
     }
+    // Every dungeon kill also rolls its own small coin drop.
+    maybeDropKillGold(world, enemy.x, enemy.y);
   }
 
   // Returned so a bullet can react to its own hit; fire-time crit-pierce

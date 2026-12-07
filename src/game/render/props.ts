@@ -1,6 +1,6 @@
 /** Portal, pickups, range rings, bomber shadows and fire rings. */
 
-import { PORTAL_RADIUS } from '../core/config';
+import { GOLD_DROP, PORTAL_RADIUS } from '../core/config';
 import { PORTAL_ROOM, PORTAL_X, PORTAL_Y, isCurrentOrAdjacent, roomAtPoint } from '../core/dungeon';
 import { ENEMY_DEFS } from '../core/enemyDefs';
 import { TAU, clamp, withAlpha } from '../core/math';
@@ -398,10 +398,12 @@ export function drawPickups(world: GameWorld) {
       continue;
     }
     const color = pickupColor(pickup);
-    const bob = Math.sin(pickup.age * 3.2) * 4;
+    const flying = pickup.kind === 'gold' && pickup.age >= GOLD_DROP.delay;
+    const bob = flying ? 0 : Math.sin(pickup.age * 3.2) * 4;
     const pulse = 0.7 + Math.sin(pickup.age * 5) * 0.2;
     ctx.save();
     ctx.translate(pickup.x, pickup.y + bob);
+    if (flying) drawGoldTrail(world, pickup, color);
     ctx.strokeStyle = withAlpha(color, 0.38);
     ctx.lineWidth = 2 / world.zoom;
     ctx.beginPath();
@@ -427,6 +429,31 @@ export function drawMedkitIcon(world: GameWorld, color: string) {
   ctx.fillStyle = color;
   ctx.fillRect(-2.5, -8, 5, 16);
   ctx.fillRect(-8, -2.5, 16, 5);
+}
+
+/** Short fading streak behind a coin that is flying into the player. */
+function drawGoldTrail(world: GameWorld, pickup: Pickup, color: string) {
+  const ctx = world.ctx;
+  const angle = Math.atan2(
+    world.player.y - pickup.y,
+    world.player.x - pickup.x,
+  );
+  const backX = -Math.cos(angle);
+  const backY = -Math.sin(angle);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = withAlpha(color, 0.45);
+  ctx.lineWidth = 3.2 / world.zoom;
+  ctx.beginPath();
+  ctx.moveTo(backX * 8, backY * 8);
+  ctx.lineTo(backX * 27, backY * 27);
+  ctx.stroke();
+  ctx.strokeStyle = withAlpha(color, 0.18);
+  ctx.beginPath();
+  ctx.moveTo(backX * 27, backY * 27);
+  ctx.lineTo(backX * 42, backY * 42);
+  ctx.stroke();
+  ctx.restore();
 }
 
 /** Coins: a tilted disc with a ¥ mark and the amount under it. */

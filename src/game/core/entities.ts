@@ -686,7 +686,7 @@ export interface Floater {
   size: number;
 }
 
-/** What a room-clear reward can be: a medkit, a new gun or a pile of coins. */
+/** What a dropped pickup can be: a medkit, a new gun or a pile of coins. */
 export type PickupKind = 'medkit' | 'weapon' | 'gold';
 
 export interface Pickup {
