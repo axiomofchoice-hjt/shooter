@@ -30,7 +30,7 @@
 | `max-width: 380px` | 主界面标题 40~50px；面板 padding 16px；eyebrow 8px |
 | `max-height: 620px` | 弹层上下 padding 10px；设置页隐藏说明；主界面隐藏 hero 说明与按钮副标题；BOSS 血条上移并缩窄；FIRE 副标题隐藏 |
 | `max-width: 380px` 且 `max-height: 620px` | 标题降到 36~44px |
-| `prefers-reduced-motion: reduce` | 动画 0.01ms，保留最终状态 |
+| `prefers-reduced-motion: reduce` | CSS 动画 0.01ms；Canvas 屏幕震动与全屏闪白关闭，低血量边缘光改为静态 |
 
 ### 宽度 ≤820px
 
@@ -43,7 +43,7 @@
   - 血条 / 护盾 `clamp(82px, 24vw, 168px)`；高度 8 / 6px。
   - 分数 11px，血量 10px，护盾 9px，连杀 8px。
   - 模式徽章最小 70px，数值 17px，状态 7px。
-  - 图标按钮 34px，图标 15px；FPS 11px；地图标签 6px。
+  - 图标按钮 34px（粗指针 / 触屏设备为 44px），图标 15px；FPS 11px；地图标签 6px。
 - 设置页：标题 28~36px，分组说明行隐藏，芯片 34px 高。
 
 ### 宽度 ≤400px

@@ -96,19 +96,25 @@ export function drawOverlayEffects(world: GameWorld, shakeX: number, shakeY: num
   // screen-space layer, so the compositor paints it once instead of the game
   // evaluating a full-screen gradient every frame.
 
-  // Chromatic-ish edge glow while hurt
-  if (world.hurtFlash > 0) {
-    ctx.fillStyle = `rgba(255, 41, 91, ${world.hurtFlash * 0.16})`;
-    ctx.fillRect(0, 0, width, height);
-  }
-  if (world.healFlash > 0) {
-    ctx.fillStyle = `rgba(88, 255, 151, ${world.healFlash * 0.09})`;
-    ctx.fillRect(0, 0, width, height);
+  // Full-screen flashes are the visual-stimulus half of a hit. When the OS
+  // asks for reduced motion, keep the HUD, audio and world-space particles,
+  // but skip the flash itself.
+  if (!world.reducedMotion) {
+    if (world.hurtFlash > 0) {
+      ctx.fillStyle = `rgba(255, 41, 91, ${world.hurtFlash * 0.16})`;
+      ctx.fillRect(0, 0, width, height);
+    }
+    if (world.healFlash > 0) {
+      ctx.fillStyle = `rgba(88, 255, 151, ${world.healFlash * 0.09})`;
+      ctx.fillRect(0, 0, width, height);
+    }
   }
   if (world.player.hp > 0 && world.player.hp < 34 && world.dangerGlow) {
+    // The low-health warning still shows, but stays static instead of pulsing.
     const danger =
-      (1 - world.player.hp / 34) * (0.14 + Math.sin(world.ambientTime * 5) * 0.05);
-    // The gradient is fixed per size; only its opacity pulses.
+      (1 - world.player.hp / 34) *
+      (world.reducedMotion ? 0.12 : 0.14 + Math.sin(world.ambientTime * 5) * 0.05);
+    // The gradient is fixed per size; only its opacity changes.
     ctx.save();
     ctx.globalAlpha = Math.max(0, danger);
     ctx.fillStyle = world.dangerGlow;
@@ -116,13 +122,13 @@ export function drawOverlayEffects(world: GameWorld, shakeX: number, shakeY: num
     ctx.restore();
   }
 
-  if (world.killFlash > 0) {
+  if (!world.reducedMotion && world.killFlash > 0) {
     ctx.fillStyle = `rgba(190, 255, 255, ${world.killFlash * 0.045})`;
     ctx.fillRect(0, 0, width, height);
   }
 
   // Impact frame
-  if (world.shake > 7) {
+  if (!world.reducedMotion && world.shake > 7) {
     ctx.save();
     ctx.translate(width / 2 + shakeX, height / 2 + shakeY);
     ctx.strokeStyle = `rgba(255, 77, 125, ${Math.min(0.4, world.shake / 45)})`;

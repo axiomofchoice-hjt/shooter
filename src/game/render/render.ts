@@ -1,6 +1,7 @@
 /** Frame render orchestration. */
 
 import { rand } from '../core/math';
+import { prefersReducedMotion } from '../core/motion';
 import type { GameWorld } from '../core/world';
 import { drawEnemies } from './enemies';
 import { drawAutoTarget, drawFloaters, drawOverlayEffects, drawParticles } from './fx';
@@ -44,8 +45,12 @@ import {
 export function render(world: GameWorld) {
   const ctx = world.ctx;
   const { width, height, zoom } = world;
-  const shakeX = world.shake > 0 ? rand(-world.shake, world.shake) : 0;
-  const shakeY = world.shake > 0 ? rand(-world.shake, world.shake) : 0;
+  // Read the OS preference once per frame so every pass agrees, and so a
+  // change made while the game is open takes effect without a reload.
+  world.reducedMotion = prefersReducedMotion();
+  const shake = world.reducedMotion ? 0 : world.shake;
+  const shakeX = shake > 0 ? rand(-shake, shake) : 0;
+  const shakeY = shake > 0 ? rand(-shake, shake) : 0;
 
   ctx.setTransform(world.dpr, 0, 0, world.dpr, 0, 0);
   ctx.globalCompositeOperation = 'source-over';

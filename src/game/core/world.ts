@@ -166,6 +166,8 @@ export class GameWorld {
   cameraLeadY = 0;
   zoom = 1;
   shake = 0;
+  /** Mirrors the OS "reduce motion" setting; refreshed once per frame in render. */
+  reducedMotion = false;
   hurtFlash = 0;
   healFlash = 0;
   killFlash = 0;

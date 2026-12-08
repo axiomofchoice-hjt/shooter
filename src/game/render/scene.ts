@@ -32,8 +32,9 @@ export function drawBackdrop(world: GameWorld, width: number, height: number) {
   const halfW = width / (2 * world.zoom);
   const halfH = height / (2 * world.zoom);
   // Screen shake reveals a few pixels of previously painted frame, so shrink
-  // the world rect by the shake before deciding a strip is unnecessary.
-  const pad = Math.ceil(world.shake) + 2;
+  // the world rect by the shake before deciding a strip is unnecessary. With
+  // reduced motion the camera never moves, so there is nothing extra to pad.
+  const pad = Math.ceil(world.reducedMotion ? 0 : world.shake) + 2;
   const viewLeft = world.camera.x - halfW;
   const viewRight = world.camera.x + halfW;
   const viewTop = world.camera.y - halfH;

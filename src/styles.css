@@ -3259,3 +3259,12 @@ kbd.accent,
     transform: rotate(90deg);
   }
 }
+
+/* A fingertip needs a larger target than a mouse: the compact 34–38px HUD
+   buttons stay as they are for pointer devices, but grow to 44px on touch. */
+@media (pointer: coarse) {
+  .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+}
