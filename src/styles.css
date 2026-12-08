@@ -393,7 +393,7 @@ svg {
 .weapon-switch.is-static {
   cursor: default;
   opacity: 0.92;
-  /* 只显示当前武器，点按交给 FIRE 左侧的「换枪」按钮 */
+  /* 只显示当前武器，点按交给右侧「换枪」按钮 */
   pointer-events: none;
 }
 
@@ -2245,9 +2245,9 @@ kbd.accent,
 }
 
 .ability-switch {
-  /* 换枪：FIRE 左侧（正上方让给主动模块） */
-  left: calc(-1 * (var(--ability-size) + var(--fire-size) * 0.16));
-  bottom: calc(var(--fire-size) * 0.16);
+  /* 换枪：FIRE 右上方，贴近但不压住开火按钮 */
+  left: calc(100% - var(--fire-size) * 0.14);
+  bottom: calc(var(--fire-size) * 0.88);
   color: var(--weapon-color, #c8fbff);
   border: 1px solid color-mix(in srgb, var(--weapon-color, #5ff6ff) 56%, transparent);
   background: radial-gradient(

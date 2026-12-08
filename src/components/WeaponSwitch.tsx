@@ -24,7 +24,7 @@ export function WeaponSwitch({ weapon, onCycle, readOnly = false }: WeaponSwitch
       >
         <span className="weapon-switch-tag">武器 · {spec.tag}</span>
         <strong>{spec.name}</strong>
-        <span className="weapon-switch-hint">左侧按钮换枪</span>
+        <span className="weapon-switch-hint">右侧按钮换枪</span>
       </div>
     );
   }

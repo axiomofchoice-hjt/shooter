@@ -68,7 +68,7 @@ padding: 14px + safe-top, 18px + safe-right, 0, 18px + safe-left;
 | 武器面板 | 左侧中部，距左 14px | 最小 84px |
 | 摇杆 | 左 16.7%，底 19.5%（中心锚点） | `min(24.6vh, 23vw)` |
 | FIRE | 右 26.1%，底 23.4%（中心锚点） | 与摇杆同尺寸 |
-| 换枪 | FIRE 左侧 | FIRE 的 65% |
+| 换枪 | FIRE 右上 | FIRE 的 65% |
 | 主动模块 | FIRE 正上方 | FIRE 的 65% |
 | 闪避 | FIRE 右侧 | FIRE 的 68% |
 

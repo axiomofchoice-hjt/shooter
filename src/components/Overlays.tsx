@@ -239,7 +239,7 @@ export function StartScreen({
               </div>
               <div className="control-row">
                 <span>换武器</span>
-                <span className="virtual-key">左侧按钮</span>
+                <span className="virtual-key">右上按钮</span>
                 <em>点按切换</em>
               </div>
               <div className="control-row">
