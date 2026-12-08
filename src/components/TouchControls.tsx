@@ -141,7 +141,6 @@ export function TouchControls({
             event.currentTarget.setPointerCapture(event.pointerId);
             setFireActive(true);
             onFire(true);
-            if ('vibrate' in navigator) navigator.vibrate(8);
           }}
           onPointerUp={(event) => endFire(event.pointerId)}
           onPointerCancel={(event) => endFire(event.pointerId)}
@@ -167,7 +166,6 @@ export function TouchControls({
           onPointerDown={(event) => {
             event.preventDefault();
             onCycleWeapon();
-            if ('vibrate' in navigator) navigator.vibrate(9);
           }}
           onContextMenu={(event) => event.preventDefault()}
         >
@@ -188,7 +186,6 @@ export function TouchControls({
             event.preventDefault();
             if (dodgeCooldown > 0) return;
             onDodge();
-            if ('vibrate' in navigator) navigator.vibrate(9);
           }}
           onContextMenu={(event) => event.preventDefault()}
         >
