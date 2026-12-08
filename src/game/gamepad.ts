@@ -4,6 +4,8 @@ export const PAD_BUTTON = {
   back: 1,
   fire: 2,
   testRoom: 3,
+  /** Y: the active module during a run; test room / loadout in menus. */
+  activeModule: 3,
   weaponPrev: 4,
   weaponNext: 5,
   pause: 9,

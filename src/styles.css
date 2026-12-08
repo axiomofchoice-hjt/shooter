@@ -303,6 +303,27 @@ svg {
   color: rgba(255, 209, 102, 0.72);
 }
 
+/* Active module row: the remaining uses stay readable at a glance, and a
+   spent module keeps its row with a dimmed 0 instead of disappearing. */
+.active-row .active-count {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 255, 155, 0.42);
+  color: #b6ffcb;
+  background: rgba(10, 32, 20, 0.72);
+}
+
+.active-row .active-count.is-spent {
+  border-color: rgba(151, 209, 222, 0.24);
+  color: rgba(151, 209, 222, 0.5);
+  background: transparent;
+}
+
 .score-row strong {
   font-family: var(--mono);
   font-size: 13px;
@@ -366,7 +387,7 @@ svg {
 .weapon-switch.is-static {
   cursor: default;
   opacity: 0.92;
-  /* 只显示当前武器，点按交给右侧「换枪」按钮 */
+  /* 只显示当前武器，点按交给 FIRE 左侧的「换枪」按钮 */
   pointer-events: none;
 }
 
@@ -1917,7 +1938,7 @@ kbd.accent,
   pointer-events: none;
   user-select: none;
   /* 控件尺寸集中在这里，按屏幕高度缩放并受宽度限制，竖屏 / 小屏也不会挤出界 */
-  /* FIRE 的位置仍按参考图的百分比；换枪和闪避锚定在 .fire-zone 上，
+  /* FIRE 的位置仍按参考图的百分比；换枪、主动模块和闪避锚定在 .fire-zone 上，
      跟着 FIRE 一起缩放，保持贴近开火按钮 */
   --joy-size: min(24.6vh, 23vw);
   /* 视觉圆盘是 pad 的 84%（.joystick-base inset 8%），半径 0.42 × --joy-size；
@@ -2218,9 +2239,9 @@ kbd.accent,
 }
 
 .ability-switch {
-  /* 换枪：FIRE 右上方，贴近但不压住开火按钮 */
-  left: calc(100% - var(--fire-size) * 0.14);
-  bottom: calc(var(--fire-size) * 0.88);
+  /* 换枪：FIRE 左侧（正上方让给主动模块） */
+  left: calc(-1 * (var(--ability-size) + var(--fire-size) * 0.16));
+  bottom: calc(var(--fire-size) * 0.16);
   color: var(--weapon-color, #c8fbff);
   border: 1px solid color-mix(in srgb, var(--weapon-color, #5ff6ff) 56%, transparent);
   background: radial-gradient(
@@ -2286,8 +2307,250 @@ kbd.accent,
   );
 }
 
+.ability-active {
+  /* 主动模块：FIRE 正上方，数字挂在按钮右上角 */
+  left: calc(50% - var(--ability-size) * 0.5);
+  bottom: calc(var(--fire-size) * 1.02);
+  color: #b6ffcb;
+  border: 1px solid rgba(125, 255, 155, 0.5);
+  background: radial-gradient(
+    circle at 46% 34%,
+    rgba(125, 255, 155, 0.2),
+    rgba(5, 20, 12, 0.92) 68%
+  );
+  box-shadow:
+    0 0 0 4px rgba(125, 255, 155, 0.04),
+    0 0 22px rgba(125, 255, 155, 0.12),
+    inset 0 0 16px rgba(125, 255, 155, 0.06);
+}
+
+.ability-count {
+  position: absolute;
+  top: calc(var(--ability-size) * -0.08);
+  right: calc(var(--ability-size) * -0.08);
+  min-width: calc(var(--ability-size) * 0.36);
+  height: calc(var(--ability-size) * 0.36);
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 255, 155, 0.7);
+  background: rgba(4, 16, 10, 0.95);
+  color: #b6ffcb;
+  font-family: var(--mono);
+  font-size: calc(var(--ability-size) * 0.19);
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 10px rgba(125, 255, 155, 0.3);
+}
+
+/* Spent: the button and its 0 stay on screen, only dimmed. */
+.ability-button.is-spent {
+  opacity: 0.48;
+}
+
+.ability-button.is-spent .ability-count {
+  border-color: rgba(151, 209, 222, 0.4);
+  color: rgba(151, 209, 222, 0.65);
+  box-shadow: none;
+}
+
 .ability-button.is-cooling {
   opacity: 0.62;
+}
+
+/* ---------------------------------------------------------------- backpack */
+
+.backpack-panel {
+  width: min(680px, 100%);
+  max-height: min(88vh, 760px);
+  overflow-y: auto;
+}
+
+.backpack-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.backpack-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px 14px;
+  min-height: 84px;
+  border: 1px solid rgba(95, 246, 255, 0.16);
+  background: rgba(6, 20, 28, 0.62);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% 100%,
+    10px 100%,
+    0 calc(100% - 10px)
+  );
+}
+
+.backpack-label {
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.22em;
+  color: rgba(95, 246, 255, 0.6);
+}
+
+.backpack-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.backpack-line strong {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #eaffff;
+}
+
+.backpack-line em {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: rgba(151, 209, 222, 0.55);
+}
+
+.backpack-empty {
+  font-style: normal;
+  font-size: 10px;
+  color: rgba(151, 209, 222, 0.45);
+}
+
+.backpack-active-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.backpack-active-head strong {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+/* The number is the point of the page: big, bordered, and still there at 0. */
+.backpack-uses {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(125, 255, 155, 0.55);
+  background: rgba(10, 32, 20, 0.8);
+  color: #b6ffcb;
+  font-family: var(--mono);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 16px rgba(125, 255, 155, 0.16);
+}
+
+.backpack-uses.is-spent {
+  border-color: rgba(151, 209, 222, 0.28);
+  background: transparent;
+  color: rgba(151, 209, 222, 0.5);
+  box-shadow: none;
+}
+
+.backpack-active em {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: rgba(125, 255, 155, 0.72);
+}
+
+.backpack-active.is-spent em {
+  color: rgba(151, 209, 222, 0.55);
+}
+
+.backpack-active p {
+  margin: 0;
+  font-size: 10px;
+  line-height: 1.6;
+  color: rgba(151, 209, 222, 0.72);
+}
+
+.backpack-active p.backpack-spent {
+  color: rgba(255, 178, 107, 0.8);
+}
+
+@media (max-width: 600px) {
+  .backpack-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Short landscape phones: compact the page so the close button stays visible
+   without scrolling; the panel still scrolls if the copy wraps further. */
+@media (max-height: 520px) {
+  .backpack-panel {
+    max-height: calc(100% - 16px);
+    padding: 14px 20px;
+  }
+
+  .backpack-panel .modal-title {
+    margin-top: 4px;
+    font-size: 28px;
+  }
+
+  .backpack-panel .modal-copy {
+    margin-top: 6px;
+    font-size: 10px;
+    line-height: 1.5;
+  }
+
+  .backpack-grid {
+    margin-top: 10px;
+    gap: 8px;
+  }
+
+  .backpack-card {
+    min-height: 0;
+    padding: 8px 10px;
+    gap: 4px;
+  }
+
+  .backpack-uses {
+    min-width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    font-size: 16px;
+  }
+
+  .backpack-active-head strong {
+    font-size: 12px;
+  }
+
+  .backpack-active p {
+    font-size: 9px;
+    line-height: 1.45;
+  }
+
+  .backpack-panel .row-actions {
+    margin-top: 10px;
+  }
+
+  .backpack-panel .modal-hint {
+    margin-top: 6px;
+    font-size: 8px;
+  }
 }
 
 /* ------------------------------------------------------------- responsive */

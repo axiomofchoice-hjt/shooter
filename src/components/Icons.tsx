@@ -222,3 +222,27 @@ export function SwapIcon() {
     </svg>
   );
 }
+
+/** Active module: a repair cross inside a hull ring. */
+export function RepairIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        opacity="0.45"
+      />
+      <path
+        d="M12 7.2v9.6M7.2 12h9.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

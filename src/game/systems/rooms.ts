@@ -18,6 +18,7 @@ import {
   START_Y,
   isCombatRoom,
 } from '../core/dungeon';
+import { ACTIVE_MODULE_CHARGES } from '../activeModules';
 import { armorOf } from '../armors';
 import type { Player } from '../core/entities';
 import { TAU, clamp, rand } from '../core/math';
@@ -65,6 +66,8 @@ function createPlayer(world: GameWorld): Player {
     maxHp: 100,
     armor: armor.id,
     modules: [...world.modules],
+    activeModule: world.activeModule,
+    activeCharges: world.activeModule ? ACTIVE_MODULE_CHARGES : 0,
     dodgeShotWindow: 0,
     effectLevel: baseEffectLevel(world.modules),
     effectProcCount: 0,

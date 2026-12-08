@@ -1,5 +1,6 @@
 /** Mid-run loadout changes: the F2 panel rewrites the live run's gear. */
 
+import { ACTIVE_MODULE_CHARGES } from '../activeModules';
 import { armorOf } from '../armors';
 import type { GameWorld } from '../core/world';
 import { ALL_MODULES, baseEffectLevel, moduleEscort } from '../modules';
@@ -18,6 +19,7 @@ export function currentLoadout(world: GameWorld): RunLoadout {
     weapons: ALL_WEAPONS.filter((id) => world.weaponPool.includes(id)),
     armor: world.player.armor,
     modules: [...world.player.modules],
+    activeModule: world.player.activeModule,
   };
 }
 
@@ -93,6 +95,15 @@ export function applyLoadout(world: GameWorld, loadout: RunLoadout) {
     // instead of waiting for the next update tick.
     if (!moduleEscort(modules)) world.coopDrone = null;
   }
+
+  // The active module is its own slot. Re-applying the same module keeps its
+  // remaining uses; swapping in a different one starts a fresh pair.
+  const activeModule = loadout.activeModule ?? null;
+  if (player.activeModule !== activeModule) {
+    player.activeModule = activeModule;
+    player.activeCharges = activeModule ? ACTIVE_MODULE_CHARGES : 0;
+  }
+  world.activeModule = activeModule;
 
   emitHud(world, true);
 }

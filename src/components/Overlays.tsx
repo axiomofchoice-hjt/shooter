@@ -1,13 +1,20 @@
 import type { CSSProperties } from 'react';
 import type {
+  ActiveModuleId,
   ArmorId,
   GameStats,
+  HudSnapshot,
   ModuleId,
   TestEnemyKind,
   TestRoomConfig,
   WeaponId,
 } from '../game/types';
 import { ENEMY_LABELS, TEST_ENEMY_KINDS } from '../game/types';
+import {
+  ACTIVE_MODULES,
+  ALL_ACTIVE_MODULES,
+  ACTIVE_MODULE_CHARGES,
+} from '../game/activeModules';
 import { ALL_ARMORS, ARMORS } from '../game/armors';
 import { ALL_MODULES, MODULES } from '../game/modules';
 import { ALL_WEAPONS, WEAPON_CAP, WEAPONS } from '../game/weapons';
@@ -197,6 +204,11 @@ export function StartScreen({
                 <em>击杀当前房间敌人</em>
               </div>
               <div className="control-row">
+                <span>主动模块</span>
+                <kbd className="key-wide">I</kbd>
+                <em>回满血，整局 2 次</em>
+              </div>
+              <div className="control-row">
                 <span>局内装备</span>
                 <kbd className="key-wide">F2</kbd>
                 <em>暂停调整武器 / 装甲 / 模块</em>
@@ -231,12 +243,17 @@ export function StartScreen({
               </div>
               <div className="control-row">
                 <span>换武器</span>
-                <span className="virtual-key">右上按钮</span>
+                <span className="virtual-key">左侧按钮</span>
                 <em>点按切换</em>
               </div>
               <div className="control-row">
+                <span>主动模块</span>
+                <span className="virtual-key">FIRE 上方</span>
+                <em>回满血，显示剩余次数</em>
+              </div>
+              <div className="control-row">
                 <span>闪避</span>
-                <span className="virtual-key">右下按钮</span>
+                <span className="virtual-key">右侧按钮</span>
                 <em>沿移动方向</em>
               </div>
             </article>
@@ -251,7 +268,7 @@ export function StartScreen({
 
         <footer className="menu-footer">
           <span>SECTOR 07 · SIGNAL LOST</span>
-          <span>WASD 移动 &nbsp;·&nbsp; J 开火 &nbsp;·&nbsp; L 闪避 &nbsp;·&nbsp; TAB 换武器 &nbsp;·&nbsp; F1 清空 &nbsp;·&nbsp; F2 局内装备 &nbsp;·&nbsp; T 测试房 &nbsp;·&nbsp; B BOSS 房</span>
+          <span>WASD 移动 &nbsp;·&nbsp; J 开火 &nbsp;·&nbsp; L 闪避 &nbsp;·&nbsp; I 主动模块 &nbsp;·&nbsp; TAB 换武器 &nbsp;·&nbsp; F1 清空 &nbsp;·&nbsp; F2 局内装备 &nbsp;·&nbsp; T 测试房 &nbsp;·&nbsp; B BOSS 房</span>
         </footer>
       </main>
     </div>
@@ -264,6 +281,7 @@ interface TestRoomSetupProps {
   onToggleEnemy: (kind: TestEnemyKind) => void;
   onSelectArmor: (id: ArmorId) => void;
   onToggleModule: (id: ModuleId) => void;
+  onSelectActiveModule: (id: ActiveModuleId | null) => void;
   onStart: () => void;
   onClose: () => void;
 }
@@ -308,13 +326,17 @@ function SetupChip({
 }
 
 /** The three picker groups shared by the test-room setup and the F2 panel. */
-type LoadoutSelection = Pick<TestRoomConfig, 'weapons' | 'armor' | 'modules'>;
+type LoadoutSelection = Pick<
+  TestRoomConfig,
+  'weapons' | 'armor' | 'modules' | 'activeModule'
+>;
 
 interface LoadoutPickerProps {
   selection: LoadoutSelection;
   onToggleWeapon: (id: WeaponId) => void;
   onSelectArmor: (id: ArmorId) => void;
   onToggleModule: (id: ModuleId) => void;
+  onSelectActiveModule: (id: ActiveModuleId | null) => void;
 }
 
 function LoadoutPicker({
@@ -322,8 +344,10 @@ function LoadoutPicker({
   onToggleWeapon,
   onSelectArmor,
   onToggleModule,
+  onSelectActiveModule,
 }: LoadoutPickerProps) {
   const modules = selection.modules ?? [];
+  const activeModule = selection.activeModule ?? null;
   return (
     <>
       <div className="setup-group">
@@ -376,7 +400,7 @@ function LoadoutPicker({
 
       <div className="setup-group">
         <div className="setup-group-head">
-          <h3>模块 <span>{modules.length} 件</span></h3>
+          <h3>被动模块 <span>{modules.length} 件</span></h3>
           <span>多选 · 再点一次取消，可以一个都不选</span>
         </div>
         <div className="setup-chips">
@@ -403,9 +427,39 @@ function LoadoutPicker({
           ))
         ) : (
           <p className="setup-note">
-            不带模块：暴击按武器自身暴击率计算，也没有浮游炮
+            不带被动模块：暴击按武器自身暴击率计算，也没有浮游炮
           </p>
         )}
+      </div>
+
+      <div className="setup-group">
+        <div className="setup-group-head">
+          <h3>主动模块 <span>{activeModule ? '1 / 1' : '0 / 1'}</span></h3>
+          <span>
+            单选 · 同时只能带一个 · 整局限用 {ACTIVE_MODULE_CHARGES} 次，用完后仍保留
+          </span>
+        </div>
+        <div className="setup-chips">
+          {ALL_ACTIVE_MODULES.map((id) => {
+            const spec = ACTIVE_MODULES[id];
+            const selected = activeModule === id;
+            return (
+              <SetupChip
+                key={id}
+                name={spec.name}
+                tag={spec.tag}
+                selected={selected}
+                color={spec.color}
+                onClick={() => onSelectActiveModule(selected ? null : id)}
+              />
+            );
+          })}
+        </div>
+        <p className="setup-note">
+          {activeModule
+            ? `${ACTIVE_MODULES[activeModule].name}：${ACTIVE_MODULES[activeModule].description}`
+            : '不带主动模块：局内没有可用的主动技能'}
+        </p>
       </div>
     </>
   );
@@ -417,6 +471,7 @@ export function TestRoomSetup({
   onToggleEnemy,
   onSelectArmor,
   onToggleModule,
+  onSelectActiveModule,
   onStart,
   onClose,
 }: TestRoomSetupProps) {
@@ -434,7 +489,7 @@ export function TestRoomSetup({
         </h2>
         <p className="modal-copy">
           勾选要带进测试房的武器和要刷新的敌人；可以全部取消，但各至少选一项才能开始。
-          清空一波后 1.6 秒自动续波；装甲只能选一件，模块可以多选。
+          清空一波后 1.6 秒自动续波；装甲只能选一件，被动模块可以多选，主动模块最多一个。
         </p>
 
         <LoadoutPicker
@@ -442,6 +497,7 @@ export function TestRoomSetup({
           onToggleWeapon={onToggleWeapon}
           onSelectArmor={onSelectArmor}
           onToggleModule={onToggleModule}
+          onSelectActiveModule={onSelectActiveModule}
         />
 
         <div className="setup-group">
@@ -496,6 +552,7 @@ interface RunLoadoutOverlayProps {
   onToggleWeapon: (id: WeaponId) => void;
   onSelectArmor: (id: ArmorId) => void;
   onToggleModule: (id: ModuleId) => void;
+  onSelectActiveModule: (id: ActiveModuleId | null) => void;
   onApply: () => void;
   onCancel: () => void;
 }
@@ -506,6 +563,7 @@ export function RunLoadoutOverlay({
   onToggleWeapon,
   onSelectArmor,
   onToggleModule,
+  onSelectActiveModule,
   onApply,
   onCancel,
 }: RunLoadoutOverlayProps) {
@@ -522,8 +580,8 @@ export function RunLoadoutOverlay({
           局内装备
         </h2>
         <p className="modal-copy">
-          战斗已冻结。勾选本局携带的武器、装甲与模块，应用后立即生效并继续战斗；
-          同名武器会合并成一个枪位。
+          战斗已冻结。勾选本局携带的武器、装甲、被动模块与主动模块，应用后立即生效并继续战斗；
+          同名武器会合并成一个枪位；换上一个新的主动模块会重置其次数。
         </p>
 
         <LoadoutPicker
@@ -531,6 +589,7 @@ export function RunLoadoutOverlay({
           onToggleWeapon={onToggleWeapon}
           onSelectArmor={onSelectArmor}
           onToggleModule={onToggleModule}
+          onSelectActiveModule={onSelectActiveModule}
         />
 
         <div className="modal-actions row-actions">
@@ -559,10 +618,16 @@ export function RunLoadoutOverlay({
 interface PauseOverlayProps {
   onResume: () => void;
   onLoadout: () => void;
+  onBackpack: () => void;
   onMenu: () => void;
 }
 
-export function PauseOverlay({ onResume, onLoadout, onMenu }: PauseOverlayProps) {
+export function PauseOverlay({
+  onResume,
+  onLoadout,
+  onBackpack,
+  onMenu,
+}: PauseOverlayProps) {
   return (
     <div className="overlay modal-overlay">
       <section className="modal-panel" role="dialog" aria-modal="true" aria-labelledby="pause-title">
@@ -584,11 +649,14 @@ export function PauseOverlay({ onResume, onLoadout, onMenu }: PauseOverlayProps)
           <button type="button" tabIndex={-1} className="ghost-button" onClick={onLoadout}>
             更换装备
           </button>
+          <button type="button" tabIndex={-1} className="ghost-button" onClick={onBackpack}>
+            背包
+          </button>
           <button type="button" tabIndex={-1} className="ghost-button" onClick={onMenu}>
             返回主界面
           </button>
         </div>
-        <span className="modal-hint">点击继续 · 按 P / ESC 也可恢复 · F2 更换装备</span>
+        <span className="modal-hint">点击继续 · 按 P / ESC 也可恢复 · F2 更换装备 · 背包查看本局装备</span>
       </section>
     </div>
   );
@@ -706,6 +774,118 @@ export function GameOverOverlay({
             返回主界面
           </button>
         </div>
+      </section>
+    </div>
+  );
+}
+
+interface BackpackOverlayProps {
+  hud: HudSnapshot;
+  onClose: () => void;
+}
+
+/** Read-only inventory over the paused run: what the loadout is carrying. */
+export function BackpackOverlay({ hud, onClose }: BackpackOverlayProps) {
+  const weapon = WEAPONS[hud.weapon];
+  const offhand = hud.offhand ? WEAPONS[hud.offhand] : null;
+  const armor = ARMORS[hud.armor];
+  const activeSpec = hud.activeModule ? ACTIVE_MODULES[hud.activeModule] : null;
+  const spent = hud.activeCharges === 0;
+
+  return (
+    <div className="overlay modal-overlay">
+      <section
+        className="modal-panel backpack-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="backpack-title"
+      >
+        <span className="modal-eyebrow">INVENTORY · PAUSED</span>
+        <h2 id="backpack-title" className="modal-title">
+          背包
+        </h2>
+        <p className="modal-copy">
+          本局携带的装备。战斗已冻结，关闭后回到暂停弹层。
+        </p>
+
+        <div className="backpack-grid">
+          <div className="backpack-card">
+            <span className="backpack-label">WEAPON</span>
+            <span className="backpack-line">
+              <strong style={{ color: weapon.color }}>{weapon.name}</strong>
+              <em>{weapon.tag} · 主手</em>
+            </span>
+            {offhand && (
+              <span className="backpack-line">
+                <strong style={{ color: offhand.color }}>{offhand.name}</strong>
+                <em>{offhand.tag} · 副手</em>
+              </span>
+            )}
+          </div>
+
+          <div className="backpack-card">
+            <span className="backpack-label">ARMOR</span>
+            <span className="backpack-line">
+              <strong style={{ color: armor.color }}>{armor.name}</strong>
+              <em>{armor.tag}</em>
+            </span>
+          </div>
+
+          <div className="backpack-card">
+            <span className="backpack-label">MODULE</span>
+            {hud.modules.length > 0 ? (
+              hud.modules.map((id) => (
+                <span className="backpack-line" key={id}>
+                  <strong style={{ color: MODULES[id].color }}>
+                    {MODULES[id].name}
+                  </strong>
+                  <em>{MODULES[id].tag}</em>
+                </span>
+              ))
+            ) : (
+              <em className="backpack-empty">未携带被动模块</em>
+            )}
+          </div>
+
+          <div className={`backpack-card backpack-active ${spent ? 'is-spent' : ''}`}>
+            <span className="backpack-label">ACTIVE</span>
+            {activeSpec ? (
+              <>
+                <span className="backpack-active-head">
+                  <strong style={{ color: activeSpec.color }}>
+                    {activeSpec.name}
+                  </strong>
+                  <b className={`backpack-uses ${spent ? 'is-spent' : ''}`}>
+                    {hud.activeCharges}
+                  </b>
+                </span>
+                <em>
+                  剩余 {hud.activeCharges} / {ACTIVE_MODULE_CHARGES} 次
+                </em>
+                <p>{activeSpec.description}</p>
+                {spent && (
+                  <p className="backpack-spent">
+                    已用尽：模块仍保留，数字停在 0。
+                  </p>
+                )}
+              </>
+            ) : (
+              <em className="backpack-empty">未携带主动模块</em>
+            )}
+          </div>
+        </div>
+
+        <div className="modal-actions row-actions">
+          <button
+            type="button"
+            tabIndex={-1}
+            className="primary-button"
+            onClick={onClose}
+          >
+            返回暂停
+          </button>
+        </div>
+        <span className="modal-hint">Esc 关闭 · 只读，不会改变本局装备</span>
       </section>
     </div>
   );

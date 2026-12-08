@@ -1,3 +1,4 @@
+import { ACTIVE_MODULES } from '../game/activeModules';
 import { ARMORS } from '../game/armors';
 import { MODULES, canDoubleShot } from '../game/modules';
 import { ENEMY_LABELS, type HudSnapshot } from '../game/types';
@@ -21,6 +22,7 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
   const shieldUp = hud.shieldMax > 0 && hud.shield >= hud.shieldMax;
   const armor = ARMORS[hud.armor];
   const moduleSpecs = hud.modules.map((id) => MODULES[id]);
+  const activeSpec = hud.activeModule ? ACTIVE_MODULES[hud.activeModule] : null;
   const moduleNames = moduleSpecs.map((spec) => spec.name).join(' · ');
   const moduleColor = moduleSpecs[0]?.color ?? 'rgba(151, 209, 222, 0.55)';
   const moduleRange = moduleSpecs.reduce(
@@ -169,6 +171,18 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
             </strong>
             <em>{`暴击 Lv${hud.critLevel} ${Math.round(hud.critChance * 100)}% · x${hud.critMult.toFixed(1)}${showRange ? ` · 射程 +${moduleRange}` : ''}${effectText}${dodgeText}`}</em>
           </div>
+          {activeSpec && (
+            <div className="armor-row active-row">
+              <span className="hud-label">ACTIVE</span>
+              <strong style={{ color: activeSpec.color }}>{activeSpec.name}</strong>
+              <em
+                className={`active-count ${hud.activeCharges > 0 ? 'is-ready' : 'is-spent'}`}
+                title={`剩余 ${hud.activeCharges} 次`}
+              >
+                ×{hud.activeCharges}
+              </em>
+            </div>
+          )}
           <div className="score-row">
             <span className="hud-label">SCORE</span>
             <strong>{String(hud.score).padStart(6, '0')}</strong>

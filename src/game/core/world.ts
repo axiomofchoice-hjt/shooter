@@ -1,5 +1,6 @@
 import { SoundFX } from '../audio';
 import type {
+  ActiveModuleId,
   ArmorId,
   ModuleId,
   EnemyKind,
@@ -142,6 +143,8 @@ export class GameWorld {
   /** The single armor slot; a run only ever wears one. */
   armor: ArmorId = DUNGEON_ARMOR;
   modules: ModuleId[] = [];
+  /** The single active module slot; set when a run starts. */
+  activeModule: ActiveModuleId | null = null;
 
   readonly input: InputState = {
     keys: new Set(),

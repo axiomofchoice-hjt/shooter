@@ -45,6 +45,9 @@ export type WeaponId =
 /** Armor slot. The player carries exactly one of these at a time. */
 export type ArmorId = 'shield' | 'guard' | 'slowfield' | 'overheal';
 
+/** Active module slot. At most one can be carried, and it grants a button. */
+export type ActiveModuleId = 'repair';
+
 /** Passive module pick. The test room can select several at once. */
 export type ModuleId =
   | 'heavy'
@@ -97,6 +100,8 @@ export interface TestRoomConfig {
   armor?: ArmorId;
   /** Modules to carry; omitted or empty means none. */
   modules?: ModuleId[];
+  /** The single active module slot; omitted means none. */
+  activeModule?: ActiveModuleId | null;
 }
 
 /** The gear a live run carries; the F2 panel rewrites this mid-run. */
@@ -104,6 +109,7 @@ export interface RunLoadout {
   weapons: WeaponId[];
   armor: ArmorId;
   modules: ModuleId[];
+  activeModule: ActiveModuleId | null;
 }
 
 /** The main line is start ↔ combat ↔ portal; special rooms hang off it. */
@@ -121,6 +127,10 @@ export interface HudSnapshot {
   armor: ArmorId;
   /** Passive modules currently carried; empty in the dungeon and boss room. */
   modules: ModuleId[];
+  /** Active module in its single slot, if any. */
+  activeModule: ActiveModuleId | null;
+  /** Uses left on the active module; 0 means spent but still equipped. */
+  activeCharges: number;
   /** The gun in the other slot (the escort's when a funnel is equipped). */
   offhand: WeaponId | null;
   /** Interaction the fire key offers right now (gun, shop item or portal). */
@@ -204,6 +214,8 @@ export const INITIAL_HUD: HudSnapshot = {
   shieldMax: 0,
   armor: 'shield',
   modules: [],
+  activeModule: null,
+  activeCharges: 0,
   critChance: 0.09,
   critLevel: 1,
   critMult: 1.5,

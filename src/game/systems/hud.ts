@@ -38,6 +38,8 @@ export function emitHud(world: GameWorld, force = false) {
     shieldMax: world.player.shieldMax,
     armor: world.player.armor,
     modules: world.player.modules,
+    activeModule: world.player.activeModule,
+    activeCharges: world.player.activeCharges,
     interact: world.interactTarget
       ? {
           action: world.interactTarget.action,

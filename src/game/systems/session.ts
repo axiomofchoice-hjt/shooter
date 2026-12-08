@@ -3,6 +3,7 @@
 import { BOSS_SIZE } from '../core/config';
 import { DUNGEON_HEIGHT, DUNGEON_WIDTH } from '../core/dungeon';
 import {
+  pickTestActiveModule,
   pickTestArmor,
   pickTestEnemies,
   pickTestModules,
@@ -11,6 +12,7 @@ import {
 import type { GameWorld } from '../core/world';
 import { warmArcStroke } from '../render/weapons';
 import { isArenaMode, type GameMode, type TestRoomConfig } from '../types';
+import { DUNGEON_ACTIVE_MODULE } from '../activeModules';
 import { DUNGEON_ARMOR } from '../armors';
 import { DUNGEON_MODULES } from '../modules';
 import { DUNGEON_LOADOUT } from '../weapons';
@@ -36,6 +38,10 @@ export function startRun(
   world.armor = mode === 'test' ? pickTestArmor(config?.armor) : DUNGEON_ARMOR;
   world.modules =
     mode === 'test' ? pickTestModules(config?.modules) : [...DUNGEON_MODULES];
+  world.activeModule =
+    mode === 'test'
+      ? pickTestActiveModule(config?.activeModule)
+      : DUNGEON_ACTIVE_MODULE;
   const arena = isArenaMode(mode);
   world.worldW = arena ? BOSS_SIZE : DUNGEON_WIDTH;
   world.worldH = arena ? BOSS_SIZE : DUNGEON_HEIGHT;
@@ -64,6 +70,7 @@ export function resetToMenu(world: GameWorld) {
   world.testEnemies = ['grunt'];
   world.armor = DUNGEON_ARMOR;
   world.modules = [...DUNGEON_MODULES];
+  world.activeModule = DUNGEON_ACTIVE_MODULE;
   world.worldW = DUNGEON_WIDTH;
   world.worldH = DUNGEON_HEIGHT;
   updateZoom(world);

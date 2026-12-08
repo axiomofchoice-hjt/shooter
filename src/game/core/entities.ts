@@ -1,6 +1,12 @@
 /** Data shapes for the entities, projectiles and effects in GameWorld. */
 
-import type { ArmorId, EnemyKind, ModuleId, WeaponId } from '../types';
+import type {
+  ActiveModuleId,
+  ArmorId,
+  EnemyKind,
+  ModuleId,
+  WeaponId,
+} from '../types';
 import type { WeaponSpec } from '../weapons';
 import type { AttackPhase, EnemyAction } from './enemyDefs';
 
@@ -18,6 +24,10 @@ export interface Player {
   armor: ArmorId;
   /** Passive modules carried this run; empty in the dungeon and boss room. */
   modules: ModuleId[];
+  /** The single active module slot; `null` means none is carried. */
+  activeModule: ActiveModuleId | null;
+  /** Uses left on the active module. 0 keeps it equipped but spent. */
+  activeCharges: number;
   /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
   dodgeShotWindow: number;
   /** Effect level: base 1 + effect-type module bonuses + copied-effect levels. */

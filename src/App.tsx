@@ -9,6 +9,7 @@ import { createGamepadPoller, PAD_BUTTON } from './game/gamepad';
 import {
   TEST_ENEMY_KINDS,
   INITIAL_HUD,
+  type ActiveModuleId,
   type ArmorId,
   type GameStats,
   type ModuleId,
@@ -23,7 +24,9 @@ import { TouchControls } from './components/TouchControls';
 import { WeaponSwitch } from './components/WeaponSwitch';
 import { ALL_WEAPONS, WEAPON_CAP } from './game/weapons';
 import { ALL_MODULES } from './game/modules';
+import { ACTIVE_MODULES } from './game/activeModules';
 import {
+  BackpackOverlay,
   GameOverOverlay,
   PauseOverlay,
   RotateOverlay,
@@ -83,6 +86,7 @@ export default function App() {
     enemies: ['grunt'],
     armor: 'shield',
     modules: [],
+    activeModule: null,
   }));
   const [testSetupOpen, setTestSetupOpen] = useState(false);
   // The F2 panel edits the run in progress, so this is its own draft rather
@@ -92,7 +96,9 @@ export default function App() {
     weapons: ['pulse'],
     armor: 'shield',
     modules: [],
+    activeModule: null,
   }));
+  const [backpackOpen, setBackpackOpen] = useState(false);
   const [fullscreenSupported] = useState(() => {
     if (typeof document === 'undefined') return false;
     const doc = document as Document & { webkitFullscreenEnabled?: boolean };
@@ -184,6 +190,11 @@ export default function App() {
     }));
   }, []);
 
+  const selectTestActiveModule = useCallback((id: ActiveModuleId | null) => {
+    // One slot: picking again clears it, picking another replaces it.
+    setTestConfig((prev) => ({ ...prev, activeModule: id }));
+  }, []);
+
   const toggleTestEnemy = useCallback((kind: TestEnemyKind) => {
     setTestConfig((prev) => {
       if (prev.enemies.includes(kind)) {
@@ -222,10 +233,12 @@ export default function App() {
     if (phaseRef.current === 'playing') pauseGame();
     else if (phaseRef.current !== 'paused') return;
     const current = game.getLoadout();
+    setBackpackOpen(false);
     setLoadoutDraft({
       weapons: ALL_WEAPONS.filter((id) => current.weapons.includes(id)),
       armor: current.armor,
       modules: [...current.modules],
+      activeModule: current.activeModule,
     });
     setLoadoutOpen(true);
   }, [pauseGame]);
@@ -253,6 +266,27 @@ export default function App() {
     }));
   }, []);
 
+  const selectLoadoutActiveModule = useCallback(
+    (id: ActiveModuleId | null) => {
+      setLoadoutDraft((prev) => ({ ...prev, activeModule: id }));
+    },
+    [],
+  );
+
+  /** Open the read-only backpack, pausing the run first if needed. */
+  const openBackpack = useCallback(() => {
+    const phase = phaseRef.current;
+    if (phase === 'playing') pauseGame();
+    else if (phase !== 'paused') return;
+    setBackpackOpen(true);
+  }, [pauseGame]);
+
+  const closeBackpack = useCallback(() => setBackpackOpen(false), []);
+
+  const useActiveModule = useCallback(() => {
+    gameRef.current?.useActiveModule();
+  }, []);
+
   const applyLoadout = useCallback(() => {
     if (phaseRef.current !== 'paused') return;
     if (loadoutDraft.weapons.length === 0) return;
@@ -271,6 +305,7 @@ export default function App() {
     setStats(null);
     setVictory(false);
     setLoadoutOpen(false);
+    setBackpackOpen(false);
     commitPhase('menu');
   }, [commitPhase]);
 
@@ -404,7 +439,8 @@ export default function App() {
       ) {
         event.preventDefault();
         if (!event.repeat) {
-          if (loadoutOpen) closeLoadout();
+          if (backpackOpen) openLoadout();
+          else if (loadoutOpen) closeLoadout();
           else openLoadout();
         }
         return;
@@ -424,6 +460,10 @@ export default function App() {
           } else if (event.code === 'Tab') {
             // Tab cycles forward, Shift+Tab back, matching pad LB / RB.
             game.cycleWeapon(event.shiftKey ? -1 : 1);
+          } else if (event.code === 'KeyI') {
+            // Active module: keyboard I, same as pad Y and the touch button.
+            event.preventDefault();
+            game.useActiveModule();
           }
         }
       }
@@ -465,6 +505,18 @@ export default function App() {
             event.preventDefault();
             startTestGame();
           }
+          return;
+        }
+      }
+
+      if (backpackOpen) {
+        if (
+          event.code === 'Escape' ||
+          event.code === 'KeyP' ||
+          event.code === 'KeyB'
+        ) {
+          event.preventDefault();
+          closeBackpack();
           return;
         }
       }
@@ -514,7 +566,7 @@ export default function App() {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [applyLoadout, closeLoadout, closeTestSetup, loadoutOpen, openLoadout, openTestSetup, retryGame, startTestGame, startBossRoom, startGame, testSetupOpen, togglePause]);
+  }, [applyLoadout, backpackOpen, closeBackpack, closeLoadout, closeTestSetup, loadoutOpen, openLoadout, openTestSetup, retryGame, startTestGame, startBossRoom, startGame, testSetupOpen, togglePause]);
 
   useEffect(() => {
     let raf = 0;
@@ -529,6 +581,7 @@ export default function App() {
           game.setGamepadMove(pad.moveX, pad.moveY);
           game.setGamepadFire(pad.fire);
           if (pad.pressed.has(PAD_BUTTON.dodge)) game.triggerDodge();
+          if (pad.pressed.has(PAD_BUTTON.activeModule)) game.useActiveModule();
           if (pad.pressed.has(PAD_BUTTON.weaponPrev)) game.cycleWeapon(-1);
           if (pad.pressed.has(PAD_BUTTON.weaponNext)) game.cycleWeapon();
         } else {
@@ -536,6 +589,18 @@ export default function App() {
           game.setGamepadMove(0, 0);
           game.setGamepadFire(false);
         }
+      }
+
+      if (backpackOpen) {
+        // Read-only page: B (or Start) backs out to the pause overlay.
+        if (
+          pad.pressed.has(PAD_BUTTON.back) ||
+          pad.pressed.has(PAD_BUTTON.pause)
+        ) {
+          closeBackpack();
+        }
+        raf = requestAnimationFrame(tick);
+        return;
       }
 
       if (loadoutOpen) {
@@ -594,6 +659,8 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, [
     applyLoadout,
+    backpackOpen,
+    closeBackpack,
     closeLoadout,
     closeTestSetup,
     loadoutOpen,
@@ -648,6 +715,11 @@ export default function App() {
           weapon={hud.weapon}
           dodgeCooldown={hud.dodgeCooldown}
           interact={hud.interact}
+          activeModuleName={
+            hud.activeModule ? ACTIVE_MODULES[hud.activeModule].name : null
+          }
+          activeCharges={hud.activeCharges}
+          onUseActiveModule={useActiveModule}
         />
       )}
 
@@ -672,17 +744,23 @@ export default function App() {
           onToggleEnemy={toggleTestEnemy}
           onSelectArmor={selectTestArmor}
           onToggleModule={toggleTestModule}
+          onSelectActiveModule={selectTestActiveModule}
           onStart={startTestGame}
           onClose={closeTestSetup}
         />
       )}
 
-      {phase === 'paused' && !loadoutOpen && (
+      {phase === 'paused' && !loadoutOpen && !backpackOpen && (
         <PauseOverlay
           onResume={resumeGame}
           onLoadout={openLoadout}
+          onBackpack={openBackpack}
           onMenu={returnToMenu}
         />
+      )}
+
+      {phase === 'paused' && backpackOpen && (
+        <BackpackOverlay hud={hud} onClose={closeBackpack} />
       )}
 
       {phase === 'paused' && loadoutOpen && (
@@ -691,6 +769,7 @@ export default function App() {
           onToggleWeapon={toggleLoadoutWeapon}
           onSelectArmor={selectLoadoutArmor}
           onToggleModule={toggleLoadoutModule}
+          onSelectActiveModule={selectLoadoutActiveModule}
           onApply={applyLoadout}
           onCancel={closeLoadout}
         />

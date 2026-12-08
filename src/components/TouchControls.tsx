@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { WeaponId } from '../game/types';
 import { WEAPONS } from '../game/weapons';
-import { DashIcon, SwapIcon } from './Icons';
+import { DashIcon, RepairIcon, SwapIcon } from './Icons';
 
 interface TouchControlsProps {
   onMove: (x: number, y: number) => void;
@@ -11,6 +11,10 @@ interface TouchControlsProps {
   weapon: WeaponId;
   dodgeCooldown: number;
   interact: { action: 'take' | 'buy' | 'enter'; label: string } | null;
+  /** Active module name, or null when the slot is empty. */
+  activeModuleName: string | null;
+  activeCharges: number;
+  onUseActiveModule: () => void;
 }
 
 // 视觉圆盘（.joystick-base）半径是 pad 宽度的 0.42 倍；
@@ -25,6 +29,9 @@ export function TouchControls({
   weapon,
   dodgeCooldown,
   interact,
+  activeModuleName,
+  activeCharges,
+  onUseActiveModule,
 }: TouchControlsProps) {
   const weaponSpec = WEAPONS[weapon];
   const interactLabel = interact
@@ -155,6 +162,28 @@ export function TouchControls({
             {interact ? '点按交互' : '按住连射'}
           </span>
         </button>
+
+        {activeModuleName && (
+          <button
+            type="button"
+            tabIndex={-1}
+            className={`ability-button ability-active ${activeCharges === 0 ? 'is-spent' : ''}`}
+            aria-label={`${activeModuleName}，剩余 ${activeCharges} 次`}
+            title={`${activeModuleName} · 剩余 ${activeCharges} 次`}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              if (activeCharges === 0) return;
+              onUseActiveModule();
+            }}
+            onContextMenu={(event) => event.preventDefault()}
+          >
+            <span className="ability-icon">
+              <RepairIcon />
+            </span>
+            <span className="ability-label">修复</span>
+            <span className="ability-count">{activeCharges}</span>
+          </button>
+        )}
 
         <button
             type="button"

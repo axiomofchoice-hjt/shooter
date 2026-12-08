@@ -1,5 +1,6 @@
 import { GameWorld } from './core/world';
 import { render } from './render/render';
+import { useActiveModule as spendActiveModule } from './systems/activeModule';
 import { emitHud } from './systems/hud';
 import { resetInputState } from './systems/input';
 import {
@@ -104,6 +105,11 @@ export class ShooterGame {
 
   triggerDodge() {
     beginDodge(this.world);
+  }
+
+  /** Press the active module's button (see `systems/activeModule.ts`). */
+  useActiveModule() {
+    spendActiveModule(this.world);
   }
 
   cycleWeapon(direction: 1 | -1 = 1) {
