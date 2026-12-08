@@ -495,8 +495,8 @@ export function updatePlayer(world: GameWorld, dt: number) {
     );
   }
   player.dodgeShotWindow = Math.max(0, player.dodgeShotWindow - dt);
+  player.activeCooldown = Math.max(0, player.activeCooldown - dt);
   updatePendingDoubleShot(world, player, dt);
-  world.bomberCooldown = Math.max(0, world.bomberCooldown - dt);
   player.invuln = Math.max(0, player.invuln - dt);
   player.muzzle = Math.max(0, player.muzzle - dt);
   player.shieldFlash = Math.max(0, player.shieldFlash - dt * 3.2);
@@ -749,8 +749,7 @@ function updateTrigger(world: GameWorld, player: Player, dt: number) {
   // The salvage cannon cannot fire again until its bolt has flown all
   // the way home. The gun's own cooldown keeps the minimum interval.
   const waitingForBolt = activeWeapon.recycle && recycleBoltInFlight(world);
-  const waitingForBomber = activeWeapon.bomber && world.bomberCooldown > 0;
-  if (!waitingForBolt && !waitingForBomber) firePlayerBullet(world);
+  if (!waitingForBolt) firePlayerBullet(world);
 }
 
 export function switchWeapon(world: GameWorld, direction: 1 | -1 = 1) {

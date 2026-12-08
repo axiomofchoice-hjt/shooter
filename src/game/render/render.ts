@@ -32,7 +32,6 @@ import { drawShop } from './shop';
 import { drawOrbs, drawTurrets } from './turrets';
 import {
   drawArcs,
-  drawBomberStatus,
   drawBombers,
   drawFlamer,
   drawLaserBeams,
@@ -79,7 +78,6 @@ export function render(world: GameWorld) {
   drawFunnels(world);
   drawCoopDrone(world);
   drawRecycleStatus(world);
-  drawBomberStatus(world);
   drawOrbs(world);
   drawLaserMuzzleGlow(world);
   drawStormDarts(world);

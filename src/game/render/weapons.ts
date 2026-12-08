@@ -212,44 +212,6 @@ function drawBomberBody(world: GameWorld, bomber: Bomber) {
   }
 }
 
-/**
- * Bomber recharge ring. Unlike the recycler's dashed/solid ring this is a
- * progress arc: the call-in has a long cooldown, so the player needs to see
- * how much of the 6.5s is left even after switching guns and coming back.
- */
-export function drawBomberStatus(world: GameWorld) {
-  const spec = WEAPONS[world.player.weapon];
-  if (!spec.bomber || world.player.dead) return;
-  const remaining = clamp(world.bomberCooldown, 0, spec.cooldown);
-  const progress = 1 - remaining / spec.cooldown;
-  const ctx = world.ctx;
-  ctx.save();
-  ctx.translate(world.player.x, world.player.y);
-  ctx.globalCompositeOperation = 'lighter';
-
-  ctx.strokeStyle = withAlpha(spec.color, 0.16);
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.arc(0, 0, 34, 0, TAU);
-  ctx.stroke();
-
-  if (remaining <= 0) {
-    const breathe = 0.5 + Math.sin(world.ambientTime * 3) * 0.5;
-    ctx.strokeStyle = withAlpha(spec.color, 0.4 + breathe * 0.15);
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 34, 0, TAU);
-    ctx.stroke();
-  } else {
-    ctx.strokeStyle = withAlpha(spec.color, 0.62);
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.arc(0, 0, 34, -Math.PI / 2, -Math.PI / 2 + TAU * progress);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
 /** Glowing damage cone while the flamer is being held. */
 export function drawFlamer(world: GameWorld) {
   const player = world.player;

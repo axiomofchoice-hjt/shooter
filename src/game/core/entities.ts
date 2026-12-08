@@ -7,7 +7,7 @@ import type {
   ModuleId,
   WeaponId,
 } from '../types';
-import type { WeaponSpec } from '../weapons';
+import type { CarpetSpec } from '../activeModules';
 import type { AttackPhase, EnemyAction } from './enemyDefs';
 
 export interface Player {
@@ -26,8 +26,10 @@ export interface Player {
   modules: ModuleId[];
   /** The single active module slot; `null` means none is carried. */
   activeModule: ActiveModuleId | null;
-  /** Uses left on the active module. 0 keeps it equipped but spent. */
+  /** Uses left on a charge module. 0 keeps it equipped but spent. */
   activeCharges: number;
+  /** Seconds until a cooldown module is ready again; 0 means ready. */
+  activeCooldown: number;
   /** Remaining dodge double-shot window, in seconds; 0 means inactive. */
   dodgeShotWindow: number;
   /** Effect level: base 1 + effect-type module bonuses + copied-effect levels. */
@@ -567,8 +569,6 @@ export interface RamBlast {
   color: string;
 }
 
-type BomberSpec = NonNullable<WeaponSpec['bomber']>;
-
 // Plane called in by the carpet bomber. It crosses the room along the aim line
 // and drops bombs the whole way.
 export interface Bomber {
@@ -585,7 +585,7 @@ export interface Bomber {
   dropTimer: number;
   seed: number;
   color: string;
-  spec: BomberSpec;
+  spec: CarpetSpec;
 }
 
 // Bomb falling from the plane toward its ground impact point.
@@ -597,7 +597,7 @@ export interface Bomb {
   age: number;
   fuse: number;
   color: string;
-  spec: BomberSpec;
+  spec: CarpetSpec;
 }
 
 // Burning ring left on the floor by an airstrike bomb. It damages enemies in

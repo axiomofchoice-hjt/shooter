@@ -23,6 +23,24 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
   const armor = ARMORS[hud.armor];
   const moduleSpecs = hud.modules.map((id) => MODULES[id]);
   const activeSpec = hud.activeModule ? ACTIVE_MODULES[hud.activeModule] : null;
+  const activeCharged = activeSpec?.charges !== undefined;
+  const activeSpent = activeCharged && hud.activeCharges === 0;
+  const activeCooling =
+    activeSpec?.cooldown !== undefined && hud.activeCooldown > 0;
+  const activeText = !activeSpec
+    ? ''
+    : activeCharged
+      ? `×${hud.activeCharges}`
+      : activeCooling
+        ? `${hud.activeCooldown.toFixed(1)}s`
+        : '就绪';
+  const activeTitle = !activeSpec
+    ? ''
+    : activeCharged
+      ? `剩余 ${hud.activeCharges} 次`
+      : activeCooling
+        ? `冷却 ${hud.activeCooldown.toFixed(1)} 秒`
+        : '可释放';
   const moduleNames = moduleSpecs.map((spec) => spec.name).join(' · ');
   const moduleColor = moduleSpecs[0]?.color ?? 'rgba(151, 209, 222, 0.55)';
   const moduleRange = moduleSpecs.reduce(
@@ -176,10 +194,12 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
               <span className="hud-label">ACTIVE</span>
               <strong style={{ color: activeSpec.color }}>{activeSpec.name}</strong>
               <em
-                className={`active-count ${hud.activeCharges > 0 ? 'is-ready' : 'is-spent'}`}
-                title={`剩余 ${hud.activeCharges} 次`}
+                className={`active-count ${
+                  activeSpent ? 'is-spent' : activeCooling ? 'is-cooling' : 'is-ready'
+                }`}
+                title={activeTitle}
               >
-                ×{hud.activeCharges}
+                {activeText}
               </em>
             </div>
           )}

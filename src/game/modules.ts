@@ -367,7 +367,6 @@ export function critStats(
 export function canDoubleShot(weapon: WeaponSpec, minCooldown: number): boolean {
   return (
     weapon.cooldown >= minCooldown &&
-    !weapon.bomber &&
     !weapon.recycle &&
     !weapon.funnel &&
     // A second pull would restart a burst that is already paid for.

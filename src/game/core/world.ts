@@ -192,9 +192,6 @@ export class GameWorld {
   nextEnemyId = 1;
   autoTarget: Enemy | null = null;
   dodgeCooldown = 0;
-  // The bomber's recharge is tracked separately: its 6.5s cooldown must not
-  // lock out every other weapon just because the player switched guns.
-  bomberCooldown = 0;
   /** Seconds until the escort drone's off-hand gun fires again. */
   droneCooldown = 0;
   /** Seconds into the off-hand 2s fire / 6s rest clock; survives swaps. */

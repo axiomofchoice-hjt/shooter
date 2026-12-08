@@ -33,7 +33,6 @@ export type WeaponId =
   | 'fission'
   | 'summoner'
   | 'recycler'
-  | 'bomber'
   | 'shock'
   | 'barrage'
   | 'volley'
@@ -46,7 +45,7 @@ export type WeaponId =
 export type ArmorId = 'shield' | 'guard' | 'slowfield' | 'overheal';
 
 /** Active module slot. At most one can be carried, and it grants a button. */
-export type ActiveModuleId = 'repair';
+export type ActiveModuleId = 'repair' | 'carpet';
 
 /** Passive module pick. The test room can select several at once. */
 export type ModuleId =
@@ -129,8 +128,10 @@ export interface HudSnapshot {
   modules: ModuleId[];
   /** Active module in its single slot, if any. */
   activeModule: ActiveModuleId | null;
-  /** Uses left on the active module; 0 means spent but still equipped. */
+  /** Uses left on a charge module; 0 means spent but still equipped. */
   activeCharges: number;
+  /** Seconds until a cooldown module is ready again; 0 means ready. */
+  activeCooldown: number;
   /** The gun in the other slot (the escort's when a funnel is equipped). */
   offhand: WeaponId | null;
   /** Interaction the fire key offers right now (gun, shop item or portal). */
@@ -216,6 +217,7 @@ export const INITIAL_HUD: HudSnapshot = {
   modules: [],
   activeModule: null,
   activeCharges: 0,
+  activeCooldown: 0,
   critChance: 0.09,
   critLevel: 1,
   critMult: 1.5,

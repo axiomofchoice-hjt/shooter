@@ -13,6 +13,7 @@ import type {
 } from '../core/entities';
 import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
+import type { CarpetSpec } from '../activeModules';
 import type { WeaponSpec } from '../weapons';
 import { TURRET } from '../weapons';
 import type { ShotOrigin } from './weapons';
@@ -164,13 +165,12 @@ function stormPulse(world: GameWorld, dart: StormDart) {
  */
 export function launchBomber(
   world: GameWorld,
-  weapon: WeaponSpec,
+  spec: CarpetSpec,
+  color: string,
   originX = world.player.x,
   originY = world.player.y,
   angle = world.player.angle,
 ) {
-  const spec = weapon.bomber;
-  if (!spec) return;
   const dirX = Math.cos(angle);
   const dirY = Math.sin(angle);
   const bounds = roomBounds(world);
@@ -216,7 +216,7 @@ export function launchBomber(
     speed: spec.planeSpeed,
     dropTimer: 0,
     seed: rand(0, TAU),
-    color: weapon.color,
+    color,
     spec,
   });
   // Signal flare at the call-in point.

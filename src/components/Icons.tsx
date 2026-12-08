@@ -246,3 +246,33 @@ export function RepairIcon() {
     </svg>
   );
 }
+
+/** Active module: a falling bomb with a lit fuse. */
+export function BombIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle
+        cx="10.5"
+        cy="14"
+        r="5.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+      />
+      <path
+        d="M13.6 10.4 16.6 7.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+      <path
+        d="M17.2 4.6c.9.2 1.6.9 1.8 1.8M18 3.4c1.6.3 2.8 1.5 3.1 3.1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

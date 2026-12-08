@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import type { ActiveModuleSpec } from '../game/activeModules';
 import type { WeaponId } from '../game/types';
 import { WEAPONS } from '../game/weapons';
-import { DashIcon, RepairIcon, SwapIcon } from './Icons';
+import { BombIcon, DashIcon, RepairIcon, SwapIcon } from './Icons';
 
 interface TouchControlsProps {
   onMove: (x: number, y: number) => void;
@@ -11,9 +12,12 @@ interface TouchControlsProps {
   weapon: WeaponId;
   dodgeCooldown: number;
   interact: { action: 'take' | 'buy' | 'enter'; label: string } | null;
-  /** Active module name, or null when the slot is empty. */
-  activeModuleName: string | null;
+  /** Active module in the slot, or null when it is empty. */
+  activeModule: ActiveModuleSpec | null;
+  /** Uses left for a charge module. */
   activeCharges: number;
+  /** Seconds left for a cooldown module; 0 when ready. */
+  activeCooldown: number;
   onUseActiveModule: () => void;
 }
 
@@ -29,8 +33,9 @@ export function TouchControls({
   weapon,
   dodgeCooldown,
   interact,
-  activeModuleName,
+  activeModule,
   activeCharges,
+  activeCooldown,
   onUseActiveModule,
 }: TouchControlsProps) {
   const weaponSpec = WEAPONS[weapon];
@@ -163,27 +168,52 @@ export function TouchControls({
           </span>
         </button>
 
-        {activeModuleName && (
-          <button
-            type="button"
-            tabIndex={-1}
-            className={`ability-button ability-active ${activeCharges === 0 ? 'is-spent' : ''}`}
-            aria-label={`${activeModuleName}，剩余 ${activeCharges} 次`}
-            title={`${activeModuleName} · 剩余 ${activeCharges} 次`}
-            onPointerDown={(event) => {
-              event.preventDefault();
-              if (activeCharges === 0) return;
-              onUseActiveModule();
-            }}
-            onContextMenu={(event) => event.preventDefault()}
-          >
-            <span className="ability-icon">
-              <RepairIcon />
-            </span>
-            <span className="ability-label">修复</span>
-            <span className="ability-count">{activeCharges}</span>
-          </button>
-        )}
+        {activeModule &&
+          (() => {
+            const charged = activeModule.charges !== undefined;
+            const spent = charged && activeCharges === 0;
+            const cooling =
+              activeModule.cooldown !== undefined && activeCooldown > 0;
+            const coolPercent = activeModule.cooldown
+              ? Math.min(100, (activeCooldown / activeModule.cooldown) * 100)
+              : 0;
+            const status = spent
+              ? '已用尽'
+              : cooling
+                ? `冷却 ${activeCooldown.toFixed(1)} 秒`
+                : '可释放';
+            return (
+              <button
+                type="button"
+                tabIndex={-1}
+                className={`ability-button ability-active ${spent ? 'is-spent' : ''} ${cooling ? 'is-cooling' : ''}`}
+                style={
+                  {
+                    '--cool': `${coolPercent}%`,
+                    '--active-color': activeModule.color,
+                  } as CSSProperties
+                }
+                aria-label={`${activeModule.name}，${status}`}
+                title={`${activeModule.name} · ${status}`}
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  if (spent || cooling) return;
+                  onUseActiveModule();
+                }}
+                onContextMenu={(event) => event.preventDefault()}
+              >
+                <span className="ability-icon">
+                  {activeModule.carpet ? <BombIcon /> : <RepairIcon />}
+                </span>
+                <span className="ability-label">{activeModule.short}</span>
+                {charged ? (
+                  <span className="ability-count">{activeCharges}</span>
+                ) : (
+                  <span className="ability-cool" aria-hidden="true" />
+                )}
+              </button>
+            );
+          })()}
 
         <button
             type="button"

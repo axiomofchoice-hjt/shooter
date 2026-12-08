@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | 游戏设计 | [总览](game-design/README.md) | 一句话定位、设计支柱、三种模式、单局流程、术语表 |
 | 游戏设计 | [战斗规则](game-design/combat.md) | 玩家属性、移动、自动索敌、闪避、伤害、暴击、连杀、计分、镜头 |
-| 游戏设计 | [武器](game-design/weapons.md) | 双武器槽、副武器浮游炮、22 把主武器数据与机制 |
+| 游戏设计 | [武器](game-design/weapons.md) | 双武器槽、副武器浮游炮、21 把主武器数据与机制 |
 | 游戏设计 | [敌人与 BOSS](game-design/enemies.md) | 10 种杂兵、行为循环、出场节奏、压制核心 |
 | 游戏设计 | [地牢与流程](game-design/dungeon.md) | 7×3 地图、房间、清房奖励、商店、楼层、测试房、BOSS 房 |
 | 游戏设计 | [装甲与模块](game-design/builds.md) | 4 件装甲、9 个模块、配装思路与限制 |

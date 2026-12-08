@@ -18,7 +18,7 @@ import {
   START_Y,
   isCombatRoom,
 } from '../core/dungeon';
-import { ACTIVE_MODULE_CHARGES } from '../activeModules';
+import { ACTIVE_MODULES } from '../activeModules';
 import { armorOf } from '../armors';
 import type { Player } from '../core/entities';
 import { TAU, clamp, rand } from '../core/math';
@@ -67,7 +67,10 @@ function createPlayer(world: GameWorld): Player {
     armor: armor.id,
     modules: [...world.modules],
     activeModule: world.activeModule,
-    activeCharges: world.activeModule ? ACTIVE_MODULE_CHARGES : 0,
+    activeCharges: world.activeModule
+      ? (ACTIVE_MODULES[world.activeModule].charges ?? 0)
+      : 0,
+    activeCooldown: 0,
     dodgeShotWindow: 0,
     effectLevel: baseEffectLevel(world.modules),
     effectProcCount: 0,
@@ -175,7 +178,6 @@ function resetRunState(world: GameWorld) {
   world.killFlash = 0;
   world.autoTarget = null;
   world.dodgeCooldown = 0;
-  world.bomberCooldown = 0;
   world.droneCooldown = 0;
   world.droneCycle = 0;
   world.interactTarget = null;

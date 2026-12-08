@@ -1,6 +1,6 @@
 /** Mid-run loadout changes: the F2 panel rewrites the live run's gear. */
 
-import { ACTIVE_MODULE_CHARGES } from '../activeModules';
+import { ACTIVE_MODULES } from '../activeModules';
 import { armorOf } from '../armors';
 import type { GameWorld } from '../core/world';
 import { ALL_MODULES, baseEffectLevel, moduleEscort } from '../modules';
@@ -101,7 +101,10 @@ export function applyLoadout(world: GameWorld, loadout: RunLoadout) {
   const activeModule = loadout.activeModule ?? null;
   if (player.activeModule !== activeModule) {
     player.activeModule = activeModule;
-    player.activeCharges = activeModule ? ACTIVE_MODULE_CHARGES : 0;
+    player.activeCharges = activeModule
+      ? (ACTIVE_MODULES[activeModule].charges ?? 0)
+      : 0;
+    player.activeCooldown = 0;
   }
   world.activeModule = activeModule;
 

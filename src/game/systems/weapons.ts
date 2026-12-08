@@ -18,7 +18,7 @@ import { armCritPierce, knockbackResistance } from './combat';
 import { damageEnemy } from './damage';
 import { spawnBurst } from './fx';
 import { flameTick } from './flamer';
-import { launchBomber, spawnStormDart } from './weaponItems';
+import { spawnStormDart } from './weaponItems';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
 /**
@@ -70,16 +70,10 @@ export function firePlayerBullet(
   if (!bonus) armDodgeDoubleShot(player, weapon);
   // Each slot cools down on its own timer, so switching never inherits the
   // previous slot's remaining cooldown, even between two copies of one gun.
-  // The bomber keeps its long recharge on a separate timer; this short
-  // interval only gates the trigger. The extra bullets of a suppression burst
-  // were paid for by the pull that started it, so they skip this entirely.
+  // The extra bullets of a suppression burst were paid for by the pull that
+  // started it, so they skip this entirely.
   if (spendCooldown) {
-    player.weaponCooldowns[player.weaponSlot] = weapon.bomber
-      ? 0.25
-      : weapon.cooldown;
-  }
-  if (spendCooldown && weapon.bomber) {
-    world.bomberCooldown = weapon.cooldown;
+    player.weaponCooldowns[player.weaponSlot] = weapon.cooldown;
   }
   player.muzzle =
     weapon.pellets > 1 || weapon.id === 'rail' || weapon.laser || weapon.ram
@@ -181,8 +175,8 @@ export function cancelBarrage(world: GameWorld) {
 /**
  * Arm the dodge module's extra shot. The first normal fire after a dodge
  * consumes the window even when the weapon is too fast or cannot burst, so the
- * bonus is per dodge rather than per weapon swap. Bomber and recycler are
- * excluded because a second call-in or second bolt would break their state.
+ * bonus is per dodge rather than per weapon swap. The recycler is excluded
+ * because a second bolt would break its out-and-back state.
  */
 function armDodgeDoubleShot(player: Player, weapon: WeaponSpec) {
   if (player.dodgeShotWindow <= 0) return;
@@ -208,8 +202,6 @@ export function fireWeapon(
 ) {
   if (weapon.ram) {
     fireRam(world, weapon, round, origin);
-  } else if (weapon.bomber) {
-    launchBomber(world, weapon, origin.x, origin.y, origin.angle);
   } else if (weapon.laser) {
     const charge = origin.laserCharge ?? 0;
     if (origin.consumeLaserCharge) world.laserCharge = 0;
@@ -429,7 +421,6 @@ function shotShake(weapon: WeaponSpec) {
 
 function shotSound(weapon: WeaponSpec) {
   if (weapon.ram) return 'sweep';
-  if (weapon.bomber) return 'airstrike';
   if (weapon.laser) return 'laser';
   if (weapon.storm || weapon.chain) return 'arc';
   if (weapon.dart) return 'dart';

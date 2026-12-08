@@ -10,11 +10,7 @@ import type {
   WeaponId,
 } from '../game/types';
 import { ENEMY_LABELS, TEST_ENEMY_KINDS } from '../game/types';
-import {
-  ACTIVE_MODULES,
-  ALL_ACTIVE_MODULES,
-  ACTIVE_MODULE_CHARGES,
-} from '../game/activeModules';
+import { ACTIVE_MODULES, ALL_ACTIVE_MODULES } from '../game/activeModules';
 import { ALL_ARMORS, ARMORS } from '../game/armors';
 import { ALL_MODULES, MODULES } from '../game/modules';
 import { ALL_WEAPONS, WEAPON_CAP, WEAPONS } from '../game/weapons';
@@ -435,9 +431,7 @@ function LoadoutPicker({
       <div className="setup-group">
         <div className="setup-group-head">
           <h3>主动模块 <span>{activeModule ? '1 / 1' : '0 / 1'}</span></h3>
-          <span>
-            单选 · 同时只能带一个 · 整局限用 {ACTIVE_MODULE_CHARGES} 次，用完后仍保留
-          </span>
+          <span>单选 · 同时只能带一个 · 按次数或冷却释放</span>
         </div>
         <div className="setup-chips">
           {ALL_ACTIVE_MODULES.map((id) => {
@@ -790,7 +784,17 @@ export function BackpackOverlay({ hud, onClose }: BackpackOverlayProps) {
   const offhand = hud.offhand ? WEAPONS[hud.offhand] : null;
   const armor = ARMORS[hud.armor];
   const activeSpec = hud.activeModule ? ACTIVE_MODULES[hud.activeModule] : null;
-  const spent = hud.activeCharges === 0;
+  const activeCharged = activeSpec?.charges !== undefined;
+  const spent = activeCharged && hud.activeCharges === 0;
+  const cooling =
+    activeSpec?.cooldown !== undefined && hud.activeCooldown > 0;
+  const activeStatus = !activeSpec
+    ? ''
+    : activeCharged
+      ? `剩余 ${hud.activeCharges} / ${activeSpec.charges} 次`
+      : `冷却 ${activeSpec.cooldown} 秒 · ${
+          cooling ? `剩余 ${hud.activeCooldown.toFixed(1)} 秒` : '就绪'
+        }`;
 
   return (
     <div className="overlay modal-overlay">
@@ -855,13 +859,22 @@ export function BackpackOverlay({ hud, onClose }: BackpackOverlayProps) {
                   <strong style={{ color: activeSpec.color }}>
                     {activeSpec.name}
                   </strong>
-                  <b className={`backpack-uses ${spent ? 'is-spent' : ''}`}>
-                    {hud.activeCharges}
+                  <b
+                    className={`backpack-uses ${spent ? 'is-spent' : ''}`}
+                    style={
+                      activeSpec.cooldown !== undefined && cooling
+                        ? { color: activeSpec.color }
+                        : undefined
+                    }
+                  >
+                    {activeCharged
+                      ? hud.activeCharges
+                      : cooling
+                        ? hud.activeCooldown.toFixed(1)
+                        : '0'}
                   </b>
                 </span>
-                <em>
-                  剩余 {hud.activeCharges} / {ACTIVE_MODULE_CHARGES} 次
-                </em>
+                <em>{activeStatus}</em>
                 <p>{activeSpec.description}</p>
                 {spent && (
                   <p className="backpack-spent">

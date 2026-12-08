@@ -324,6 +324,12 @@ svg {
   background: transparent;
 }
 
+.active-row .active-count.is-cooling {
+  border-color: rgba(255, 159, 28, 0.45);
+  color: #ffd08a;
+  background: rgba(38, 24, 6, 0.7);
+}
+
 .score-row strong {
   font-family: var(--mono);
   font-size: 13px;
@@ -2308,20 +2314,22 @@ kbd.accent,
 }
 
 .ability-active {
-  /* 主动模块：FIRE 正上方，数字挂在按钮右上角 */
+  /* 主动模块：FIRE 正上方；颜色由模块 spec 通过 --active-color 传入 */
   left: calc(50% - var(--ability-size) * 0.5);
   bottom: calc(var(--fire-size) * 1.02);
-  color: #b6ffcb;
-  border: 1px solid rgba(125, 255, 155, 0.5);
+  color: var(--active-color, #b6ffcb);
+  border: 1px solid
+    color-mix(in srgb, var(--active-color, #7dff9b) 50%, transparent);
   background: radial-gradient(
     circle at 46% 34%,
-    rgba(125, 255, 155, 0.2),
+    color-mix(in srgb, var(--active-color, #7dff9b) 20%, transparent),
     rgba(5, 20, 12, 0.92) 68%
   );
   box-shadow:
-    0 0 0 4px rgba(125, 255, 155, 0.04),
-    0 0 22px rgba(125, 255, 155, 0.12),
-    inset 0 0 16px rgba(125, 255, 155, 0.06);
+    0 0 0 4px color-mix(in srgb, var(--active-color, #7dff9b) 4%, transparent),
+    0 0 22px color-mix(in srgb, var(--active-color, #7dff9b) 12%, transparent),
+    inset 0 0 16px
+      color-mix(in srgb, var(--active-color, #7dff9b) 6%, transparent);
 }
 
 .ability-count {

@@ -715,10 +715,11 @@ export default function App() {
           weapon={hud.weapon}
           dodgeCooldown={hud.dodgeCooldown}
           interact={hud.interact}
-          activeModuleName={
-            hud.activeModule ? ACTIVE_MODULES[hud.activeModule].name : null
+          activeModule={
+            hud.activeModule ? ACTIVE_MODULES[hud.activeModule] : null
           }
           activeCharges={hud.activeCharges}
+          activeCooldown={hud.activeCooldown}
           onUseActiveModule={useActiveModule}
         />
       )}

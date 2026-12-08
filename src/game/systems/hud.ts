@@ -40,6 +40,7 @@ export function emitHud(world: GameWorld, force = false) {
     modules: world.player.modules,
     activeModule: world.player.activeModule,
     activeCharges: world.player.activeCharges,
+    activeCooldown: world.player.activeCooldown,
     interact: world.interactTarget
       ? {
           action: world.interactTarget.action,
