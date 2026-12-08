@@ -139,6 +139,7 @@
 - 两个 38×38 方形按钮，图标 17px；窄屏 34×34。
 - 声音按钮在 `SoundOnIcon` / `SoundOffIcon` 间切换；tooltip 与 aria-label 同步。
 - 暂停按钮打开暂停弹层；键盘 `P` / `Esc` 等价。
+- 两个按钮在 `pointerdown` 就生效，不依赖 `click`：左手按住摇杆时，第二根手指的点按不会合成 `click`，用 `click` 的按钮会按不动。
 - 按钮是 HUD 中少数可点击元素；其余 HUD 全部 `pointer-events: none`。
 
 ### FPS

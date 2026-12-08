@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { ACTIVE_MODULES } from '../game/activeModules';
 import { ARMORS } from '../game/armors';
 import { MODULES, canDoubleShot } from '../game/modules';
@@ -11,6 +12,25 @@ interface HudProps {
   onPause: () => void;
   onMute: () => void;
 }
+
+/**
+ * The HUD buttons must answer on `pointerdown`: a tap with a second finger
+ * (the first one is still holding the joystick) never turns into a `click`,
+ * so an `onClick` pause button is dead while the player is moving.
+ */
+const press = (
+  handler: () => void,
+): Pick<
+  ComponentProps<'button'>,
+  'onPointerDown' | 'onContextMenu'
+> => ({
+  onPointerDown: (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    handler();
+  },
+  onContextMenu: (event) => event.preventDefault(),
+});
 
 export function Hud({ hud, onPause, onMute }: HudProps) {
   const hpPercent = Math.max(0, Math.min(100, (hud.hp / hud.maxHp) * 100));
@@ -265,7 +285,7 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
               type="button"
               tabIndex={-1}
               className="icon-button"
-              onClick={onMute}
+              {...press(onMute)}
               aria-label={hud.muted ? '打开音效' : '关闭音效'}
               title={hud.muted ? '打开音效' : '关闭音效'}
             >
@@ -275,7 +295,7 @@ export function Hud({ hud, onPause, onMute }: HudProps) {
               type="button"
               tabIndex={-1}
               className="icon-button"
-              onClick={onPause}
+              {...press(onPause)}
               aria-label="暂停游戏"
               title="暂停游戏"
             >
