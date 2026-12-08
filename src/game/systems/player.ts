@@ -45,7 +45,6 @@ import {
   isDoorOpen,
   playerMoveSpeed,
   recycleBoltInFlight,
-  resetCameraBias,
   roomBounds,
 } from './world';
 
@@ -452,9 +451,9 @@ function enterRoom(world: GameWorld, room: number) {
   world.roomIndex = room;
   // Turrets belong to the room they were left in.
   world.turrets = [];
-  // The off-hand drone can pass through walls: leave it where it is and let it
-  // fly over instead of teleporting it beside the player in the new room.
-  resetCameraBias(world);
+  // The camera keeps its current offset across the threshold: the hull is
+  // still walking at full speed, so dropping the look-ahead here would stall
+  // the frame for a moment and read as a sudden slow-down at every door.
   clampCamera(world);
 }
 
