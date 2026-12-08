@@ -80,6 +80,23 @@ export const CAMERA = {
   outsidePad: 240,
 } as const;
 
+// Camera shake is grouped by how much the event matters, not by which system
+// fired it. A crit and a blocked bullet should not disagree about how hard the
+// screen moves, and one table makes the whole game easier to tune. Weapon
+// recoil is the exception: it is part of each gun's character, so it stays in
+// `shotShake()` instead of snapping to these tiers.
+export const SHAKE = {
+  /** Routine: a hit, a block, a small kill. */
+  small: 2,
+  /** Notable: dodge, explosion, enemy attack. */
+  medium: 4,
+  /** Heavy: hull damage, a big blast, an execution. */
+  large: 9,
+  /** Run-ending: player death or boss defeat. */
+  fatal: 24,
+} as const;
+export type ShakeTier = keyof typeof SHAKE;
+
 export const PLAYER_COLOR = '#5ff6ff';
 /** Half-angle of a sweep attack's arc, in radians. */
 export const SWEEP_ARC_HALF = 0.3;

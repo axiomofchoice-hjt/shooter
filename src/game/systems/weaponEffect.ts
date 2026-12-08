@@ -11,6 +11,7 @@ import {
 } from '../modules';
 import { WEAPON_EFFECT_DAMAGE, WEAPON_EFFECT_RADIUS } from '../weapons';
 import { damageEnemy } from './damage';
+import { shakeFor } from './feedback';
 import { applyFlashbang } from './flashbang';
 import { spawnBurst } from './fx';
 
@@ -83,7 +84,7 @@ function burst(world: GameWorld, color: string, x: number, y: number) {
     maxLife: 0.32,
     color,
   });
-  world.shake = Math.max(world.shake, 2.6);
+  shakeFor(world, 'small');
   world.sfx.play('blast');
   spawnBurst(world, x, y, color, 8, 170, 0.35);
 

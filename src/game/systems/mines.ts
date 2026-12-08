@@ -4,6 +4,7 @@ import type { Bullet, Enemy, Mine } from '../core/entities';
 import { TAU, clamp, dist } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { damageEnemy } from './damage';
+import { shakeFor } from './feedback';
 import { spawnBurst } from './fx';
 import { roomBounds } from './world';
 
@@ -56,7 +57,7 @@ export function plantMineRing(
     });
   }
   spawnBurst(world, x, y, bullet.color, 10, 170, 0.35);
-  world.shake = Math.max(world.shake, 2.2);
+  shakeFor(world, 'small');
 }
 
 /**
@@ -118,7 +119,7 @@ function detonateMine(world: GameWorld, mine: Mine, trigger: Enemy) {
     maxLife: 0.32,
     color: mine.color,
   });
-  world.shake = Math.max(world.shake, 5);
+  shakeFor(world, 'medium');
   world.sfx.play('blast');
   spawnBurst(world, mine.x, mine.y, mine.color, 16, 240, 0.4);
   spawnBurst(world, mine.x, mine.y, '#ffffff', 8, 170, 0.28);

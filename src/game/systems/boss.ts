@@ -5,6 +5,7 @@ import type { Enemy } from '../core/entities';
 import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { EnemyKind } from '../types';
+import { shakeFor } from './feedback';
 import { spawnBurst } from './fx';
 import { emitHud } from './hud';
 import { resetInputState } from './input';
@@ -71,7 +72,7 @@ function releaseBossAttack(world: GameWorld, enemy: Enemy) {
       });
     }
     enemy.attackTimer = phase2 ? rand(1.15, 1.55) : rand(1.8, 2.3);
-    world.shake = Math.max(world.shake, 7);
+    shakeFor(world, 'large');
   } else {
     const count = phase2 ? 5 : 3;
     // The aimed volley also picks the nearest target, not just the player.
@@ -102,7 +103,7 @@ function releaseBossAttack(world: GameWorld, enemy: Enemy) {
       });
     }
     enemy.attackTimer = phase2 ? rand(1.1, 1.5) : rand(1.6, 2.1);
-    world.shake = Math.max(world.shake, 5);
+    shakeFor(world, 'medium');
   }
 
   spawnBurst(world, enemy.x, enemy.y, phase2 ? '#ff8098' : BOSS_COLOR, 18, 220, 0.55);
@@ -126,7 +127,7 @@ export function bossDefeated(world: GameWorld, boss: Enemy) {
     spawnBurst(world, enemy.x, enemy.y, enemy.color, 14, 220, 0.6);
   }
 
-  world.shake = 26;
+  shakeFor(world, 'fatal');
   world.killFlash = 1;
   spawnBurst(world, boss.x, boss.y, BOSS_COLOR, 86, 460, 1.3);
   spawnBurst(world, boss.x, boss.y, '#ffffff', 34, 300, 0.9);

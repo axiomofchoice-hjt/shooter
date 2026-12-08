@@ -17,6 +17,7 @@ import { TAU, angleDelta, clamp, dist, rand, segmentCircleHit } from '../core/ma
 import type { GameWorld } from '../core/world';
 import { TURRET } from '../weapons';
 import { damageTurret, playerHit } from './damage';
+import { shakeFor } from './feedback';
 import { spawnBurst } from './fx';
 import { turretById } from './turrets';
 import type { RoomBounds } from './world';
@@ -91,7 +92,7 @@ function splitShell(world: GameWorld, shell: EnemyShell) {
   }
   spawnBurst(world, shell.x, shell.y, shell.color, 20, 260, 0.5);
   spawnBurst(world, shell.x, shell.y, '#ffffff', 8, 190, 0.32);
-  world.shake = Math.max(world.shake, 3);
+  shakeFor(world, 'medium');
   world.sfx.play('split');
 }
 
@@ -179,7 +180,7 @@ function explodeHoming(
   });
   spawnBurst(world, missile.x, missile.y, missile.color, 12, 200, 0.36);
   spawnBurst(world, missile.x, missile.y, '#ffffff', 5, 130, 0.22);
-  world.shake = Math.max(world.shake, 2.6);
+  shakeFor(world, 'small');
   world.sfx.play('blast');
 
   const player = world.player;

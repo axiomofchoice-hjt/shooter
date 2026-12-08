@@ -5,6 +5,7 @@ import { TAU, dist } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { MODULES, moduleDodgeMissiles } from '../modules';
 import { WEAPONS } from '../weapons';
+import { shakeFor } from './feedback';
 import { spawnBurst } from './fx';
 import { roomBounds } from './world';
 
@@ -76,7 +77,7 @@ export function launchDodgeMissiles(world: GameWorld) {
 
   player.muzzle = 0.12;
   player.muzzleColor = color;
-  world.shake = Math.max(world.shake, 2.4);
+  shakeFor(world, 'small');
   world.sfx.play('volley');
   spawnBurst(world, player.x, player.y, MODULES.missile.color, 10, 150, 0.32);
 }

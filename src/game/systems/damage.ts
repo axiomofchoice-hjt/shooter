@@ -8,10 +8,12 @@ import {
   moduleExecute,
 } from '../modules';
 import { PLAYER_COLOR } from '../core/config';
+import type { ShakeTier } from '../core/config';
 import type { Enemy, ShotRound, Turret } from '../core/entities';
 import { rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { bossDefeated } from './boss';
+import { shakeFor } from './feedback';
 import { spawnBurst } from './fx';
 import { clearFunnels } from './funnels';
 import { emitHud } from './hud';
@@ -53,14 +55,14 @@ export function playerHit(world: GameWorld, damage: number) {
 
   if (damage <= 0) {
     // The bubble took all of it: no hull flash, just a lighter shake.
-    world.shake = Math.max(world.shake, 5);
+    shakeFor(world, 'medium');
     emitHud(world, true);
     return;
   }
 
   player.hp -= damage;
   world.hurtFlash = 1;
-  world.shake = Math.max(world.shake, 12);
+  shakeFor(world, 'large');
   world.sfx.play('hurt');
   spawnBurst(world, player.x, player.y, '#ff4d7d', 18, 220, 0.5);
   world.floaters.push({
@@ -78,7 +80,7 @@ export function playerHit(world: GameWorld, damage: number) {
     player.dead = true;
     world.phase = 'gameover';
     resetInputState(world);
-    world.shake = 24;
+    shakeFor(world, 'fatal');
     spawnBurst(world, player.x, player.y, PLAYER_COLOR, 70, 420, 1.1);
     spawnBurst(world, player.x, player.y, '#ffffff', 26, 260, 0.8);
     world.enemyBullets = [];
@@ -126,13 +128,13 @@ export function damageTurret(world: GameWorld, turret: Turret, damage: number) {
   if (index >= 0) world.turrets.splice(index, 1);
   spawnBurst(world, turret.x, turret.y, turret.color, 16, 220, 0.45);
   spawnBurst(world, turret.x, turret.y, '#ffffff', 8, 160, 0.3);
-  world.shake = Math.max(world.shake, 3);
+  shakeFor(world, 'small');
 }
 
-function killShake(enemy: Enemy) {
-  if (enemy.kind === 'boss') return 20;
-  if (enemy.kind === 'tank') return 7;
-  return 3.2;
+function killShakeTier(enemy: Enemy): ShakeTier {
+  if (enemy.kind === 'boss') return 'fatal';
+  if (enemy.kind === 'tank') return 'large';
+  return 'small';
 }
 
 function killBurstCount(enemy: Enemy) {
@@ -201,7 +203,7 @@ export function damageEnemy(
       size: 16,
     });
     spawnBurst(world, hitX, hitY, '#ffd166', 7, 160, 0.3);
-    world.shake = Math.max(world.shake, 2);
+    shakeFor(world, 'small');
   }
 
   // Execute: the window is measured in hits, not in the target's max HP. A
@@ -227,7 +229,7 @@ export function damageEnemy(
         size: 18,
       });
       spawnBurst(world, enemy.x, enemy.y, '#ff5d6c', 18, 220, 0.5);
-      world.shake = Math.max(world.shake, boss ? 8 : 6);
+      shakeFor(world, 'large');
     }
   }
 
@@ -250,7 +252,7 @@ export function damageEnemy(
     const points = Math.round(enemy.score * multiplier);
     world.score += points;
     world.killFlash = Math.max(world.killFlash, 0.35);
-    world.shake = Math.max(world.shake, killShake(enemy));
+    shakeFor(world, killShakeTier(enemy));
     world.sfx.play('kill');
     spawnBurst(
       world,

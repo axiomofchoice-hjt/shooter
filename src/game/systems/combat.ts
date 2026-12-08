@@ -11,6 +11,7 @@ import {
   damageTurret,
   playerHit,
 } from './damage';
+import { shakeFor } from './feedback';
 import { spawnBurst } from './fx';
 import { spawnHostileFireRing } from './hazards';
 import { plantMineRing } from './mines';
@@ -696,7 +697,7 @@ function detonateBlast(
     maxLife: 0.3,
     color,
   });
-  world.shake = Math.max(world.shake, 3.2);
+  shakeFor(world, 'medium');
   world.sfx.play('blast');
   spawnBurst(world, x, y, color, 14, 220, 0.4);
   spawnBurst(world, x, y, '#ffffff', 6, 140, 0.25);
@@ -734,7 +735,7 @@ function detonateShock(
     maxLife: 0.5,
     color: bullet.color,
   });
-  world.shake = Math.max(world.shake, 9);
+  shakeFor(world, 'large');
   world.sfx.play('blast');
   spawnBurst(world, x, y, bullet.color, 26, 330, 0.6);
   spawnBurst(world, x, y, '#ffffff', 12, 220, 0.4);
@@ -797,7 +798,7 @@ function spawnSplitBullets(world: GameWorld, bullet: Bullet, ignoreEnemyId?: num
     });
   }
   spawnBurst(world, bullet.x, bullet.y, bullet.color, 8, 170, 0.3);
-  world.shake = Math.max(world.shake, 1.1);
+  shakeFor(world, 'small');
 }
 
 export function updateEnemyBullets(world: GameWorld, dt: number) {

@@ -53,6 +53,7 @@ import { TURRET } from '../weapons';
 import { updateBossAttack } from './boss';
 import { compactEnemies } from './combat';
 import { damageTurret, playerHit } from './damage';
+import { shakeFor } from './feedback';
 import { tickEnemyStun } from './flashbang';
 import { spawnBurst } from './fx';
 import { enemyAttackPoint, findNearestTurret, turretById } from './turrets';
@@ -604,7 +605,7 @@ function enemySweepHit(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   }
   if (!contact) return;
   brain.sweepHit = true;
-  world.shake = Math.max(world.shake, 6);
+  shakeFor(world, 'medium');
   spawnBurst(world, contact.x, contact.y, enemy.color, 8, 150, 0.3);
 }
 
@@ -666,7 +667,7 @@ function fireRing(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
   }
   spawnBurst(world, enemy.x, enemy.y, enemy.color, 12, 160, 0.35);
   world.sfx.play('ring');
-  world.shake = Math.max(world.shake, 3);
+  shakeFor(world, 'medium');
 }
 
 /**
@@ -764,7 +765,7 @@ function fireEnemyLaser(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
     seed: rand(0, 100),
     hitIds: [],
   });
-  world.shake = Math.max(world.shake, 4);
+  shakeFor(world, 'medium');
   world.sfx.play('enemyLaser');
 }
 

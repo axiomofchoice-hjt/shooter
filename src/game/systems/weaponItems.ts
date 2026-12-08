@@ -18,6 +18,7 @@ import type { WeaponSpec } from '../weapons';
 import { TURRET } from '../weapons';
 import type { ShotOrigin } from './weapons';
 import { damageEnemy, damageTurret, playerHit } from './damage';
+import { shakeFor } from './feedback';
 import { spawnBurst } from './fx';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
@@ -154,7 +155,7 @@ function stormPulse(world: GameWorld, dart: StormDart) {
     });
     spawnBurst(world, enemy.x, enemy.y, dart.color, 4, 120, 0.25);
   }
-  if (hitAny) world.shake = Math.max(world.shake, 2);
+  if (hitAny) shakeFor(world, 'small');
 }
 
 /**
@@ -221,7 +222,7 @@ export function launchBomber(
   });
   // Signal flare at the call-in point.
   spawnBurst(world, originX, originY, '#ffd166', 12, 160, 0.4);
-  world.shake = Math.max(world.shake, 3.4);
+  shakeFor(world, 'medium');
 }
 
 export function updateBombers(world: GameWorld, dt: number) {
@@ -361,7 +362,7 @@ function explodeBomb(world: GameWorld, bomb: Bomb) {
     color: '#ff8a3d',
   });
   if (world.fireRings.length > 24) world.fireRings.shift();
-  world.shake = Math.max(world.shake, 3.2);
+  shakeFor(world, 'medium');
   world.sfx.play('bomb');
 }
 

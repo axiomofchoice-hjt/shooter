@@ -4,6 +4,7 @@ import { armorOf } from '../armors';
 import type { ArmorSpec } from '../armors';
 import { angleDelta } from '../core/math';
 import type { GameWorld } from '../core/world';
+import { shakeFor } from './feedback';
 import { spawnBurst } from './fx';
 
 type ThreatKind = 'bullet' | 'shell' | 'homing';
@@ -43,7 +44,7 @@ export function updateArmor(world: GameWorld, dt: number) {
   broken += sweepList(world, guard, spec, 'homing');
   if (broken === 0) return;
   player.guardFlash = 1;
-  world.shake = Math.max(world.shake, 1.6);
+  shakeFor(world, 'small');
   if (player.guardSound <= 0) {
     player.guardSound = 0.16;
     world.sfx.play('shield');

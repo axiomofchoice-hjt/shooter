@@ -25,6 +25,7 @@ import { moduleDoubleShot, moduleRangeBonus } from '../modules';
 import { WEAPON_CAP, WEAPONS } from '../weapons';
 import { updateArmor } from './armor';
 import { launchDodgeMissiles } from './dodgeMissile';
+import { shakeFor } from './feedback';
 import { updateFlamer } from './flamer';
 import { spawnBurst } from './fx';
 import { updateFunnels } from './funnels';
@@ -83,7 +84,7 @@ export function beginDodge(world: GameWorld) {
   world.dashRing.life = world.dashRing.maxLife;
   world.dashTrail.life = 0;
   world.dashGhostTimer = 0;
-  world.shake = Math.max(world.shake, 3.5);
+  shakeFor(world, 'medium');
   world.sfx.play('dash');
   spawnBurst(
     world,

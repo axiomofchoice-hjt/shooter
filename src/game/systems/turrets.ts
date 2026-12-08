@@ -4,6 +4,7 @@ import type { Enemy, Turret } from '../core/entities';
 import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import { TURRET } from '../weapons';
+import { shakeFor } from './feedback';
 import { spawnBurst } from './fx';
 import { findNearestEnemy, roomBounds } from './world';
 
@@ -88,7 +89,7 @@ function summonTurret(
   });
   spawnBurst(world, tx, ty, color, 12, 170, 0.4);
   spawnBurst(world, tx, ty, '#ffffff', 5, 120, 0.25);
-  world.shake = Math.max(world.shake, 2);
+  shakeFor(world, 'small');
 }
 
 export function turretById(world: GameWorld, id: number | undefined): Turret | null {

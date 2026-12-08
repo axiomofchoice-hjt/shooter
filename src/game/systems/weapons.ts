@@ -1,6 +1,6 @@
 /** Main-weapon firing, lasers, arcs and missiles. */
 
-import { AUTOAIM_RANGE } from '../core/config';
+import { AUTOAIM_RANGE, SHAKE } from '../core/config';
 import type { Enemy, Player, ShotRound } from '../core/entities';
 import { TAU, clamp, dist, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
@@ -16,6 +16,7 @@ import {
 } from '../modules';
 import { armCritPierce, knockbackResistance } from './combat';
 import { damageEnemy } from './damage';
+import { shakeAtLeast, shakeFor } from './feedback';
 import { spawnBurst } from './fx';
 import { flameTick } from './flamer';
 import { spawnStormDart } from './weaponItems';
@@ -91,7 +92,7 @@ export function firePlayerBullet(
   fireWeapon(world, weapon, offset, round, playerShotOrigin(world));
   finishFiring(world, weapon, round, bulletStart);
   spawnMuzzleParticles(world, weapon, offset);
-  world.shake = Math.max(world.shake, shotShake(weapon));
+  shakeAtLeast(world, shotShake(weapon));
   world.sfx.play(shotSound(weapon));
 }
 
@@ -410,6 +411,8 @@ function spawnMuzzleParticles(
 }
 
 function shotShake(weapon: WeaponSpec) {
+  // Recoil is part of the gun's character, so it does not snap to an event
+  // tier: the pulse gun barely nudges the camera, the ram cannon shoves it.
   if (weapon.ram) return 5.5;
   if (weapon.id === 'rail') return 4.2;
   if (weapon.laser) return 3;
@@ -493,7 +496,7 @@ function fireRam(
 
   if (hits > 0) {
     world.sfx.play('hit');
-    world.shake = Math.max(world.shake, 3 + Math.min(hits, 5) * 1.4);
+    shakeAtLeast(world, SHAKE.medium + Math.min(hits, 5));
   }
 }
 
@@ -540,7 +543,7 @@ function fireLaser(
     color: weapon.color,
     seed: rand(0, 100),
   });
-  world.shake = Math.max(world.shake, 1.8 + level * 4);
+  shakeAtLeast(world, SHAKE.small + level * 4);
 
   for (const enemy of world.enemies) {
     if (enemy.dead) continue;
@@ -772,7 +775,7 @@ export function fireVolleyMissiles(
     world.player.muzzle = 0.12;
     world.player.muzzleColor = weapon.color;
   }
-  world.shake = Math.max(world.shake, 2.4);
+  shakeFor(world, 'small');
   world.sfx.play('volley');
   spawnBurst(world, ox, oy, weapon.color, 12, 150, 0.32);
 }
