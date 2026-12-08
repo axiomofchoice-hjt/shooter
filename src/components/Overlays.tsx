@@ -67,7 +67,7 @@ export function StartScreen({
                 type="button"
                 tabIndex={-1}
                 className="fullscreen-button"
-                onClick={onToggleFullscreen}
+                {...press(onToggleFullscreen)}
                 aria-label={isFullscreen ? '退出全屏' : '进入全屏'}
                 title={isFullscreen ? '退出全屏' : '进入全屏'}
               >
@@ -91,7 +91,7 @@ export function StartScreen({
               type="button"
               tabIndex={-1}
               className="start-button"
-              onClick={onStart}
+              {...press(onStart)}
             >
               <span className="start-button-icon">
                 <PlayIcon />
@@ -110,7 +110,7 @@ export function StartScreen({
               type="button"
               tabIndex={-1}
               className="mode-button test-button"
-              onClick={onOpenTest}
+              {...press(onOpenTest)}
               title="测试房设置（选择武器与敌人）"
             >
               <span className="mode-button-icon">
@@ -132,7 +132,7 @@ export function StartScreen({
               type="button"
               tabIndex={-1}
               className="mode-button boss-button"
-              onClick={onStartBoss}
+              {...press(onStartBoss)}
               title="直接进入 BOSS 房，单挑压制核心"
             >
               <span className="mode-button-icon">
@@ -312,7 +312,7 @@ function SetupChip({
       aria-pressed={selected}
       className={classes}
       style={color ? ({ '--chip-color': color } as CSSProperties) : undefined}
-      onClick={onClick}
+      {...press(onClick)}
     >
       <span className="setup-chip-copy">
         <strong>{name}</strong>
@@ -524,13 +524,18 @@ export function TestRoomSetup({
             type="button"
             tabIndex={-1}
             className="primary-button"
-            onClick={onStart}
+            {...press(onStart)}
             disabled={config.weapons.length === 0 || config.enemies.length === 0}
           >
             <PlayIcon />
             开始测试
           </button>
-          <button type="button" tabIndex={-1} className="ghost-button" onClick={onClose}>
+          <button
+            type="button"
+            tabIndex={-1}
+            className="ghost-button"
+            {...press(onClose)}
+          >
             返回主界面
           </button>
         </div>
@@ -592,13 +597,18 @@ export function RunLoadoutOverlay({
             type="button"
             tabIndex={-1}
             className="primary-button"
-            onClick={onApply}
+            {...press(onApply)}
             disabled={loadout.weapons.length === 0}
           >
             <PlayIcon />
             应用并继续
           </button>
-          <button type="button" tabIndex={-1} className="ghost-button" onClick={onCancel}>
+          <button
+            type="button"
+            tabIndex={-1}
+            className="ghost-button"
+            {...press(onCancel)}
+          >
             取消
           </button>
         </div>
@@ -775,7 +785,7 @@ export function GameOverOverlay({
             type="button"
             tabIndex={-1}
             className="primary-button"
-            onClick={onRetry}
+            {...press(onRetry)}
           >
             <PlayIcon />
             {isTest ? '再来一轮' : isBoss ? '再战 BOSS' : '再次下潜'}
@@ -914,7 +924,7 @@ export function BackpackOverlay({ hud, onClose }: BackpackOverlayProps) {
             type="button"
             tabIndex={-1}
             className="primary-button"
-            onClick={onClose}
+            {...press(onClose)}
           >
             返回暂停
           </button>

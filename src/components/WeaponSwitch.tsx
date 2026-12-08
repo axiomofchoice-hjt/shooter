@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { WeaponId } from '../game/types';
 import { WEAPONS } from '../game/weapons';
+import { press } from './press';
 
 interface WeaponSwitchProps {
   weapon: WeaponId;
@@ -35,7 +36,7 @@ export function WeaponSwitch({ weapon, onCycle, readOnly = false }: WeaponSwitch
       tabIndex={-1}
       className="weapon-switch"
       style={style}
-      onClick={onCycle}
+      {...press(onCycle)}
       title={`切换武器（当前：${spec.name}）`}
       aria-label={`切换武器，当前 ${spec.name}`}
     >
