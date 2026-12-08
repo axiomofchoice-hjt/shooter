@@ -25,6 +25,7 @@ import {
   TestIcon,
   TouchIcon,
 } from './Icons';
+import { press } from './press';
 
 interface StartScreenProps {
   isTouch: boolean;
@@ -635,18 +636,33 @@ export function PauseOverlay({
             type="button"
             tabIndex={-1}
             className="primary-button"
-            onClick={onResume}
+            {...press(onResume)}
           >
             <PlayIcon />
             继续战斗
           </button>
-          <button type="button" tabIndex={-1} className="ghost-button" onClick={onLoadout}>
+          <button
+            type="button"
+            tabIndex={-1}
+            className="ghost-button"
+            {...press(onLoadout)}
+          >
             更换装备
           </button>
-          <button type="button" tabIndex={-1} className="ghost-button" onClick={onBackpack}>
+          <button
+            type="button"
+            tabIndex={-1}
+            className="ghost-button"
+            {...press(onBackpack)}
+          >
             背包
           </button>
-          <button type="button" tabIndex={-1} className="ghost-button" onClick={onMenu}>
+          <button
+            type="button"
+            tabIndex={-1}
+            className="ghost-button"
+            {...press(onMenu)}
+          >
             返回主界面
           </button>
         </div>
@@ -764,7 +780,12 @@ export function GameOverOverlay({
             <PlayIcon />
             {isTest ? '再来一轮' : isBoss ? '再战 BOSS' : '再次下潜'}
           </button>
-          <button type="button" tabIndex={-1} className="ghost-button" onClick={onMenu}>
+          <button
+            type="button"
+            tabIndex={-1}
+            className="ghost-button"
+            {...press(onMenu)}
+          >
             返回主界面
           </button>
         </div>
