@@ -1,16 +1,14 @@
-/** The off-hand gun: a coop-style drone fires the weapon in the other slot. */
+/** The off-hand gun: with the funnel module, a drone fires the other slot. */
 
 import type { CoopDrone, Enemy, ShotRound } from '../core/entities';
 import {
-  DRONE_BURN_TIME,
   DRONE_COLOR,
-  DRONE_REST_TIME,
   DRONE_SPEED_SCALE,
   FLAME_TICK,
 } from '../core/config';
 import { TAU, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
-import { moduleRangeBonus } from '../modules';
+import { moduleEscort, moduleRangeBonus } from '../modules';
 import { WEAPONS, type WeaponSpec } from '../weapons';
 import { spawnBurst } from './fx';
 import {
@@ -40,10 +38,10 @@ export function droneWeapon(world: GameWorld): WeaponSpec | null {
   return id ? WEAPONS[id] : null;
 }
 
-/** Keep exactly one escort drone alive while a second weapon is carried. */
+/** Keep exactly one escort drone alive while a second weapon and the module. */
 export function ensureCoopDrone(world: GameWorld): CoopDrone | null {
   const weapon = droneWeapon(world);
-  if (!weapon || world.player.dead) {
+  if (!weapon || world.player.dead || !moduleEscort(world.player.modules)) {
     world.coopDrone = null;
     return null;
   }
@@ -86,7 +84,10 @@ export function ensureCoopDrone(world: GameWorld): CoopDrone | null {
 export function updateCoopDrone(world: GameWorld, dt: number) {
   const weapon = droneWeapon(world);
   const player = world.player;
-  if (!weapon || player.dead) {
+  // No funnel module, no funnel: the off-hand gun is only something to swap
+  // into the hand, so it neither flies nor fires.
+  const escort = moduleEscort(player.modules);
+  if (!weapon || player.dead || !escort) {
     world.coopDrone = null;
     return;
   }
@@ -128,11 +129,12 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
   }
   // The clock runs every frame and is never reset by events: a lost lock, an
   // empty room or a room change still has to finish the current rest.
-  const phaseBefore = drone.cycle % (DRONE_BURN_TIME + DRONE_REST_TIME);
-  const burning = advanceCycle(drone, dt);
-  const phaseAfter = drone.cycle % (DRONE_BURN_TIME + DRONE_REST_TIME);
+  const period = escort.burnTime + escort.restTime;
+  const phaseBefore = drone.cycle % period;
+  const burning = advanceCycle(drone, dt, escort);
+  const phaseAfter = drone.cycle % period;
   const burnEnded =
-    phaseBefore < DRONE_BURN_TIME && phaseAfter >= DRONE_BURN_TIME;
+    phaseBefore < escort.burnTime && phaseAfter >= escort.burnTime;
   world.droneCycle = drone.cycle;
 
   const bounds = roomBounds(world);
@@ -202,10 +204,14 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
   // the current room through a wall without firing.
 }
 
-/** Advance the 2s fire / 6s rest clock; true while the burst is firing. */
-function advanceCycle(drone: CoopDrone, dt: number) {
+/** Advance the module's fire / rest clock; true while the burst is firing. */
+function advanceCycle(
+  drone: CoopDrone,
+  dt: number,
+  escort: { burnTime: number; restTime: number },
+) {
   drone.cycle += dt;
-  return drone.cycle % (DRONE_BURN_TIME + DRONE_REST_TIME) < DRONE_BURN_TIME;
+  return drone.cycle % (escort.burnTime + escort.restTime) < escort.burnTime;
 }
 
 /** Move straight at a point, stopping `keep` px short; true when it moved. */

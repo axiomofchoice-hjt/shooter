@@ -55,7 +55,8 @@ export type ModuleId =
   | 'missile'
   | 'effect'
   | 'flashbang'
-  | 'radius';
+  | 'radius'
+  | 'drone';
 
 /** Everything the test room can spawn; the dungeon boss stays out of it. */
 export type TestEnemyKind = Exclude<EnemyKind, 'boss'>;
@@ -120,7 +121,7 @@ export interface HudSnapshot {
   armor: ArmorId;
   /** Passive modules currently carried; empty in the dungeon and boss room. */
   modules: ModuleId[];
-  /** The gun on the escort drone (the slot not in hand), if any. */
+  /** The gun in the other slot (the escort's when a funnel is equipped). */
   offhand: WeaponId | null;
   /** Interaction the fire key offers right now (gun, shop item or portal). */
   interact: { action: 'take' | 'buy' | 'enter'; label: string } | null;

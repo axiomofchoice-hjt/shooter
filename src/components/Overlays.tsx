@@ -331,7 +331,7 @@ function LoadoutPicker({
           <h3>
             武器 <span>{selection.weapons.length} / {WEAPON_CAP}</span>
           </h3>
-          <span>最多 2 把：手里一把，另一把挂在副武器浮游炮上；TAB 切换</span>
+          <span>最多 2 把：一把在手里，另一把在副武器槽；带浮游炮模块时副武器自主作战；TAB 切换</span>
         </div>
         <div className="setup-chips">
           {ALL_WEAPONS.map((id) => {
@@ -403,7 +403,7 @@ function LoadoutPicker({
           ))
         ) : (
           <p className="setup-note">
-            不带模块：暴击按武器自身暴击率计算
+            不带模块：暴击按武器自身暴击率计算，也没有浮游炮
           </p>
         )}
       </div>

@@ -2,7 +2,7 @@
 
 import { armorOf } from '../armors';
 import type { GameWorld } from '../core/world';
-import { ALL_MODULES, baseEffectLevel } from '../modules';
+import { ALL_MODULES, baseEffectLevel, moduleEscort } from '../modules';
 import type { ModuleId, RunLoadout } from '../types';
 import { ALL_WEAPONS, WEAPON_CAP } from '../weapons';
 import { emitHud } from './hud';
@@ -89,6 +89,9 @@ export function applyLoadout(world: GameWorld, loadout: RunLoadout) {
     player.pendingDoubleWeapon = null;
     // A copied burst still in flight belongs to the build being replaced.
     world.effectCopies = [];
+    // Dropping the funnel module takes the escort off the field at once
+    // instead of waiting for the next update tick.
+    if (!moduleEscort(modules)) world.coopDrone = null;
   }
 
   emitHud(world, true);

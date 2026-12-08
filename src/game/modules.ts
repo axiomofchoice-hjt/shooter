@@ -1,3 +1,4 @@
+import { DRONE_BURN_TIME, DRONE_COLOR, DRONE_REST_TIME } from './core/config';
 import type { ModuleId } from './types';
 import type { WeaponSpec } from './weapons';
 
@@ -78,6 +79,17 @@ export interface ModuleSpec {
     bossStun: number;
     /** Seconds of immunity left after the daze ends, per enemy. */
     immunity: number;
+  };
+  /**
+   * Funnel module: the off-hand gun flies on an autonomous drone. Without a
+   * module that declares this there is no funnel, and the second slot is only
+   * a weapon to swap into the hand.
+   */
+  escort?: {
+    /** Seconds the off-hand gun keeps firing in one burst. */
+    burnTime: number;
+    /** Seconds of rest between two bursts. */
+    restTime: number;
   };
 }
 
@@ -251,6 +263,18 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       immunity: FLASHBANG_IMMUNITY,
     },
   },
+  drone: {
+    id: 'drone',
+    name: '浮游炮模块',
+    tag: 'FUNNEL',
+    color: DRONE_COLOR,
+    description: `副武器由浮游炮自主作战：按该武器攻速连续开火 ${DRONE_BURN_TIME} 秒、停火 ${DRONE_REST_TIME} 秒；停火时靠到该武器的设定距离，没有敌人时回到玩家身边`,
+    critDamage: 0,
+    escort: {
+      burnTime: DRONE_BURN_TIME,
+      restTime: DRONE_REST_TIME,
+    },
+  },
 };
 
 export const ALL_MODULES: ModuleId[] = [
@@ -263,6 +287,7 @@ export const ALL_MODULES: ModuleId[] = [
   'effect',
   'flashbang',
   'radius',
+  'drone',
 ];
 
 /** The dungeon and boss room carry no modules; the test room picks any. */
@@ -378,6 +403,14 @@ export function moduleEffectProc(modules: readonly ModuleId[]) {
 /** Flashbang rules from the selected modules, or null. */
 export function moduleFlashbang(modules: readonly ModuleId[]) {
   return findModule(modules, (spec) => spec.flashbang);
+}
+
+/**
+ * Escort-drone rules from the selected modules, or null. With no module the
+ * off-hand gun has no funnel and does not fight on its own.
+ */
+export function moduleEscort(modules: readonly ModuleId[]) {
+  return findModule(modules, (spec) => spec.escort);
 }
 
 /** Extra weapon-effect burst radius from the selected modules. */

@@ -2,6 +2,7 @@
 
 import { TAU, withAlpha } from '../core/math';
 import type { GameWorld } from '../core/world';
+import { moduleEscort } from '../modules';
 import { TURRET, WEAPONS } from '../weapons';
 
 /** Sentry turrets: range hint, body and remaining HP. */
@@ -76,7 +77,10 @@ export function drawOrbs(world: GameWorld) {
   const player = world.player;
   const hand = WEAPONS[player.weapon];
   const otherId = world.weaponPool[player.weaponSlot === 0 ? 1 : 0];
-  const offhand = otherId ? WEAPONS[otherId] : null;
+  // Without the funnel module the other gun does not fight on its own, so its
+  // orbit guards are not drawn either.
+  const offhand =
+    otherId && moduleEscort(player.modules) ? WEAPONS[otherId] : null;
   // The off-hand orbit idles around the player too (no escort drone there).
   const weapon = hand.orbit ? hand : offhand?.orbit ? offhand : null;
   const spec = weapon?.orbit;
