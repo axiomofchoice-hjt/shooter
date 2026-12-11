@@ -3226,6 +3226,20 @@ kbd.accent,
   background: rgba(95, 246, 255, 0.035);
 }
 
+.rotate-action {
+  margin-top: 20px;
+  min-height: 50px;
+  font-size: 14px;
+  letter-spacing: 0.14em;
+}
+
+.rotate-warning {
+  margin: 12px 0 0;
+  font-size: 11px;
+  line-height: 1.7;
+  color: rgba(255, 138, 167, 0.92);
+}
+
 .rotate-hint {
   display: inline-flex;
   align-items: center;
@@ -3245,6 +3259,47 @@ kbd.accent,
   background: var(--green);
   box-shadow: 0 0 8px rgba(125, 255, 155, 0.8);
   animation: dotPulse 2s ease-in-out infinite;
+}
+
+/* Short portrait phones: keep the action button above the fold by tightening
+   the graphic and spacing instead of letting the panel clip. */
+@media (max-height: 680px) {
+  .rotate-panel {
+    padding: 18px 18px 16px;
+  }
+
+  .rotate-graphic {
+    width: 104px;
+    height: 92px;
+    margin: 8px auto 4px;
+  }
+
+  .rotate-title {
+    font-size: clamp(28px, 8vw, 36px);
+  }
+
+  .rotate-copy {
+    margin-top: 8px;
+    font-size: 11px;
+    line-height: 1.65;
+  }
+
+  .rotate-action {
+    margin-top: 14px;
+    min-height: 46px;
+  }
+
+  .rotate-warning {
+    margin-top: 8px;
+  }
+
+  .rotate-controls {
+    margin-top: 12px;
+  }
+
+  .rotate-hint {
+    margin-top: 12px;
+  }
 }
 
 @keyframes rotateNudge {

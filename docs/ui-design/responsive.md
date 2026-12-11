@@ -69,6 +69,8 @@
 - `requiresLandscape = isTouch && isPortrait`。
 - 竖屏时渲染 `RotateOverlay`（z100），盖住主界面、HUD、暂停、结算。
 - 若正在游戏，转为竖屏会 **自动暂停**；横屏后提示消失，但战斗仍停在暂停，需要手动点「继续战斗」。
+- 竖屏提示里有一个「横屏 + 全屏」按钮：先请求全屏，再调用 `screen.orientation.lock('landscape')`；成功时提示层随方向变化自动消失。
+- 只有同时具备 Fullscreen 与方向锁定能力（如 Android Chrome）才显示该按钮；其余浏览器（iPhone Safari、桌面）保留手动旋转提示，点击失败时在提示层内说明原因。
 - 全屏时尝试 `screen.orientation.lock('landscape')`；浏览器拒绝时静默失败，仍显示提示。
 - 竖屏不压缩 HUD 强行玩；没有「仍然继续」按钮。
 

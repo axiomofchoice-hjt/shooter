@@ -108,6 +108,16 @@ export default function App() {
     if (typeof window === 'undefined') return false;
     return window.matchMedia('(orientation: portrait)').matches;
   });
+  // Both APIs are required for the portrait gate's one-tap rotate button.
+  const [canAutoRotate] = useState(() => {
+    if (typeof document === 'undefined' || typeof screen === 'undefined') {
+      return false;
+    }
+    const doc = document as Document & { webkitFullscreenEnabled?: boolean };
+    const fullscreen = Boolean(doc.fullscreenEnabled ?? doc.webkitFullscreenEnabled);
+    return fullscreen && Boolean(screen.orientation?.lock);
+  });
+  const [rotateBlocked, setRotateBlocked] = useState(false);
   const requiresLandscape = isTouch && isPortrait;
 
   const commitPhase = useCallback((next: Phase) => {
@@ -340,6 +350,51 @@ export default function App() {
       // The browser may deny fullscreen (e.g. it is disabled in an iframe).
     }
   }, [isTouch]);
+
+  /**
+   * The portrait gate's action: one tap asks for fullscreen, then locks the
+   * screen to landscape. Chrome on Android allows the lock only while the page
+   * is fullscreen, so the two requests go together; browsers that refuse either
+   * one keep the manual-rotate hint instead of failing silently.
+   */
+  const enterLandscapeFullscreen = useCallback(async () => {
+    const doc = document as Document & {
+      webkitFullscreenElement?: Element | null;
+    };
+    const root = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    setRotateBlocked(false);
+    let locked = false;
+    try {
+      if (!(doc.fullscreenElement ?? doc.webkitFullscreenElement)) {
+        if (root.requestFullscreen) {
+          await root.requestFullscreen({ navigationUI: 'hide' });
+        } else {
+          await root.webkitRequestFullscreen?.();
+        }
+      }
+    } catch {
+      // Fullscreen can be denied; still try the orientation lock.
+    }
+    try {
+      await screen.orientation.lock('landscape');
+      locked = true;
+    } catch {
+      // Safari and desktop browsers reject the lock.
+    }
+    if (!locked) {
+      // A manual rotation during the awaits also counts as success.
+      const stillPortrait =
+        window.matchMedia('(orientation: portrait)').matches ||
+        window.innerHeight > window.innerWidth;
+      if (stillPortrait) setRotateBlocked(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isPortrait) setRotateBlocked(false);
+  }, [isPortrait]);
 
   useEffect(() => {
     const doc = document as Document & { webkitFullscreenElement?: Element | null };
@@ -785,7 +840,13 @@ export default function App() {
         />
       )}
 
-      {requiresLandscape && <RotateOverlay />}
+      {requiresLandscape && (
+        <RotateOverlay
+          canAutoRotate={canAutoRotate}
+          rotateBlocked={rotateBlocked}
+          onEnterLandscape={enterLandscapeFullscreen}
+        />
+      )}
     </div>
   );
 }

@@ -935,7 +935,19 @@ export function BackpackOverlay({ hud, onClose }: BackpackOverlayProps) {
   );
 }
 
-export function RotateOverlay() {
+interface RotateOverlayProps {
+  /** The browser can enter fullscreen and lock the orientation. */
+  canAutoRotate: boolean;
+  /** The last auto-rotate attempt was refused; fall back to a manual hint. */
+  rotateBlocked: boolean;
+  onEnterLandscape: () => void;
+}
+
+export function RotateOverlay({
+  canAutoRotate,
+  rotateBlocked,
+  onEnterLandscape,
+}: RotateOverlayProps) {
   return (
     <div className="rotate-overlay" role="alertdialog" aria-modal="true" aria-labelledby="rotate-title">
       <div className="rotate-panel">
@@ -975,14 +987,35 @@ export function RotateOverlay() {
           请旋转至横屏
         </h2>
         <p className="rotate-copy">
-          把手机横过来，获得完整的左侧摇杆和右侧开火、技能区域。
+          {canAutoRotate
+            ? '点下面的按钮，直接切到横屏全屏；也可以手动把手机横过来。'
+            : '这个浏览器不支持自动横屏，请手动把手机横过来。'}
         </p>
+
+        {canAutoRotate && (
+          <button
+            type="button"
+            tabIndex={-1}
+            className="primary-button rotate-action"
+            {...press(onEnterLandscape)}
+          >
+            <FullscreenIcon />
+            横屏 + 全屏
+          </button>
+        )}
+
+        {canAutoRotate && rotateBlocked && (
+          <p className="rotate-warning">
+            浏览器没有允许自动横屏，请手动把手机横过来。
+          </p>
+        )}
+
         <div className="rotate-controls">
           <span>左摇杆移动</span>
           <span>右侧开火</span>
           <span>自动锁定</span>
         </div>
-        <p className="rotate-hint">横屏后点击继续</p>
+        <p className="rotate-hint">横屏后提示自动消失</p>
       </div>
     </div>
   );
