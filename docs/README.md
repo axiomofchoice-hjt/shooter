@@ -24,6 +24,7 @@
 | UI 设计 | [响应式与适配](ui-design/responsive.md) | 镜头缩放、断点、安全区、横屏、全屏、设备检测 |
 | 用户记录 | [用户记录](user-notes/README.md) | 只记游戏设计与数值设计要求，不含 UI 与项目维护 |
 | 调研 | [元气骑士数值调研](research/soul-knight-numerics.md) | 外部参考：武器、小怪、首领面板与比例，不是当前实现 |
+| 调研 | [TTK 速查](research/ttk.md) | 本作与元气骑士的击杀秒数对照 |
 
 ## 阅读路径
 
