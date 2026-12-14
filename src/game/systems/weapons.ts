@@ -297,6 +297,7 @@ export function spawnWeaponRounds(
     return;
   }
   const rangeBonus = origin.rangeBonus ?? 0;
+  const laneStep = weapon.parallelSpacing ?? 0;
   for (let i = 0; i < weapon.pellets; i++) {
     const fan =
       weapon.pellets > 1
@@ -326,8 +327,13 @@ export function spawnWeaponRounds(
         ? weapon.speed / (weapon.speed / bubble.drag + rangeBonus)
         : bubble.drag
       : 0;
-    const x = origin.x + Math.cos(launch) * offset;
-    const y = origin.y + Math.sin(launch) * offset;
+    // Offset each round sideways from the aim line. The two rounds keep the
+    // same heading, so a double-barrel shot visibly flies as a parallel pair.
+    const side = laneStep * (i - (weapon.pellets - 1) / 2);
+    const x =
+      origin.x + Math.cos(launch) * offset - Math.sin(launch) * side;
+    const y =
+      origin.y + Math.sin(launch) * offset + Math.cos(launch) * side;
     world.bullets.push({
       x,
       y,

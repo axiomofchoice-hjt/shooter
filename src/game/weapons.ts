@@ -76,6 +76,12 @@ export interface WeaponSpec {
    * random jitter, so the fan is identical on every shot.
    */
   uniformSpread?: boolean;
+  /**
+   * Side-by-side pelleted shot: pellets are placed across the aim line at
+   * equal distances instead of all leaving from the same point, so each
+   * barrel's round is visible. `spread` still fans their headings.
+   */
+  parallelSpacing?: number;
   pierce: number;
   /**
    * Homing weapons lock a target at launch and steer toward it. `range` is the
@@ -386,6 +392,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     life: 1.15,
     pellets: 2,
     spread: 0,
+    parallelSpacing: 12,
     pierce: 0,
     droneStandoff: 220,
   },
