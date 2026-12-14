@@ -248,12 +248,12 @@ export interface WeaponSpec {
     interval: number;
   };
   /**
-   * Release salvo: count regular shots while the trigger is held, then
-   * automatically launch `missiles` homing missiles on every `shots`th shot.
-   * The regular fire uses the normal bullet fields above.
+   * Release salvo: count regular shots while the trigger is held, then launch
+   * `missiles` homing missiles when the trigger is released after at least
+   * `shots` shots. The regular fire uses the normal bullet fields above.
    */
   volley?: {
-    /** Shots between two release salvos. */
+    /** Shots that must land while holding before a release salvo. */
     shots: number;
     /** Homing missiles fired by one release salvo. */
     missiles: number;
@@ -771,10 +771,11 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     droneStandoff: 320,
     barrage: { duration: 1.7, interval: 0.1 },
   },
-  // Assault rifle: a fast 7-damage rifle. Every third shot while the trigger
-  // is held automatically releases three homing rounds. Those release rounds
-  // are fixed 7 damage with no crit or weapon effect, fanned evenly across a
-  // 90° arc so the two outer rounds sit 45° either side of the aim line.
+  // Assault rifle: a fast 7-damage rifle. Releasing the trigger after a held
+  // burst of at least four shots releases three homing rounds. Those release
+  // rounds are fixed 7 damage with no crit or weapon effect, fanned evenly
+  // across a 90° arc so the two outer rounds sit 45° either side of the aim
+  // line.
   volley: {
     id: 'volley',
     name: '突击步枪',
@@ -792,7 +793,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pierce: 0,
     droneStandoff: 300,
     volley: {
-      shots: 3,
+      shots: 4,
       missiles: 3,
       missileDamage: 7,
       missileSpeed: 700,

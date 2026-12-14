@@ -105,16 +105,7 @@ export function firePlayerBullet(
   shakeAtLeast(world, shotShake(weapon, pellets));
   world.sfx.play(shotSound(weapon));
 
-  // The assault rifle releases a salvo automatically on every third shot.
-  // It fires after finishFiring so the release rounds keep their fixed
-  // (plain) damage instead of inheriting the primary shot's crit/effect roll.
-  if (weapon.volley) {
-    world.volleyShots += 1;
-    if (world.volleyShots >= weapon.volley.shots) {
-      world.volleyShots = 0;
-      fireVolleyMissiles(world, weapon, origin, round);
-    }
-  }
+  if (weapon.volley) world.volleyShots += 1;
 }
 
 /**

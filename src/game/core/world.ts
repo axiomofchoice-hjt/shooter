@@ -205,8 +205,8 @@ export class GameWorld {
   barrageTime = 0;
   barrageAngle = PLAYER_START_ANGLE;
   barrageTick = 0;
-  // Assault rifle: primary shots since the last release salvo, and whether
-  // the trigger was held last frame so a partial count can clear on release.
+  // Assault rifle: primary shots landed during the current trigger hold, and
+  // whether the trigger was held last frame so a release salvo can be fired.
   volleyShots = 0;
   volleyFiring = false;
   // Training dummy in the dungeon start room: the live body plus a throttle

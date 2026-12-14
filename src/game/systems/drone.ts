@@ -158,9 +158,9 @@ export function updateCoopDrone(world: GameWorld, dt: number) {
     }
   }
 
-  // The assault rifle's release salvo is automatic, so a burn only needs to
-  // drop any partial three-shot count when the drone stops firing.
-  if (burnEnded) drone.volleyShots = 0;
+  // The assault rifle's attack window ends where the player would release the
+  // trigger: that is when the tracking rounds leave, if enough shots landed.
+  if (burnEnded) releaseDroneVolley(world, weapon, drone);
 
   // The suppression cannon's burst is committed: the rest of its rounds keep
   // coming on the locked heading, even if the target moves or dies.
@@ -269,6 +269,30 @@ function escortPlayer(
   }
 }
 
+/** Launch the assault rifle's tracking rounds when the burn window ends. */
+function releaseDroneVolley(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  drone: CoopDrone,
+) {
+  if (weapon.volley && drone.volleyShots >= weapon.volley.shots) {
+    const round: ShotRound = { bulletRound: true, weapon: weapon.id };
+    const origin: ShotOrigin = {
+      x: drone.x,
+      y: drone.y,
+      angle: drone.angle,
+      target: findNearestEnemy(world, drone.x, drone.y, Infinity),
+      rangeBonus: moduleRangeBonus(world.player.modules),
+      radius: 10,
+      laserCharge: 0,
+      consumeLaserCharge: false,
+    };
+    fireVolleyMissiles(world, weapon, origin, round);
+    drone.muzzle = 0.12;
+  }
+  drone.volleyShots = 0;
+}
+
 /** Deliver the remaining rounds of a committed suppression burst. */
 function updateDroneBarrage(
   world: GameWorld,
@@ -332,6 +356,7 @@ function fireDroneWeapon(
   origin.fan = advanceShotFan(world, weapon, otherSlot);
   fireWeapon(world, weapon, 12, round, origin);
   if (weapon.laser) drone.laserCharge = 0;
+  if (weapon.volley) drone.volleyShots += 1;
   // A suppression pull commits the whole burst; the first round is already
   // out, the continuation is advanced by `updateDroneBarrage`.
   if (weapon.barrage && drone.barrageTime <= 0) {
@@ -349,16 +374,4 @@ function fireDroneWeapon(
       : 0.09;
   world.sfx.play('funnel');
   spawnBurst(world, drone.x, drone.y, DRONE_COLOR, 4, 120, 0.2);
-
-  // The assault rifle releases after every third shot, including on the
-  // off-hand; this is done after finishFiring so the fixed-damage salvo keeps
-  // its plain flags instead of inheriting the primary shot's crit/effect roll.
-  if (weapon.volley) {
-    drone.volleyShots += 1;
-    if (drone.volleyShots >= weapon.volley.shots) {
-      drone.volleyShots = 0;
-      fireVolleyMissiles(world, weapon, origin, round);
-      drone.muzzle = 0.12;
-    }
-  }
 }
