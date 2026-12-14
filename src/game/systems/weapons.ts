@@ -345,6 +345,7 @@ export function spawnWeaponRounds(
       damage: weapon.damage,
       life: weapon.life,
       color: weapon.color,
+      longBullet: weapon.longBullet,
       pierce: weapon.pierce,
       hitIds: [],
       shock: weapon.shock

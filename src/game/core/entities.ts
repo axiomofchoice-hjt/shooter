@@ -205,6 +205,8 @@ export interface Bullet {
   damage: number;
   life: number;
   color: string;
+  /** Pulse round: draw it as an elongated bar along the flight heading. */
+  longBullet?: boolean;
   pierce: number;
   hitIds: number[];
   /**

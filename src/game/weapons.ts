@@ -82,6 +82,8 @@ export interface WeaponSpec {
    * barrel's round is visible. `spread` still fans their headings.
    */
   parallelSpacing?: number;
+  /** Draw the rounds as elongated bars along their flight heading. */
+  longBullet?: boolean;
   pierce: number;
   /**
    * Homing weapons lock a target at launch and steer toward it. `range` is the
@@ -373,6 +375,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     life: 1.15,
     pellets: 1,
     spread: 0,
+    longBullet: true,
     pierce: 0,
     droneStandoff: 220,
   },
@@ -393,6 +396,7 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     pellets: 2,
     spread: 0,
     parallelSpacing: 12,
+    longBullet: true,
     pierce: 0,
     droneStandoff: 220,
   },

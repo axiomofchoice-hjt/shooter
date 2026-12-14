@@ -28,33 +28,37 @@ export function drawBullets(world: GameWorld) {
       continue;
     }
     const speed = Math.hypot(bullet.vx, bullet.vy) || 1;
-    const baseTail = bullet.split
-      ? 42
-      : bullet.pierce > 0 || bullet.hitIds.length > 0
-        ? 62
-        : 27;
-    // Clip the streak to the distance flown since the muzzle: a fresh shot
-    // must never paint a tail reaching back behind its shooter. This showed
-    // up as a pink rail streak poking out from behind the off-hand drone.
-    const tailLength = Math.min(baseTail, bullet.traveled ?? baseTail);
-    const tailX = bullet.x - (bullet.vx / speed) * tailLength;
-    const tailY = bullet.y - (bullet.vy / speed) * tailLength;
-    ctx.strokeStyle = withAlpha(bullet.color, 0.22);
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.moveTo(tailX, tailY);
-    ctx.lineTo(bullet.x, bullet.y);
-    ctx.stroke();
-    ctx.strokeStyle = withAlpha(bullet.color, 0.9);
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(tailX, tailY);
-    ctx.lineTo(bullet.x, bullet.y);
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(bullet.x, bullet.y, bullet.split ? 4.6 : 2.8, 0, TAU);
-    ctx.fill();
+    if (bullet.longBullet) {
+      drawLongBullet(world, bullet, speed);
+    } else {
+      const baseTail = bullet.split
+        ? 42
+        : bullet.pierce > 0 || bullet.hitIds.length > 0
+          ? 62
+          : 27;
+      // Clip the streak to the distance flown since the muzzle: a fresh shot
+      // must never paint a tail reaching back behind its shooter. This showed
+      // up as a pink rail streak poking out from behind the off-hand drone.
+      const tailLength = Math.min(baseTail, bullet.traveled ?? baseTail);
+      const tailX = bullet.x - (bullet.vx / speed) * tailLength;
+      const tailY = bullet.y - (bullet.vy / speed) * tailLength;
+      ctx.strokeStyle = withAlpha(bullet.color, 0.22);
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(bullet.x, bullet.y);
+      ctx.stroke();
+      ctx.strokeStyle = withAlpha(bullet.color, 0.9);
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(tailX, tailY);
+      ctx.lineTo(bullet.x, bullet.y);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(bullet.x, bullet.y, bullet.split ? 4.6 : 2.8, 0, TAU);
+      ctx.fill();
+    }
     if (bullet.critPierce) {
       // Crit-pierce rounds wear the module's ring so a passing shot is
       // readable as an endless piercing bullet, not a stray tracer.
@@ -72,6 +76,45 @@ export function drawBullets(world: GameWorld) {
       ctx.stroke();
     }
   }
+  ctx.restore();
+}
+
+/**
+ * Pulse rounds: a bright bar stretched along the flight direction instead of
+ * the usual round head. The tail is clipped by `traveled` for the same reason
+ * as the regular streak, so a freshly fired bar never reaches behind the gun.
+ */
+function drawLongBullet(world: GameWorld, bullet: Bullet, speed: number) {
+  const ctx = world.ctx;
+  const dx = bullet.vx / speed;
+  const dy = bullet.vy / speed;
+  const halfLength = 16;
+  const back = Math.min(halfLength, bullet.traveled ?? halfLength);
+  const backX = bullet.x - dx * back;
+  const backY = bullet.y - dy * back;
+  const frontX = bullet.x + dx * halfLength;
+  const frontY = bullet.y + dy * halfLength;
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = withAlpha(bullet.color, 0.22);
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(backX, backY);
+  ctx.lineTo(frontX, frontY);
+  ctx.stroke();
+  ctx.strokeStyle = withAlpha(bullet.color, 0.95);
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(backX, backY);
+  ctx.lineTo(frontX, frontY);
+  ctx.stroke();
+  ctx.strokeStyle = withAlpha('#ffffff', 0.9);
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(backX, backY);
+  ctx.lineTo(frontX, frontY);
+  ctx.stroke();
   ctx.restore();
 }
 
