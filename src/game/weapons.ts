@@ -248,21 +248,21 @@ export interface WeaponSpec {
     interval: number;
   };
   /**
-   * Release volley: count shots while the trigger is held, then launch
-   * `missiles` homing missiles when it is released after at least `shots`
-   * shots. The regular fire uses the normal bullet fields above.
+   * Release salvo: count regular shots while the trigger is held, then
+   * automatically launch `missiles` homing missiles on every `shots`th shot.
+   * The regular fire uses the normal bullet fields above.
    */
   volley?: {
-    /** Shots that must land while holding before a release volley. */
+    /** Shots between two release salvos. */
     shots: number;
-    /** Homing missiles fired when the trigger is released. */
+    /** Homing missiles fired by one release salvo. */
     missiles: number;
     missileDamage: number;
     missileSpeed: number;
     missileTurnRate: number;
     missileRadius: number;
-    blastRadius: number;
-    blastDamage: number;
+    /** Total angle between the outermost release missiles. */
+    spread: number;
   };
   /** Wall bounces a shot survives; it breaks on the wall after the last one. */
   bounces?: number;
@@ -771,19 +771,19 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     droneStandoff: 320,
     barrage: { duration: 1.7, interval: 0.1 },
   },
-  // Volley gun: a slow SMG whose release after a held burst launches three
-  // homing missiles. Each missile locks the nearest enemy and pops a small
-  // blast where it lands, so a finished burst clears the space around the
-  // target even when the target itself dies first.
+  // Assault rifle: a fast 7-damage rifle. Every third shot while the trigger
+  // is held automatically releases three homing rounds. Those release rounds
+  // are fixed 7 damage with no crit or weapon effect, fanned evenly across a
+  // 90° arc so the two outer rounds sit 45° either side of the aim line.
   volley: {
     id: 'volley',
-    name: '连射追踪炮',
-    tag: 'VOLLEY',
+    name: '突击步枪',
+    tag: 'AR',
     color: '#ff9ecb',
-    damage: 1.3,
-    critRate: 0.1,
-    effectChance: 0.1,
-    cooldown: 0.2,
+    damage: 7,
+    critRate: 0.02,
+    effectChance: 0.05,
+    cooldown: 1 / 6,
     speed: 1200,
     radius: 3,
     life: 0.95,
@@ -794,14 +794,13 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     volley: {
       shots: 3,
       missiles: 3,
-      missileDamage: 6,
+      missileDamage: 7,
       missileSpeed: 700,
-      // 5 rad/s at 700 px/s: a visible arc, but tight enough for the 120° fan
+      // 5 rad/s at 700 px/s: a visible arc, but tight enough for the 90° fan
       // to pull the outer missiles back onto the target instead of looping.
       missileTurnRate: 5,
       missileRadius: 4,
-      blastRadius: 48,
-      blastDamage: 5,
+      spread: Math.PI / 2,
     },
   },
   // Impact cannon: a short, instant rectangle of force in front of the ship.

@@ -471,7 +471,7 @@ export interface CoopDrone {
   barrageTick: number;
   /** Heading locked in by the suppression burst. */
   barrageAngle: number;
-  /** Shots fired in the current volley-gun attack window. */
+  /** Assault-rifle shots since the last release salvo. */
   volleyShots: number;
   /** Charge built up since the off-hand laser last fired (0..1). */
   laserCharge: number;

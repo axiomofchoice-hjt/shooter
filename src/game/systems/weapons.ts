@@ -92,7 +92,6 @@ export function firePlayerBullet(
       ? 0.12
       : 0.06;
   player.muzzleColor = weapon.color;
-  if (weapon.volley) world.volleyShots += 1;
 
   const offset = 26;
   const round: ShotRound = {
@@ -105,6 +104,17 @@ export function firePlayerBullet(
   spawnMuzzleParticles(world, weapon, offset, pellets);
   shakeAtLeast(world, shotShake(weapon, pellets));
   world.sfx.play(shotSound(weapon));
+
+  // The assault rifle releases a salvo automatically on every third shot.
+  // It fires after finishFiring so the release rounds keep their fixed
+  // (plain) damage instead of inheriting the primary shot's crit/effect roll.
+  if (weapon.volley) {
+    world.volleyShots += 1;
+    if (world.volleyShots >= weapon.volley.shots) {
+      world.volleyShots = 0;
+      fireVolleyMissiles(world, weapon, origin, round);
+    }
+  }
 }
 
 /**
@@ -743,11 +753,11 @@ function spawnMissile(
 }
 
 /**
- * Volley gun release: three homing missiles leave in a 120° fan, one every
- * 60°. Each one locks the nearest enemy at this instant (so all three
- * usually share a target) and carries a small blast for the impact. With no
- * enemy the trio flies straight along its fan, keeping the trigger
- * responsive even in an empty room.
+ * Assault rifle release: three homing rounds leave in an evenly spaced 90°
+ * fan, one every 45°. Each locks the nearest enemy at this instant (so all
+ * three usually share a target) and deals its fixed 7 damage with no crit or
+ * weapon effect. With no enemy the trio flies straight along the fan, keeping
+ * the trigger responsive even in an empty room.
  */
 export function fireVolleyMissiles(
   world: GameWorld,
@@ -770,11 +780,13 @@ export function fireVolleyMissiles(
     ? Math.min(2.6, Math.max(0.5, targetDistance / speed + 0.7))
     : 1.2;
 
+  const angleStep =
+    volley.missiles > 1 ? volley.spread / (volley.missiles - 1) : 0;
   for (let i = 0; i < volley.missiles; i++) {
     const side = i - (volley.missiles - 1) / 2;
     const lateral = side * 14;
-    // Three initial headings 60° apart: left, forward and right, a 120° fan.
-    const launchAngle = angle + side * (Math.PI / 3);
+    // Three initial headings 45° apart: left, forward and right, a 90° fan.
+    const launchAngle = angle + side * angleStep;
     const x =
       ox + Math.cos(angle) * 26 + Math.cos(angle + Math.PI / 2) * lateral;
     const y =
@@ -794,6 +806,8 @@ export function fireVolleyMissiles(
       hitIds: [],
       trail: [{ x, y }],
       round,
+      plain: true,
+      effectChance: 0,
       missile: target
         ? {
             targetId: target.id,
@@ -804,10 +818,6 @@ export function fireVolleyMissiles(
             turnRate: volley.missileTurnRate,
           }
         : undefined,
-      blast: {
-        radius: volley.blastRadius,
-        damage: volley.blastDamage,
-      },
     });
   }
 

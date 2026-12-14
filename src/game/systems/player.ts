@@ -35,7 +35,6 @@ import { updateOrbit } from './orbit';
 import {
   cancelBarrage,
   firePlayerBullet,
-  fireVolleyMissiles,
   startBarrage,
   updateBarrage,
   weaponCooldown,
@@ -683,7 +682,7 @@ function updateAim(
   }
 }
 
-/** Firing, volley release, the orbit spin-up and funnels. */
+/** Firing, assault-rifle shot counting, the orbit spin-up and funnels. */
 function updateTrigger(world: GameWorld, player: Player, dt: number) {
   // Standing on a pickup, a shop pedestal or the portal turns fire into interact.
   const firing =
@@ -692,14 +691,9 @@ function updateTrigger(world: GameWorld, player: Player, dt: number) {
     (world.input.fireKey || world.input.touchFire || world.input.padFire);
   const activeWeapon = WEAPONS[player.weapon];
   if (activeWeapon.volley) {
-    // A release volley only happens once the hold has actually put the
-    // required number of shots downrange; a short tap just resets the count.
-    if (world.volleyFiring && !firing) {
-      if (world.volleyShots >= activeWeapon.volley.shots) {
-        fireVolleyMissiles(world, activeWeapon);
-      }
-      world.volleyShots = 0;
-    }
+    // The salvo fires automatically on the third shot while the trigger is
+    // held; letting go early drops the partial count.
+    if (world.volleyFiring && !firing) world.volleyShots = 0;
     world.volleyFiring = firing;
   } else {
     world.volleyShots = 0;
