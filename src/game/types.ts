@@ -23,6 +23,7 @@ export type WeaponId =
   | 'twinpulse'
   | 'cube'
   | 'smg'
+  | 'gatling'
   | 'scatter'
   | 'rail'
   | 'seeker'
