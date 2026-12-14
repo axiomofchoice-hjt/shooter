@@ -359,7 +359,7 @@ export const ALL_WEAPONS: WeaponId[] = [
  * New guns are appended here so they can be tried in the dungeon; the rest
  * come from room rewards.
  */
-export const DUNGEON_LOADOUT: WeaponId[] = ['pulse', 'twinpulse', 'cube'];
+export const DUNGEON_LOADOUT: WeaponId[] = ['pulse', 'twinpulse'];
 
 /**
  * How many guns a run can carry: one in hand, one on the escort drone. A
