@@ -273,9 +273,9 @@ export function updateTestRoom(world: GameWorld, dt: number) {
 // Every encounter should be fully on the floor within this many seconds. The
 // per-enemy telegraph still plays in full (SPAWN_TELEGRAPH); only the gap
 // between telegraphs shrinks, and that gap depends on the head count alone.
-const SPAWN_WINDOW = 3;
+const SPAWN_WINDOW = 1;
 const SPAWN_FIRST_DELAY = 0.2;
-const SPAWN_TELEGRAPH = 0.65;
+const SPAWN_TELEGRAPH = 0.4;
 
 export function beginRun(world: GameWorld) {
   world.floor = 1;
