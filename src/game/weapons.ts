@@ -84,6 +84,17 @@ export interface WeaponSpec {
   parallelSpacing?: number;
   /** Draw the rounds as elongated bars along their flight heading. */
   longBullet?: boolean;
+  /** Draw the rounds as squares instead of round heads. */
+  squareBullet?: boolean;
+  /**
+   * Periodic fan: every `every`th trigger replaces the normal pellets with a
+   * fixed, evenly spaced fan of `pellets` rounds across `spread` radians.
+   */
+  periodicFan?: {
+    every: number;
+    pellets: number;
+    spread: number;
+  };
   pierce: number;
   /**
    * Homing weapons lock a target at launch and steer toward it. `range` is the
@@ -317,6 +328,7 @@ export interface WeaponSpec {
 export const ALL_WEAPONS: WeaponId[] = [
   'pulse',
   'twinpulse',
+  'cube',
   'storm',
   'laser',
   'carom',
@@ -344,10 +356,10 @@ export const ALL_WEAPONS: WeaponId[] = [
  * property of the weapon: every gun in ALL_WEAPONS is finished and usable, and
  * the test room can pick any of them.
  *
- * The dungeon starts with the pulse rifle and the double-barrel pulse rifle;
- * other guns come from room rewards.
+ * New guns are appended here so they can be tried in the dungeon; the rest
+ * come from room rewards.
  */
-export const DUNGEON_LOADOUT: WeaponId[] = ['pulse', 'twinpulse'];
+export const DUNGEON_LOADOUT: WeaponId[] = ['pulse', 'twinpulse', 'cube'];
 
 /**
  * How many guns a run can carry: one in hand, one on the escort drone. A
@@ -399,6 +411,29 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     longBullet: true,
     pierce: 0,
     droneStandoff: 220,
+  },
+  // Cube gun: a steady, square-round single shot that rebounds once off the
+  // room wall. Every fifth trigger fans out into seven evenly spaced rounds;
+  // it never crits and never procs a weapon effect.
+  cube: {
+    id: 'cube',
+    name: '方块枪',
+    tag: 'CUBE',
+    color: '#ffd166',
+    damage: 12,
+    critRate: 0,
+    effectChance: 0,
+    cooldown: 1 / 3,
+    speed: 1000,
+    radius: 5,
+    life: 1.15,
+    pellets: 1,
+    spread: 0,
+    squareBullet: true,
+    pierce: 0,
+    droneStandoff: 260,
+    bounces: 1,
+    periodicFan: { every: 5, pellets: 7, spread: 0.7 },
   },
   smg: {
     id: 'smg',

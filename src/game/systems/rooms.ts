@@ -93,6 +93,7 @@ function createPlayer(world: GameWorld): Player {
     lastMoveX: Math.cos(PLAYER_START_ANGLE),
     lastMoveY: Math.sin(PLAYER_START_ANGLE),
     weaponCooldowns: [],
+    shotCounts: [],
     weaponSlot: 0,
     invuln: 0,
     muzzle: 0,

@@ -21,6 +21,7 @@ export type EnemyKind =
 export type WeaponId =
   | 'pulse'
   | 'twinpulse'
+  | 'cube'
   | 'smg'
   | 'scatter'
   | 'rail'

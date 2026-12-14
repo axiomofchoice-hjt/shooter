@@ -39,8 +39,10 @@ export function applyLoadout(world: GameWorld, loadout: RunLoadout) {
 
   const previousPool = world.weaponPool;
   const previousCooldowns = player.weaponCooldowns;
+  const previousShotCounts = player.shotCounts;
   const held = player.weapon;
   const heldCooldown = previousCooldowns[player.weaponSlot] ?? 0;
+  const heldShotCount = previousShotCounts[player.weaponSlot] ?? 0;
   // Keep the held gun whenever it is still carried; otherwise fall back to
   // the first slot so the player is never left with a removed gun.
   const heldSlot = weapons.indexOf(held);
@@ -51,6 +53,12 @@ export function applyLoadout(world: GameWorld, loadout: RunLoadout) {
     // ready. The held gun keeps its own timer even when it changes slots.
     if (previousPool[index] === id) return previousCooldowns[index] ?? 0;
     return id === held && heldSlot >= 0 ? heldCooldown : 0;
+  });
+  player.shotCounts = weapons.map((id, index) => {
+    // The periodic shot cadence follows the gun just like its cooldown: an
+    // unchanged slot keeps it, and the held gun carries its own with it.
+    if (previousPool[index] === id) return previousShotCounts[index] ?? 0;
+    return id === held && heldSlot >= 0 ? heldShotCount : 0;
   });
   player.weaponSlot = slot;
   player.weapon = weapons[slot];

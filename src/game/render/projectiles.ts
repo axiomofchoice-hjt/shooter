@@ -28,7 +28,9 @@ export function drawBullets(world: GameWorld) {
       continue;
     }
     const speed = Math.hypot(bullet.vx, bullet.vy) || 1;
-    if (bullet.longBullet) {
+    if (bullet.squareBullet) {
+      drawSquareBullet(world, bullet, speed);
+    } else if (bullet.longBullet) {
       drawLongBullet(world, bullet, speed);
     } else {
       const baseTail = bullet.split
@@ -115,6 +117,43 @@ function drawLongBullet(world: GameWorld, bullet: Bullet, speed: number) {
   ctx.moveTo(backX, backY);
   ctx.lineTo(frontX, frontY);
   ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Cube rounds: a square head turned with the flight direction, with a short
+ * blocky streak behind it. The square silhouette is what separates these
+ * shots from every round-headed gun at a glance.
+ */
+function drawSquareBullet(world: GameWorld, bullet: Bullet, speed: number) {
+  const ctx = world.ctx;
+  const dx = bullet.vx / speed;
+  const dy = bullet.vy / speed;
+  const tailLength = Math.min(30, bullet.traveled ?? 30);
+  const tailX = bullet.x - dx * tailLength;
+  const tailY = bullet.y - dy * tailLength;
+
+  ctx.save();
+  ctx.strokeStyle = withAlpha(bullet.color, 0.2);
+  ctx.lineWidth = bullet.radius * 1.8;
+  ctx.lineCap = 'butt';
+  ctx.beginPath();
+  ctx.moveTo(tailX, tailY);
+  ctx.lineTo(bullet.x, bullet.y);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(bullet.x, bullet.y);
+  ctx.rotate(Math.atan2(dy, dx));
+  const half = bullet.radius;
+  ctx.fillStyle = withAlpha(bullet.color, 0.34);
+  ctx.fillRect(-half * 1.45, -half * 1.45, half * 2.9, half * 2.9);
+  ctx.fillStyle = bullet.color;
+  ctx.fillRect(-half, -half, half * 2, half * 2);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+  ctx.lineWidth = 1.35;
+  ctx.strokeRect(-half * 0.72, -half * 0.72, half * 1.44, half * 1.44);
   ctx.restore();
 }
 

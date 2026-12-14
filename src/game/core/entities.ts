@@ -70,6 +70,11 @@ export interface Player {
    * weapon's cooldown and two copies of the same gun cool separately.
    */
   weaponCooldowns: number[];
+  /**
+   * Trigger pulls per slot, for weapons with a periodic shot pattern. Kept on
+   * the slot like the cooldown, so two copies of one gun stay independent.
+   */
+  shotCounts: number[];
   /** Index into world.weaponPool; identifies the equipped copy. */
   weaponSlot: number;
   invuln: number;
@@ -207,6 +212,8 @@ export interface Bullet {
   color: string;
   /** Pulse round: draw it as an elongated bar along the flight heading. */
   longBullet?: boolean;
+  /** Square round: draw it as a box instead of a round head. */
+  squareBullet?: boolean;
   pierce: number;
   hitIds: number[];
   /**

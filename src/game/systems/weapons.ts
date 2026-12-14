@@ -22,6 +22,12 @@ import { flameTick } from './flamer';
 import { spawnStormDart } from './weaponItems';
 import { findNearestEnemy, outOfRoom, roomBounds } from './world';
 
+/** A trigger's periodic fan override, in pellets and full fan angle. */
+export interface ShotFan {
+  pellets: number;
+  spread: number;
+}
+
 /**
  * Where one trigger's projectiles start. The player passes the hull position
  * and its scope bonus; the off-hand drone passes its own position, the target
@@ -31,6 +37,8 @@ export interface ShotOrigin {
   x: number;
   y: number;
   angle: number;
+  /** Periodic fan this trigger fires, when it falls on the gun's cadence. */
+  fan?: ShotFan;
   /** Extra reach from the scope module. */
   rangeBonus?: number;
   /** Locked target for homing/recycle; undefined lets the player path choose. */
@@ -76,8 +84,11 @@ export function firePlayerBullet(
   if (spendCooldown) {
     player.weaponCooldowns[player.weaponSlot] = weapon.cooldown;
   }
+  const origin = playerShotOrigin(world);
+  origin.fan = advanceShotFan(world, weapon, player.weaponSlot);
+  const pellets = origin.fan?.pellets ?? weapon.pellets;
   player.muzzle =
-    weapon.pellets > 1 || weapon.id === 'rail' || weapon.laser || weapon.ram
+    pellets > 1 || weapon.id === 'rail' || weapon.laser || weapon.ram
       ? 0.12
       : 0.06;
   player.muzzleColor = weapon.color;
@@ -89,11 +100,31 @@ export function firePlayerBullet(
     weapon: weapon.id,
   };
   const bulletStart = world.bullets.length;
-  fireWeapon(world, weapon, offset, round, playerShotOrigin(world));
+  fireWeapon(world, weapon, offset, round, origin);
   finishFiring(world, weapon, round, bulletStart);
-  spawnMuzzleParticles(world, weapon, offset);
-  shakeAtLeast(world, shotShake(weapon));
+  spawnMuzzleParticles(world, weapon, offset, pellets);
+  shakeAtLeast(world, shotShake(weapon, pellets));
   world.sfx.play(shotSound(weapon));
+}
+
+/**
+ * Count one trigger pull for the gun in `slot` and return the periodic fan it
+ * fires on this pull, if any. The count lives on the weapon slot like the
+ * cooldown, so switching guns never resets a cadence and two copies of the
+ * same weapon stay independent.
+ */
+export function advanceShotFan(
+  world: GameWorld,
+  weapon: WeaponSpec,
+  slot: number,
+): ShotFan | undefined {
+  const periodic = weapon.periodicFan;
+  if (!periodic) return undefined;
+  const count = ((world.player.shotCounts[slot] ?? 0) + 1) % periodic.every;
+  world.player.shotCounts[slot] = count;
+  return count === 0
+    ? { pellets: periodic.pellets, spread: periodic.spread }
+    : undefined;
 }
 
 /**
@@ -298,19 +329,21 @@ export function spawnWeaponRounds(
   }
   const rangeBonus = origin.rangeBonus ?? 0;
   const laneStep = weapon.parallelSpacing ?? 0;
-  for (let i = 0; i < weapon.pellets; i++) {
-    const fan =
-      weapon.pellets > 1
-        ? (i / (weapon.pellets - 1) - 0.5) * weapon.spread
-        : 0;
-    const jitter = weapon.uniformSpread
+  const pellets = origin.fan?.pellets ?? weapon.pellets;
+  const spread = origin.fan?.spread ?? weapon.spread;
+  // A periodic fan is inherently even, like the shotgun's spread.
+  const uniformSpread = Boolean(origin.fan) || weapon.uniformSpread;
+  for (let i = 0; i < pellets; i++) {
+    const fanAngle =
+      pellets > 1 ? (i / (pellets - 1) - 0.5) * spread : 0;
+    const jitter = uniformSpread
       ? 0
-      : weapon.pellets > 1
-        ? weapon.spread * 0.08
-        : weapon.spread / 2;
+      : pellets > 1
+        ? spread * 0.08
+        : spread / 2;
     const angle = weapon.ring
-      ? origin.angle + (i / weapon.pellets) * TAU
-      : origin.angle + fan + rand(-jitter, jitter);
+      ? origin.angle + (i / pellets) * TAU
+      : origin.angle + fanAngle + rand(-jitter, jitter);
     // Bubbles fan out irregularly: every pellet gets its own extra angle
     // offset and speed, so the cloud does not read as a rigid line.
     const bubble = weapon.bubble;
@@ -329,7 +362,7 @@ export function spawnWeaponRounds(
       : 0;
     // Offset each round sideways from the aim line. The two rounds keep the
     // same heading, so a double-barrel shot visibly flies as a parallel pair.
-    const side = laneStep * (i - (weapon.pellets - 1) / 2);
+    const side = laneStep * (i - (pellets - 1) / 2);
     const x =
       origin.x + Math.cos(launch) * offset - Math.sin(launch) * side;
     const y =
@@ -346,6 +379,7 @@ export function spawnWeaponRounds(
       life: weapon.life,
       color: weapon.color,
       longBullet: weapon.longBullet,
+      squareBullet: weapon.squareBullet,
       pierce: weapon.pierce,
       hitIds: [],
       shock: weapon.shock
@@ -381,6 +415,7 @@ function spawnMuzzleParticles(
   world: GameWorld,
   weapon: WeaponSpec,
   offset: number,
+  pellets = weapon.pellets,
 ) {
   const player = world.player;
   const muzzleCount = weapon.ram
@@ -395,7 +430,7 @@ function spawnMuzzleParticles(
             ? 5
             : weapon.minefield
               ? 7
-              : weapon.pellets > 1
+              : pellets > 1
                 ? 10
                 : weapon.id === 'rail'
                   ? 12
@@ -417,7 +452,7 @@ function spawnMuzzleParticles(
   }
 }
 
-function shotShake(weapon: WeaponSpec) {
+function shotShake(weapon: WeaponSpec, pellets = weapon.pellets) {
   // Recoil is part of the gun's character, so it does not snap to an event
   // tier: the pulse gun barely nudges the camera, the ram cannon shoves it.
   if (weapon.ram) return 5.5;
@@ -425,7 +460,7 @@ function shotShake(weapon: WeaponSpec) {
   if (weapon.laser) return 3;
   if (weapon.storm) return 1.6;
   if (weapon.chain) return 2.2;
-  if (weapon.pellets > 1) return 2.6;
+  if (pellets > 1) return 2.6;
   return 0.9;
 }
 

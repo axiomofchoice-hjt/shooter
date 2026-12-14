@@ -12,6 +12,7 @@ import { moduleEscort, moduleRangeBonus } from '../modules';
 import { WEAPONS, type WeaponSpec } from '../weapons';
 import { spawnBurst } from './fx';
 import {
+  advanceShotFan,
   finishFiring,
   fireVolleyMissiles,
   fireWeapon,
@@ -349,6 +350,10 @@ function fireDroneWeapon(
     laserCharge: weapon.laser ? drone.laserCharge : 0,
     consumeLaserCharge: false,
   };
+  // The drone fires the other slot's gun, so it advances that slot's periodic
+  // cadence (the same counter the player would use when holding it).
+  const otherSlot = world.player.weaponSlot === 0 ? 1 : 0;
+  origin.fan = advanceShotFan(world, weapon, otherSlot);
   fireWeapon(world, weapon, 12, round, origin);
   if (weapon.laser) drone.laserCharge = 0;
   if (weapon.volley) drone.volleyShots += 1;
@@ -363,7 +368,10 @@ function fireDroneWeapon(
   // gun, and the fire-ring module gets the same chance to mark a carrier.
   finishFiring(world, weapon, round, start);
   drone.angle = angle;
-  drone.muzzle = weapon.laser || weapon.ram ? 0.12 : 0.09;
+  drone.muzzle =
+    weapon.laser || weapon.ram || (origin.fan?.pellets ?? weapon.pellets) > 1
+      ? 0.12
+      : 0.09;
   world.sfx.play('funnel');
   spawnBurst(world, drone.x, drone.y, DRONE_COLOR, 4, 120, 0.2);
 }

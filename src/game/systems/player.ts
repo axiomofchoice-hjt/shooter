@@ -803,6 +803,7 @@ export function grantWeapon(
     world.weaponPool = [...world.weaponPool, weapon];
     // The new gun arrives ready: it had no cooldown before this moment.
     player.weaponCooldowns[slot] = 0;
+    player.shotCounts[slot] = 0;
     equipWeapon(world, weapon, slot);
     return null;
   }
@@ -814,8 +815,10 @@ export function grantWeapon(
   world.weaponPool = world.weaponPool.map((id, index) =>
     index === slot ? weapon : id,
   );
-  // The replaced gun's remaining cooldown does not follow the new one.
+  // The replaced gun's remaining cooldown and shot cadence do not follow the
+  // new one.
   player.weaponCooldowns[slot] = 0;
+  player.shotCounts[slot] = 0;
   equipWeapon(world, weapon, slot);
   return previous;
 }
