@@ -17,7 +17,7 @@ export interface ModuleSpec {
   critLevel?: number;
   /** Adds one effect level; a weapon's effect chance is its rate times the level. */
   effectLevel?: number;
-  /** Added crit damage bonus, as a 0..1 fraction (0.5 = +50%). */
+  /** Added crit damage bonus, as a fraction (0.5 = +50%). */
   critDamage: number;
   /** Added reach for weapons that declare a range, in world px. */
   rangeBonus?: number;
@@ -293,7 +293,7 @@ export const ALL_MODULES: ModuleId[] = [
 /** The dungeon and boss room carry no modules; the test room picks any. */
 export const DUNGEON_MODULES: ModuleId[] = [];
 
-export const BASE_CRIT_DAMAGE = 0.5;
+export const BASE_CRIT_DAMAGE = 1;
 /** Each consecutive non-crit adds this much crit chance (5 percentage points). */
 export const CRIT_PITY_STEP = 0.05;
 /** Pity only applies once the weapon's own chance reaches this floor. */

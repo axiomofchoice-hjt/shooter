@@ -308,6 +308,7 @@ export interface WeaponSpec {
 
 export const ALL_WEAPONS: WeaponId[] = [
   'pulse',
+  'twinpulse',
   'storm',
   'laser',
   'carom',
@@ -335,11 +336,10 @@ export const ALL_WEAPONS: WeaponId[] = [
  * property of the weapon: every gun in ALL_WEAPONS is finished and usable, and
  * the test room can pick any of them.
  *
- * The dungeon starts with just the pulse rifle; new guns come from room
- * rewards. When a new gun lands, it does not need to be appended here — only
- * the starting loadout belongs in this list.
+ * The dungeon starts with the pulse rifle and the double-barrel pulse rifle;
+ * other guns come from room rewards.
  */
-export const DUNGEON_LOADOUT: WeaponId[] = ['pulse'];
+export const DUNGEON_LOADOUT: WeaponId[] = ['pulse', 'twinpulse'];
 
 /**
  * How many guns a run can carry: one in hand, one on the escort drone. A
@@ -348,9 +348,9 @@ export const DUNGEON_LOADOUT: WeaponId[] = ['pulse'];
  */
 export const WEAPON_CAP = 2;
 
-/** Default weapon effect: a circular burst at the hit point. */
+/** Effect A: a circular burst at the hit point. */
 export const WEAPON_EFFECT_RADIUS = 80;
-export const WEAPON_EFFECT_DAMAGE = 4;
+export const WEAPON_EFFECT_DAMAGE = 5;
 
 export const WEAPONS: Record<WeaponId, WeaponSpec> = {
   pulse: {
@@ -358,14 +358,33 @@ export const WEAPONS: Record<WeaponId, WeaponSpec> = {
     name: '脉冲枪',
     tag: 'PULSE',
     color: '#5ff6ff',
-    damage: 2,
-    critRate: 0.09,
-    effectChance: 0.11,
-    cooldown: 0.115,
+    damage: 10,
+    critRate: 0.1,
+    effectChance: 0.1,
+    cooldown: 0.25,
     speed: 1080,
     radius: 4,
     life: 1.15,
     pellets: 1,
+    spread: 0,
+    pierce: 0,
+    droneStandoff: 220,
+  },
+  // Double-barrel pulse: the same round and cadence as the pulse gun, fired
+  // two at a time from one trigger pull.
+  twinpulse: {
+    id: 'twinpulse',
+    name: '双管脉冲枪',
+    tag: 'TWIN',
+    color: '#5ff6ff',
+    damage: 10,
+    critRate: 0.1,
+    effectChance: 0.1,
+    cooldown: 0.25,
+    speed: 1080,
+    radius: 4,
+    life: 1.15,
+    pellets: 2,
     spread: 0,
     pierce: 0,
     droneStandoff: 220,

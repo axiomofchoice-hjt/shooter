@@ -20,6 +20,7 @@ export type EnemyKind =
 
 export type WeaponId =
   | 'pulse'
+  | 'twinpulse'
   | 'smg'
   | 'scatter'
   | 'rail'
@@ -140,7 +141,7 @@ export interface HudSnapshot {
   critChance: number;
   /** Crit level: 1 by default, +1 per crit-type module. */
   critLevel: number;
-  /** Crit damage multiplier (1.5 means a crit deals 150%). */
+  /** Crit damage multiplier (2 means a crit deals 200%). */
   critMult: number;
   /** Effect level: base 1 + effect-type module bonuses + copied-effect levels. */
   effectLevel: number;
@@ -218,11 +219,11 @@ export const INITIAL_HUD: HudSnapshot = {
   activeModule: null,
   activeCharges: 0,
   activeCooldown: 0,
-  critChance: 0.09,
+  critChance: 0.1,
   critLevel: 1,
-  critMult: 1.5,
+  critMult: 2,
   effectLevel: 1,
-  effectChance: 0.11,
+  effectChance: 0.1,
   dodgeWindow: 0,
   guardUp: false,
   slowCount: 0,
