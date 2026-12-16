@@ -33,6 +33,16 @@ export interface ModuleSpec {
     /** Weapons with a shorter cooldown do not get the second shot. */
     minCooldown: number;
   };
+  /** Phantom module: a decoy that wanders the walls and soaks enemy fire. */
+  phantom?: {
+    /** Collision radius in world px. */
+    radius: number;
+    /** Travel speed in px/s. */
+    speed: number;
+    /** Point on the line to the wall target, as a fraction of the span. */
+    fractionMin: number;
+    fractionMax: number;
+  };
   /** Dodge-missile salvo: homing bolts launched when the dash ends. */
   missiles?: {
     /** Missiles per dodge. */
@@ -151,6 +161,18 @@ export const MISSILE_MAX_LIFE = 2.4;
 
 /** Dodge-missile colour, shared by the module chip and its launch flash. */
 export const MISSILE_COLOR = '#ff7bd5';
+
+/**
+ * Phantom module: an untouchable decoy. It only exists while a fight is on,
+ * cycles the four corner L sections of the room walls clockwise, and moves
+ * partway toward a random point on the current section. Enemy fire aimed at
+ * it is soaked; it has no HP pool to run out.
+ */
+export const PHANTOM_COLOR = '#c39bff';
+export const PHANTOM_RADIUS = 18;
+export const PHANTOM_SPEED = 190;
+export const PHANTOM_FRACTION_MIN = 0.45;
+export const PHANTOM_FRACTION_MAX = 0.8;
 
 export const MODULES: Record<ModuleId, ModuleSpec> = {
   heavy: {
@@ -275,6 +297,20 @@ export const MODULES: Record<ModuleId, ModuleSpec> = {
       restTime: DRONE_REST_TIME,
     },
   },
+  phantom: {
+    id: 'phantom',
+    name: '幻影模块',
+    tag: 'DECOY',
+    color: PHANTOM_COLOR,
+    description: `战斗时出现一个幻影：敌人会把它当作索敌目标，敌方子弹与弹丸撞到它会被挡下；血量无限；沿房间四角的 4 个 L 形顺时针轮换移动`,
+    critDamage: 0,
+    phantom: {
+      radius: PHANTOM_RADIUS,
+      speed: PHANTOM_SPEED,
+      fractionMin: PHANTOM_FRACTION_MIN,
+      fractionMax: PHANTOM_FRACTION_MAX,
+    },
+  },
 };
 
 export const ALL_MODULES: ModuleId[] = [
@@ -288,6 +324,7 @@ export const ALL_MODULES: ModuleId[] = [
   'flashbang',
   'radius',
   'drone',
+  'phantom',
 ];
 
 /** The dungeon and boss room carry no modules; the test room picks any. */
@@ -382,6 +419,11 @@ export function moduleDoubleShot(modules: readonly ModuleId[]) {
 /** Dodge-missile salvo rules from the selected modules, or null. */
 export function moduleDodgeMissiles(modules: readonly ModuleId[]) {
   return findModule(modules, (spec) => spec.missiles);
+}
+
+/** Phantom rules from the selected modules, or null. */
+export function modulePhantom(modules: readonly ModuleId[]) {
+  return findModule(modules, (spec) => spec.phantom);
 }
 
 /** Execute rules from the selected modules, or null when none has them. */

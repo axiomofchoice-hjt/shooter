@@ -111,11 +111,50 @@ export function findNearestTurret(world: GameWorld, enemy: Enemy): Turret | null
   return best;
 }
 
+/** The nearest of the player, the phantom decoy and any sentry turret. */
+export function nearestAttackTarget(world: GameWorld, enemy: Enemy) {
+  const player = world.player;
+  let best: { x: number; y: number; turretId?: number; phantom: boolean } = {
+    x: player.x,
+    y: player.y,
+    phantom: false,
+  };
+  let bestDist = player.dead
+    ? Infinity
+    : dist(enemy.x, enemy.y, player.x, player.y);
+  const phantom = world.phantom;
+  if (phantom) {
+    const d = dist(enemy.x, enemy.y, phantom.x, phantom.y);
+    if (d < bestDist) {
+      best = { x: phantom.x, y: phantom.y, phantom: true };
+      bestDist = d;
+    }
+  }
+  const turret = findNearestTurret(world, enemy);
+  if (turret) {
+    const d = dist(enemy.x, enemy.y, turret.x, turret.y);
+    if (d < bestDist) {
+      best = {
+        x: turret.x,
+        y: turret.y,
+        turretId: turret.id,
+        phantom: false,
+      };
+    }
+  }
+  return best;
+}
+
 /**
  * Where this enemy's current attack is pointed: the nearest ally chosen when
- * the attack began, or the player once that ally is gone.
+ * the attack began, or the player once that ally is gone. The phantom moves,
+ * so its live position is read every time instead of being snapshotted.
  */
 export function enemyAttackPoint(world: GameWorld, enemy: Enemy): { x: number; y: number } {
+  if (enemy.brain.phantomTarget) {
+    if (world.phantom) return world.phantom;
+    enemy.brain.phantomTarget = false;
+  }
   const turret = turretById(world, enemy.brain.turretId);
   if (turret) return turret;
   enemy.brain.turretId = undefined;

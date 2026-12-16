@@ -49,6 +49,7 @@ import type {
   Particle,
   Phase,
   Pickup,
+  Phantom,
   Player,
   RamBlast,
   Shockwave,
@@ -103,6 +104,8 @@ export class GameWorld {
   laserBeams: LaserBeam[] = [];
   turrets: Turret[] = [];
   nextTurretId = 1;
+  /** Phantom module decoy; null outside combat or without the module. */
+  phantom: Phantom | null = null;
   funnels: Funnel[] = [];
   /** Fire-key interaction offered this frame (pickup or shop pedestal). */
   interactTarget: InteractTarget | null = null;

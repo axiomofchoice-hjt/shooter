@@ -122,6 +122,8 @@ interface EnemyBrain {
 
   /** Turret this attack is aimed at; cleared back to the player when it dies. */
   turretId?: number;
+  /** Attack is aimed at the phantom instead of the player or a turret. */
+  phantomTarget: boolean;
 }
 
 export function createEnemyBrain(): EnemyBrain {
@@ -148,6 +150,7 @@ export function createEnemyBrain(): EnemyBrain {
     shotsLeft: 0,
     fireTimer: 0,
     idleTimer: 0,
+    phantomTarget: false,
   };
 }
 
@@ -189,6 +192,23 @@ export interface Enemy {
   /** Training dummy: stationary, no attacks, no rewards, respawns on death. */
   dummy?: boolean;
   dead: boolean;
+}
+
+/**
+ * Decoy body from the phantom module. It exists only while a fight is on, has
+ * no HP, and cycles the room's four corner L sections clockwise.
+ */
+export interface Phantom {
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  /** Current corner L, starting at top-left and moving clockwise. */
+  corner: number;
+  /** Last travel heading, so the ghost ship faces its motion. */
+  angle: number;
+  /** Brief flash after soaking an enemy projectile. */
+  hitFlash: number;
 }
 
 /** One trigger pull; every pellet in it shares this record. */
@@ -411,6 +431,8 @@ export interface EnemyHoming {
   trail: Array<{ x: number; y: number }>;
   /** Turret this missile is chasing instead of the player, when set. */
   turretId?: number;
+  /** Missile is chasing the phantom while it exists, instead of the player. */
+  phantomTarget?: boolean;
 }
 
 // Sentry turret summoned by the hive gun. It shoots for a few seconds, pulls

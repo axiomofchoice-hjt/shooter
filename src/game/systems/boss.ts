@@ -2,7 +2,7 @@
 
 import { BOSS_COLOR, BOSS_VICTORY_DELAY } from '../core/config';
 import type { Enemy } from '../core/entities';
-import { TAU, clamp, dist, rand } from '../core/math';
+import { TAU, clamp, rand } from '../core/math';
 import type { GameWorld } from '../core/world';
 import type { EnemyKind } from '../types';
 import { shakeFor } from './feedback';
@@ -10,7 +10,7 @@ import { spawnBurst } from './fx';
 import { emitHud } from './hud';
 import { resetInputState } from './input';
 import { spawnEnemy } from './spawn';
-import { findNearestTurret } from './turrets';
+import { nearestAttackTarget } from './turrets';
 
 export function updateBossAttack(world: GameWorld, enemy: Enemy, dt: number) {
   if (world.bossWindup > 0) {
@@ -34,7 +34,6 @@ export function updateBossAttack(world: GameWorld, enemy: Enemy, dt: number) {
 
 function releaseBossAttack(world: GameWorld, enemy: Enemy) {
   const phase2 = enemy.hp <= enemy.maxHp * 0.5;
-  const player = world.player;
 
   if (world.bossAttackKind === 'summon') {
     const minions = world.enemies.filter(
@@ -76,15 +75,7 @@ function releaseBossAttack(world: GameWorld, enemy: Enemy) {
   } else {
     const count = phase2 ? 5 : 3;
     // The aimed volley also picks the nearest target, not just the player.
-    const turret = findNearestTurret(world, enemy);
-    const playerDist = player.dead
-      ? Infinity
-      : dist(enemy.x, enemy.y, player.x, player.y);
-    const turretDist = turret
-      ? dist(enemy.x, enemy.y, turret.x, turret.y)
-      : Infinity;
-    const target =
-      turret && turretDist < playerDist ? turret : player;
+    const target = nearestAttackTarget(world, enemy);
     const base = Math.atan2(target.y - enemy.y, target.x - enemy.x);
     for (let i = 0; i < count; i++) {
       const spread = i / (count - 1) - 0.5;

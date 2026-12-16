@@ -19,6 +19,7 @@ import { TURRET } from '../weapons';
 import { damageTurret, playerHit } from './damage';
 import { shakeFor } from './feedback';
 import { spawnBurst } from './fx';
+import { absorbWithPhantom, phantomHitSegment } from './phantom';
 import { turretById } from './turrets';
 import type { RoomBounds } from './world';
 import { outOfRoom, roomBounds } from './world';
@@ -39,11 +40,28 @@ export function updateShells(world: GameWorld, dt: number) {
 
     let burst = false;
 
-    // The only early trigger is touching the player; the shell ignores
-    // bullets and only bursts where it was aimed. A dodging player is not
-    // there at all, so the shell sails through instead of bursting on them.
+    // The phantom is a decoy first: a shell that touches it bursts there
+    // instead of continuing to the player. The shell still ignores bullets
+    // and only bursts early on a body; a dodging player is not there at all.
+    const phantom = world.phantom;
+    if (
+      phantom &&
+      phantomHitSegment(
+        world,
+        shell.prevX,
+        shell.prevY,
+        shell.x,
+        shell.y,
+        shell.radius,
+      )
+    ) {
+      absorbWithPhantom(world, shell.x, shell.y);
+      burst = true;
+    }
+
     const player = world.player;
     if (
+      !burst &&
       !player.dead &&
       player.invuln <= 0 &&
       segmentCircleHit(
@@ -218,13 +236,16 @@ function updateHoming(
   // A dodging player is not there: the missile crosses the i-frame gap
   // without detonating, so a well-timed slide really does ignore the shot.
   const hitWall = homingHitWall(missile, bounds);
-  const hitPlayer = homingHitPlayer(world, missile);
+  const hitPhantom = homingHitPhantom(world, missile);
+  // The phantom takes the hit first; a missile that touches both is soaked.
+  const hitPlayer = !hitPhantom && homingHitPlayer(world, missile);
   const target = turretById(world, missile.turretId);
   const hitTurret = target !== null && homingHitTurret(missile, target);
 
-  if (hitWall || hitPlayer || hitTurret) {
+  if (hitWall || hitPlayer || hitTurret || hitPhantom) {
     if (hitPlayer) playerHit(world, missile.damage);
     if (hitTurret && target) damageTurret(world, target, missile.damage);
+    if (hitPhantom) absorbWithPhantom(world, missile.x, missile.y);
     explodeHoming(world, missile, hitPlayer);
     return true;
   }
@@ -237,17 +258,19 @@ function updateHoming(
   return false;
 }
 
-/** Chase window: steer toward the taunted turret, or the player. */
+/** Chase window: steer toward the phantom, the taunted turret, or the player. */
 function steerHoming(world: GameWorld, missile: EnemyHoming, dt: number) {
   const player = world.player;
   missile.seek = Math.max(0, missile.seek - dt);
+  const phantom = missile.phantomTarget ? world.phantom : null;
+  if (missile.phantomTarget && !phantom) missile.phantomTarget = false;
   const chaseTurret = turretById(world, missile.turretId);
   if (missile.turretId !== undefined && !chaseTurret) {
     missile.turretId = undefined;
   }
-  if (chaseTurret || !player.dead) {
-    const tx = chaseTurret ? chaseTurret.x : player.x;
-    const ty = chaseTurret ? chaseTurret.y : player.y;
+  if (phantom || chaseTurret || !player.dead) {
+    const tx = phantom ? phantom.x : chaseTurret ? chaseTurret.x : player.x;
+    const ty = phantom ? phantom.y : chaseTurret ? chaseTurret.y : player.y;
     const want = Math.atan2(ty - missile.y, tx - missile.x);
     const maxTurn = HOMING_TURN_RATE * dt;
     missile.angle += clamp(angleDelta(missile.angle, want), -maxTurn, maxTurn);
@@ -283,6 +306,17 @@ function homingHitPlayer(world: GameWorld, missile: EnemyHoming) {
     player.x,
     player.y,
     player.radius + missile.radius - 2,
+  );
+}
+
+function homingHitPhantom(world: GameWorld, missile: EnemyHoming) {
+  return phantomHitSegment(
+    world,
+    missile.prevX,
+    missile.prevY,
+    missile.x,
+    missile.y,
+    missile.radius,
   );
 }
 

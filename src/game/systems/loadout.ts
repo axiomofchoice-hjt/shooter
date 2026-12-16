@@ -3,7 +3,7 @@
 import { ACTIVE_MODULES } from '../activeModules';
 import { armorOf } from '../armors';
 import type { GameWorld } from '../core/world';
-import { ALL_MODULES, baseEffectLevel, moduleEscort } from '../modules';
+import { ALL_MODULES, baseEffectLevel, moduleEscort, modulePhantom } from '../modules';
 import type { ModuleId, RunLoadout } from '../types';
 import { ALL_WEAPONS, WEAPON_CAP } from '../weapons';
 import { emitHud } from './hud';
@@ -102,6 +102,7 @@ export function applyLoadout(world: GameWorld, loadout: RunLoadout) {
     // Dropping the funnel module takes the escort off the field at once
     // instead of waiting for the next update tick.
     if (!moduleEscort(modules)) world.coopDrone = null;
+    if (!modulePhantom(modules)) world.phantom = null;
   }
 
   // The active module is its own slot. Re-applying the same module keeps its

@@ -9,6 +9,7 @@ import { updateEnemies } from './enemies';
 import { updateHomings, updateShells, updateEnemyLasers } from './enemyProjectiles';
 import { updateInteraction } from './interaction';
 import { updateFloaters, updateFx, updateParticles } from './fx';
+import { updatePhantom } from './phantom';
 import { emitHud } from './hud';
 import { updatePickups } from './pickups';
 import { updateMines } from './mines';
@@ -51,6 +52,7 @@ export function update(world: GameWorld, dt: number) {
   updateStormDarts(world, dt);
   updateMines(world, dt);
   updateBombers(world, dt);
+  updatePhantom(world, dt);
   updateEnemies(world, dt);
   updateTurrets(world, dt);
   updateEnemyBullets(world, dt);

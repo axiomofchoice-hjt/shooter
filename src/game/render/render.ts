@@ -8,6 +8,7 @@ import { drawAutoTarget, drawFloaters, drawOverlayEffects, drawParticles } from 
 import { drawFunnels } from './funnels';
 import { drawCoopDrone } from './coopDrone';
 import { drawBanner, drawMenuAtmosphere } from './overlay';
+import { drawPhantom } from './phantom';
 import { drawDashGhosts, drawPlayer } from './player';
 import {
   drawBlasts,
@@ -79,6 +80,7 @@ export function render(world: GameWorld) {
   drawHomings(world);
   drawBlasts(world);
   drawDashGhosts(world);
+  drawPhantom(world);
   drawPlayer(world);
   drawFunnels(world);
   drawCoopDrone(world);

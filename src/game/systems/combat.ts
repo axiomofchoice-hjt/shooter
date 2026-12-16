@@ -15,6 +15,7 @@ import { shakeFor } from './feedback';
 import { spawnBurst } from './fx';
 import { spawnHostileFireRing } from './hazards';
 import { plantMineRing } from './mines';
+import { absorbWithPhantom, phantomHitSegment } from './phantom';
 import { maybeTriggerWeaponEffect } from './weaponEffect';
 import { registerSummonHit } from './turrets';
 import { outOfRoom, roomBounds, type RoomBounds } from './world';
@@ -821,7 +822,22 @@ export function updateEnemyBullets(world: GameWorld, dt: number) {
 
     const player = world.player;
     let hit = false;
+    // The phantom soaks a shot before it can reach the player behind it.
     if (
+      phantomHitSegment(
+        world,
+        bullet.prevX,
+        bullet.prevY,
+        bullet.x,
+        bullet.y,
+        bullet.radius,
+      )
+    ) {
+      absorbWithPhantom(world, bullet.x, bullet.y);
+      hit = true;
+    }
+    if (
+      !hit &&
       !player.dead &&
       player.invuln <= 0 &&
       segmentCircleHit(

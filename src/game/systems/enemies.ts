@@ -56,7 +56,7 @@ import { damageTurret, playerHit } from './damage';
 import { shakeFor } from './feedback';
 import { tickEnemyStun } from './flashbang';
 import { spawnBurst } from './fx';
-import { enemyAttackPoint, findNearestTurret, turretById } from './turrets';
+import { enemyAttackPoint, nearestAttackTarget, turretById } from './turrets';
 import type { RoomBounds } from './world';
 import { roomBounds } from './world';
 
@@ -307,17 +307,10 @@ function beginEnemyAction(world: GameWorld, enemy: Enemy, action: EnemyAction) {
     return;
   }
   if (action === 'attack') {
-    // Pick the nearest target among the player and sentry turrets.
-    const turret = findNearestTurret(world, enemy);
-    const player = world.player;
-    const playerDist = player.dead
-      ? Infinity
-      : dist(enemy.x, enemy.y, player.x, player.y);
-    const turretDist = turret
-      ? dist(enemy.x, enemy.y, turret.x, turret.y)
-      : Infinity;
-    enemy.brain.turretId =
-      turret && turretDist < playerDist ? turret.id : undefined;
+    // Pick the nearest target among the player, the phantom and sentries.
+    const target = nearestAttackTarget(world, enemy);
+    enemy.brain.turretId = target.turretId;
+    enemy.brain.phantomTarget = target.phantom;
     const atk = ENEMY_BEHAVIOR[enemy.kind].attack;
     enemy.brain.phase = 'windup';
     enemy.brain.timer = atk.windup * rand(0.9, 1.1);
@@ -844,6 +837,7 @@ function fireHoming(world: GameWorld, enemy: Enemy, atk: EnemyAttackDef) {
     spin: rand(0, TAU),
     trail: [{ x, y }],
     turretId: turretById(world, enemy.brain.turretId)?.id,
+    phantomTarget: enemy.brain.phantomTarget && world.phantom !== null,
   });
   spawnBurst(world, x, y, enemy.color, 5, 100, 0.28);
   world.sfx.play('lock');

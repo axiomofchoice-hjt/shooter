@@ -134,6 +134,7 @@ function resetCombatState(world: GameWorld) {
   world.volleyFiring = false;
   world.turrets = [];
   world.nextTurretId = 1;
+  world.phantom = null;
   clearFunnels(world);
   world.orbitAngle = 0;
   world.orbitRadius = 0;
